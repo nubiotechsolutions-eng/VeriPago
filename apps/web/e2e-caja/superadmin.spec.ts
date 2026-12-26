@@ -1,16 +1,6 @@
-import { createHmac, randomUUID } from "node:crypto";
+import { randomUUID } from "node:crypto";
 import { expect, test, type Page } from "@playwright/test";
 import { crearUsuario, servidor, sql } from "../pruebas/integracion/escenario";
-
-/** Código de una app de autenticación (RFC 6238). */
-function totp(secreto: string): string {
-  const bits = [...secreto].map((c) => "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567".indexOf(c).toString(2).padStart(5, "0")).join("");
-  const clave = Buffer.from(bits.match(/.{8}/g)!.map((b) => parseInt(b, 2)));
-  const paso = Buffer.alloc(8);
-  paso.writeBigUInt64BE(BigInt(Math.floor(Date.now() / 30_000)));
-  const h = createHmac("sha1", clave).update(paso).digest();
-  return String((h.readUInt32BE(h[19]! & 15) & 0x7fffffff) % 1_000_000).padStart(6, "0");
-}
 
 // Cada equipo simulado carga este archivo aparte: los nombres no se repiten.
 const negocio = `Alta ${randomUUID().slice(0, 8)}`;
@@ -39,17 +29,7 @@ const copiado = (page: Page, etiqueta: string) =>
   page.getByRole("button", { name: `Copiar ${etiqueta}` }).locator("xpath=preceding-sibling::code").innerText();
 
 test("el superadmin da de alta un negocio y el dueño lo deja listo sin tocar la base", async ({ page, browser }) => {
-  // Dos pasos obligatorios.
   await ingresar(page, admin.email, admin.password);
-  await expect(page.getByRole("heading", { name: "Verificación en dos pasos" })).toBeVisible();
-  await expect(page.getByRole("button", { name: "Crear negocio" })).toHaveCount(0);
-  const secreto = await copiado(page, "Clave, si no puedes escanear");
-  await page.getByLabel("Código de 6 dígitos").fill(totp(secreto) === "000000" ? "000001" : "000000");
-  await page.getByRole("button", { name: "Verificar" }).click();
-  await expect(page.getByText(/Código incorrecto/)).toBeVisible();
-  await page.getByLabel("Código de 6 dígitos").fill(totp(secreto));
-  await page.getByRole("button", { name: "Verificar" }).click();
-
   await page.getByLabel("Nombre del negocio").fill(negocio);
   await page.getByLabel("Correo del dueño").fill(correo);
   await page.getByRole("button", { name: "Crear negocio" }).click();
@@ -101,11 +81,4 @@ test("el superadmin da de alta un negocio y el dueño lo deja listo sin tocar la
   const otra = await (await browser.newContext()).newPage();
   await ingresar(otra, correo, propia);
   await expect(otra.getByText("Correo o contraseña incorrectos.")).toBeVisible();
-
-  // Al volver a entrar pide los dos pasos otra vez, sin mostrar el secreto.
-  await page.getByRole("button", { name: "Salir" }).click();
-  await expect(page).toHaveURL(/ingresar$/);
-  await ingresar(page, admin.email, admin.password);
-  await expect(page.getByLabel("Código de 6 dígitos")).toBeVisible();
-  await expect(page.getByRole("img")).toHaveCount(0);
 });

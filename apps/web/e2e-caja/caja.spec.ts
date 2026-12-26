@@ -67,7 +67,10 @@ test("del ingreso del dueño al pago atendido, con corte de internet y revocaci�
 
   // Dos cajas a la vez: solo una queda registrada, y ambas lo ven.
   const boton = { name: "Marcar como atendido" };
-  await Promise.all([caja1, caja2].map((c) => c.getByRole("button", boton).click()));
+  const botones = [caja1, caja2].map((c) => c.getByRole("button", boton));
+  for (const b of botones) await expect(b).toBeEnabled();
+  // Clic directo: uno normal puede llegar tarde, cuando la otra caja ya ganó y el botón no existe.
+  await Promise.all(botones.map((b) => b.evaluate((el: HTMLElement) => el.click())));
   for (const caja of [caja1, caja2]) await expect(caja.getByText(/^Atendido por Caja [12]$/)).toBeVisible();
   const ganadora = await caja1.getByText(/^Atendido por/).innerText();
   await expect(caja2.getByText(ganadora)).toBeVisible();

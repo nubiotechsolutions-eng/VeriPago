@@ -21,11 +21,10 @@ export async function abrirPanel() {
   return { negocios, superadmin };
 }
 
-/** Para quien no es superadmin, la página no existe. Nulo si faltan los dos pasos. */
+/** Para quien no es superadmin, la página no existe. */
 export async function abrirSuperadmin() {
-  const { usuarioId, dosPasos } = await exigirSesion();
+  const { usuarioId } = await exigirSesion();
   if (!(await administracion.esSuperadmin(usuarioId))) notFound();
-  if (!dosPasos) return null;
   return {
     negocios: await administracion.listarNegocios(usuarioId),
     urlIngreso: new URL("/ingresar", entorno.NEXT_PUBLIC_APP_URL).href,

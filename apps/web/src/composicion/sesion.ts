@@ -29,7 +29,6 @@ export async function leerSesion() {
     cliente,
     usuarioId: claims?.sub ?? null,
     correo: claims?.email ?? "",
-    dosPasos: claims?.aal === "aal2",
     debeCambiarClave: claims?.app_metadata?.cambiar_clave === true,
   };
 }

@@ -1,4 +1,4 @@
-import { BotonSalir, DosPasosConectado } from "@/composicion/acceso-navegador";
+import { BotonSalir } from "@/composicion/acceso-navegador";
 import { abrirSuperadmin } from "@/composicion/negocios";
 import { crearNegocio, renovarClave } from "@/composicion/superadmin";
 import { NOMBRE_PRODUCTO } from "@/compartido/config/producto";
@@ -14,7 +14,7 @@ export default async function PaginaSuperadmin() {
         <span className="font-semibold text-green-900">{NOMBRE_PRODUCTO} · Superadmin</span>
         <BotonSalir />
       </header>
-      {datos ? <Superadmin {...datos} acciones={{ crear: crearNegocio, renovarClave }} /> : <DosPasosConectado />}
+      <Superadmin {...datos} acciones={{ crear: crearNegocio, renovarClave }} />
     </main>
   );
 }
