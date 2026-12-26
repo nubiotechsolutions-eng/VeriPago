@@ -2,9 +2,9 @@ begin;
 create extension if not exists pgtap with schema extensions;
 select plan(11);
 
-select has_schema('privado');
-select ok(not has_schema_privilege('anon', 'privado', 'usage'), 'anon no entra a privado');
-select ok(not has_schema_privilege('authenticated', 'privado', 'usage'), 'authenticated no entra a privado');
+select has_schema('interno');
+select ok(not has_schema_privilege('anon', 'interno', 'usage'), 'anon no entra a interno');
+select ok(not has_schema_privilege('authenticated', 'interno', 'usage'), 'authenticated no entra a interno');
 
 create function pg_temp.tablas_sin_rls() returns setof text language sql as $$
   select c.relname::text
