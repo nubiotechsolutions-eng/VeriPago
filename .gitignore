@@ -23,3 +23,11 @@ google-services.json
 supabase/.temp/
 supabase/.branches/
 .claude/settings.local.json
+
+# La documentación vive fuera del repositorio, en ../documentacion
+*.md
+docs/
+
+# Copias de claves y scripts para la nube
+claves/
+aplicar-en-*.sql
