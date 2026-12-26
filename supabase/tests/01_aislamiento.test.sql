@@ -76,7 +76,7 @@ cross join lateral unnest(
 -- Obliga a sumar a esta prueba toda tabla nueva de public.
 select set_eq(
   $$select relname::text from pg_class where relnamespace = 'public'::regnamespace and relkind in ('r', 'p')$$,
-  array['negocios', 'sucursales', 'miembros', 'miembro_sucursales', 'dispositivos', 'terminales', 'pagos', 'avisos_no_reconocidos', 'codigos_vinculacion'],
+  array['negocios', 'sucursales', 'miembros', 'miembro_sucursales', 'dispositivos', 'terminales', 'pagos', 'avisos_no_reconocidos', 'codigos_vinculacion', 'superadmins', 'auditoria'],
   'todas las tablas están cubiertas'
 );
 

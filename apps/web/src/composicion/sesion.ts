@@ -24,5 +24,12 @@ export async function leerSesion() {
   );
   // getClaims comprueba la firma; getSession no lo hace.
   const { data } = await cliente.auth.getClaims();
-  return { cliente, usuarioId: data?.claims.sub ?? null };
+  const claims = data?.claims;
+  return {
+    cliente,
+    usuarioId: claims?.sub ?? null,
+    correo: claims?.email ?? "",
+    dosPasos: claims?.aal === "aal2",
+    debeCambiarClave: claims?.app_metadata?.cambiar_clave === true,
+  };
 }

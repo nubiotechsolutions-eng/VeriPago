@@ -3,9 +3,8 @@ export type SucursalPanel = {
   id: string;
   negocioId: string;
   nombre: string;
-  ultimaSenalEn: string | null;
-  tieneLector: boolean;
-  cajas: string[];
+  lector: { id: string; ultimaSenalEn: string | null } | null;
+  cajas: { id: string; nombre: string }[];
   pagos: PagoPanel[];
 };
 export type NegocioPanel = { id: string; nombre: string; sucursales: SucursalPanel[] };

@@ -4,7 +4,7 @@ import { validarEntorno } from "@/composicion/entorno";
 import { politicaContenido } from "@/composicion/politica-contenido";
 
 const entorno = validarEntorno(process.env);
-const CON_SESION = /^\/(panel|ingresar)(\/|$)/;
+const CON_SESION = /^\/(panel|ingresar|superadmin|cambiar-clave)(\/|$)/;
 
 export async function proxy(solicitud: NextRequest) {
   const politica = politicaContenido({

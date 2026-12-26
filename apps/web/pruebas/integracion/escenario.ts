@@ -9,7 +9,7 @@ if (!["127.0.0.1", "localhost"].includes(new URL(url).hostname)) {
 }
 
 const opciones = { auth: { persistSession: false, autoRefreshToken: false } };
-const servidor = createClient(url, process.env.SUPABASE_SECRET_KEY!, opciones);
+export const servidor = createClient(url, process.env.SUPABASE_SECRET_KEY!, opciones);
 
 /** Consulta como administrador de la base local. Devuelve una fila por línea. */
 export function sql(consulta: string): string[] {
@@ -40,7 +40,7 @@ export async function crearNegocio(nombre: string) {
 }
 export type Escenario = Awaited<ReturnType<typeof crearNegocio>>;
 
-async function crearUsuario() {
+export async function crearUsuario() {
   const email = `${randomUUID()}@example.com`;
   const password = randomBytes(18).toString("base64url") + "a1";
   const { data, error } = await servidor.auth.admin.createUser({ email, password, email_confirm: true });
@@ -55,6 +55,7 @@ async function crearUsuario() {
 export async function borrarNegocio(e: Escenario) {
   const cajas = sql(`select auth_user_id from public.terminales where negocio_id = '${e.negocio}' and auth_user_id is not null`);
   sql(`begin;
+    delete from public.auditoria where negocio_id = '${e.negocio}';
     delete from public.pagos where negocio_id = '${e.negocio}';
     delete from public.avisos_no_reconocidos where negocio_id = '${e.negocio}';
     delete from public.codigos_vinculacion where negocio_id = '${e.negocio}';

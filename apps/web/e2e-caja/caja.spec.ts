@@ -1,5 +1,5 @@
 import { expect, test, type Browser, type Page } from "@playwright/test";
-import { borrarNegocio, crearNegocio, sql, textoPago, type Escenario } from "../pruebas/integracion/escenario";
+import { borrarNegocio, crearNegocio, textoPago, type Escenario } from "../pruebas/integracion/escenario";
 
 let e: Escenario;
 test.beforeEach(async () => {
@@ -88,9 +88,11 @@ test("del ingreso del dueño al pago atendido, con corte de internet y revocaci�
   await page.reload();
   await expect(page.getByText("S/ 75.00")).toBeVisible();
   await expect(page.getByText("3 pagos · 2 sin atender")).toBeVisible();
-  await expect(page.getByText(/Cajas vinculadas:.*Caja 1, Caja 2/)).toBeVisible();
 
-  sql(`update public.terminales set revocado_en = now() where negocio_id = '${e.negocio}' and nombre = 'Caja 2'`);
+  const fila = page.getByRole("listitem").filter({ hasText: "Caja 2" });
+  await fila.getByRole("button", { name: "Quitar caja" }).click();
+  await fila.getByRole("button", { name: "Sí, quitar caja" }).click();
+  await expect(fila).toHaveCount(0);
   await caja2.reload();
   await expect(caja2.getByRole("heading", { name: "Vincular esta caja" })).toBeVisible();
 

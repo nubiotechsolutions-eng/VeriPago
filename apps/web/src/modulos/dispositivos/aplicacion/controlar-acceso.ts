@@ -1,4 +1,5 @@
 import { createHash } from "node:crypto";
+import { resumirCredencial } from "./credencial";
 import type { LimitadorSolicitudes, RepositorioDispositivos } from "./puertos";
 
 export type Acceso =
@@ -27,7 +28,7 @@ export function crearControlarAcceso(
     }
     if (!credencial || !FORMATO_CREDENCIAL.test(credencial)) return { tipo: "credencial_invalida" };
 
-    const dispositivoId = await dispositivos.buscarVigente(resumir(credencial));
+    const dispositivoId = await dispositivos.buscarVigente(resumirCredencial(credencial));
     if (!dispositivoId) return { tipo: "credencial_invalida" };
 
     return (await limitador.permitir(`dispositivo:${dispositivoId}`, POR_DISPOSITIVO, VENTANA_SEGUNDOS))

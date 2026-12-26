@@ -5,7 +5,27 @@ export type Database = {
   
   "public": {
           Tables: {
-            "avisos_no_reconocidos": {
+            "auditoria": {
+                  Row: {
+                    "accion": string,"actor_id": string,"creado_en": string,"detalle": NonNullable<Json>,"entidad_id": string | null,"id": number,"negocio_id": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "accion": string,"actor_id": string,"creado_en"?: string,"detalle"?: NonNullable<Json>,"entidad_id"?: string | null,"id"?: never,"negocio_id"?: string | null
+                  }
+                  Update: {
+                    "accion"?: string,"actor_id"?: string,"creado_en"?: string,"detalle"?: NonNullable<Json>,"entidad_id"?: string | null,"id"?: never,"negocio_id"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "auditoria_negocio_id_fkey"
+      columns: ["negocio_id"]
+isOneToOne: false
+      referencedRelation: "negocios"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"avisos_no_reconocidos": {
                   Row: {
                     "dispositivo_id": string,"evento_id": string,"id": string,"negocio_id": string,"notificado_en": string | null,"origen": string,"recibido_en": string,"revisado_en": string | null,"sucursal_id": string,"texto": string,"titulo": string,"vence_en": string
                   }
@@ -171,6 +191,20 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"superadmins": {
+                  Row: {
+                    "activo": boolean,"creado_en": string,"usuario_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "activo"?: boolean,"creado_en"?: string,"usuario_id": string
+                  }
+                  Update: {
+                    "activo"?: boolean,"creado_en"?: string,"usuario_id"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
                 },"terminales": {
                   Row: {
                     "auth_user_id": string | null,"creado_en": string,"id": string,"negocio_id": string,"nombre": string,"revocado_en": string | null,"sucursal_id": string,"ultimo_uso_en": string | null
@@ -197,11 +231,23 @@ isOneToOne: false
             [_ in never]: never
           }
           Functions: {
-            "canjear_codigo_caja":
+            "autorizar_nueva_clave":
+{ Args: { "p_actor": string,"p_dueno_id": string,"p_negocio_id": string }; Returns: undefined
+                           },
+"canjear_codigo_caja":
 { Args: { "p_auth_user_id": string,"p_hash": string }; Returns: boolean
                            },
 "consumir_solicitud":
 { Args: { "p_clave": string,"p_limite": number,"p_ventana_segundos": number }; Returns: boolean
+                           },
+"crear_negocio":
+{ Args: { "p_actor": string,"p_dueno_id": string,"p_nombre": string,"p_rubro": string,"p_sucursal": string }; Returns: string
+                           },
+"crear_sucursal":
+{ Args: { "p_actor": string,"p_direccion": string,"p_negocio_id": string,"p_nombre": string }; Returns: string
+                           },
+"es_superadmin":
+{ Args: { "p_usuario_id": string }; Returns: boolean
                            },
 "guardar_aviso_no_reconocido":
 { Args: { "p_dispositivo_id": string,"p_evento_id": string,"p_notificado_en": string,"p_origen": string,"p_texto": string,"p_titulo": string,"p_ventana_segundos"?: number }; Returns: string
@@ -212,8 +258,23 @@ isOneToOne: false
 "leer_caja":
 { Args: Record<PropertyKey, never>; Returns: Json
                            },
+"listar_negocios":
+{ Args: { "p_actor": string }; Returns: Json
+                           },
 "registrar_senal":
 { Args: { "p_bateria"?: number,"p_dispositivo_id": string,"p_permiso_notificaciones"?: boolean,"p_version_app"?: string }; Returns: boolean
+                           },
+"revocar_caja":
+{ Args: { "p_actor": string,"p_id": string }; Returns: undefined
+                           },
+"revocar_lector":
+{ Args: { "p_actor": string,"p_id": string }; Returns: undefined
+                           },
+"usuario_por_correo":
+{ Args: { "p_correo": string }; Returns: string
+                           },
+"vincular_lector":
+{ Args: { "p_actor": string,"p_hash": string,"p_nombre": string,"p_sucursal_id": string }; Returns: string
                            }
           }
           Enums: {

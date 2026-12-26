@@ -1,4 +1,4 @@
-// Crea o renueva en la base LOCAL la cuenta del dueño ficticio de seed.sql.
+// Crea o renueva en la base LOCAL las cuentas de prueba: superadmin y dueño.
 import { execFileSync } from "node:child_process";
 import { randomBytes } from "node:crypto";
 
@@ -8,8 +8,6 @@ if (!["127.0.0.1", "localhost"].includes(new URL(url).hostname)) {
   console.error("Este comando solo funciona con la base local.");
   process.exit(1);
 }
-const correo = "dueno@example.com";
-const clave = `${randomBytes(9).toString("base64url")}a1`;
 const api = async (ruta, metodo, cuerpo) => {
   const r = await fetch(`${url}/auth/v1/admin/users${ruta}`, {
     method: metodo,
@@ -24,11 +22,22 @@ const psql = (sql) =>
     input: sql, encoding: "utf8",
   }).trim();
 
-const existente = psql(`select id from auth.users where email = '${correo}'`);
-const { id } = existente
-  ? await api(`/${existente}`, "PUT", { password: clave })
-  : await api("", "POST", { email: correo, password: clave, email_confirm: true });
-psql(`insert into public.miembros (negocio_id, usuario_id, rol)
-  values ('a0000000-0000-4000-8000-000000000001', '${id}', 'dueno')
+async function cuenta(correo) {
+  const clave = `${randomBytes(9).toString("base64url")}a1`;
+  const existente = psql(`select id from auth.users where email = '${correo}'`);
+  const datos = { password: clave, app_metadata: { cambiar_clave: false } };
+  const { id } = existente
+    ? await api(`/${existente}`, "PUT", datos)
+    : await api("", "POST", { email: correo, email_confirm: true, ...datos });
+  return { correo, clave, id };
+}
+
+const superadmin = await cuenta("superadmin@example.com");
+const dueno = await cuenta("dueno@example.com");
+psql(`insert into public.superadmins (usuario_id) values ('${superadmin.id}') on conflict do nothing;
+  insert into public.miembros (negocio_id, usuario_id, rol)
+  values ('a0000000-0000-4000-8000-000000000001', '${dueno.id}', 'dueno')
   on conflict (negocio_id, usuario_id) do nothing`);
-console.log(`Acceso local de prueba\n\nCorreo:     ${correo}\nContraseña: ${clave}\n`);
+for (const [rol, c] of [["Superadmin", superadmin], ["Dueño", dueno]]) {
+  console.log(`${rol} (local)\n  Correo:     ${c.correo}\n  Contraseña: ${c.clave}\n`);
+}

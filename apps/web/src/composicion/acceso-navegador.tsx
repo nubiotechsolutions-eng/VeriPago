@@ -3,7 +3,9 @@
 import { createBrowserClient } from "@supabase/ssr";
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { FormularioIngreso, type ResultadoIngreso } from "../modulos/acceso";
+import { NOMBRE_PRODUCTO } from "../compartido/config/producto";
+import { CambiarClave, FormularioIngreso, VerificacionDosPasos, type DosPasos, type ResultadoIngreso } from "../modulos/acceso";
+import { cambiarMiClave } from "./cuenta";
 
 const crear = () =>
   createBrowserClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY!);
@@ -25,6 +27,46 @@ async function ingresar(email: string, password: string): Promise<ResultadoIngre
 export function Ingreso() {
   const router = useRouter();
   return <FormularioIngreso ingresar={ingresar} alEntrar={() => router.replace("/panel")} />;
+}
+
+const dosPasos: DosPasos = {
+  async preparar() {
+    const { mfa } = crear().auth;
+    const { data, error } = await mfa.listFactors();
+    if (error) throw error;
+    const vigente = data.totp[0];
+    if (vigente) return { id: vigente.id, nuevo: null };
+
+    // Quita intentos sin terminar: Supabase no permite repetir el nombre.
+    for (const f of data.all) if (f.factor_type === "totp") await mfa.unenroll({ factorId: f.id });
+    const alta = await mfa.enroll({ factorType: "totp", issuer: NOMBRE_PRODUCTO });
+    if (alta.error) throw alta.error;
+    return { id: alta.data.id, nuevo: { qr: alta.data.totp.qr_code, secreto: alta.data.totp.secret } };
+  },
+  async verificar(factorId, code) {
+    return !(await crear().auth.mfa.challengeAndVerify({ factorId, code })).error;
+  },
+};
+
+export function DosPasosConectado() {
+  const router = useRouter();
+  return <VerificacionDosPasos dosPasos={dosPasos} alVerificar={() => router.refresh()} />;
+}
+
+export function CambiarClaveConectado({ correo }: { correo: string }) {
+  const router = useRouter();
+  return (
+    <CambiarClave
+      cambiar={async (clave) => {
+        const falla = await cambiarMiClave(clave);
+        if (falla) return falla;
+        // Sesión nueva: la anterior aún dice que falta cambiar la contraseña.
+        if ((await ingresar(correo, clave)) !== "ok") return "Contraseña cambiada. Sal e ingresa otra vez.";
+        router.replace("/panel");
+        return null;
+      }}
+    />
+  );
 }
 
 export function BotonSalir() {

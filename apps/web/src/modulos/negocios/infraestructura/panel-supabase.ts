@@ -15,8 +15,8 @@ export async function leerPanel(cliente: Cliente, usuarioId: string): Promise<Ne
   const [negocios, sucursales, lectores, cajas, pagos] = await Promise.all([
     cliente.from("negocios").select("id, nombre").in("id", ids).order("nombre"),
     cliente.from("sucursales").select("id, negocio_id, nombre").in("negocio_id", ids).order("nombre"),
-    cliente.from("dispositivos").select("sucursal_id, ultima_senal_en").in("negocio_id", ids).is("revocado_en", null),
-    cliente.from("terminales").select("sucursal_id, nombre").in("negocio_id", ids).is("revocado_en", null).order("nombre"),
+    cliente.from("dispositivos").select("id, sucursal_id, ultima_senal_en").in("negocio_id", ids).is("revocado_en", null),
+    cliente.from("terminales").select("id, sucursal_id, nombre").in("negocio_id", ids).is("revocado_en", null).order("nombre"),
     cliente.from("pagos").select("id, sucursal_id, pagador, monto_centimos, codigo, recibido_en, estado").in("negocio_id", ids)
       .gte("recibido_en", inicioDeHoy(new Date()).toISOString()).order("recibido_en", { ascending: false }).limit(1000),
   ]);
@@ -32,9 +32,8 @@ export async function leerPanel(cliente: Cliente, usuarioId: string): Promise<Ne
         id: s.id,
         negocioId: n.id,
         nombre: s.nombre,
-        tieneLector: lector !== undefined,
-        ultimaSenalEn: lector?.ultima_senal_en ?? null,
-        cajas: cajas.data!.filter((c) => c.sucursal_id === s.id).map((c) => c.nombre),
+        lector: lector ? { id: lector.id, ultimaSenalEn: lector.ultima_senal_en } : null,
+        cajas: cajas.data!.filter((c) => c.sucursal_id === s.id).map((c) => ({ id: c.id, nombre: c.nombre })),
         pagos: pagos.data!.filter((p) => p.sucursal_id === s.id).map((p) => ({
           id: p.id, pagador: p.pagador, montoCentimos: p.monto_centimos, codigo: p.codigo,
           recibidoEn: p.recibido_en, atendido: p.estado === "atendido",
