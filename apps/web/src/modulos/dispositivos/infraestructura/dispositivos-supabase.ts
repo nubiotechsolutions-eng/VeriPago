@@ -1,5 +1,6 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "../../../compartido/base-de-datos/tipos";
+import type { LectoresSucursal } from "../aplicacion/credencial";
 import type { LimitadorSolicitudes, RepositorioDispositivos } from "../aplicacion/puertos";
 
 function exigir<T>({ data, error }: { data: T; error: { code: string } | null }): T {
@@ -9,8 +10,14 @@ function exigir<T>({ data, error }: { data: T; error: { code: string } | null })
 
 export function crearDispositivosSupabase(
   cliente: SupabaseClient<Database>,
-): RepositorioDispositivos & LimitadorSolicitudes {
+): RepositorioDispositivos & LimitadorSolicitudes & LectoresSucursal {
   return {
+    async leer(sucursalId) {
+      const consulta = () => cliente.from("dispositivos").select("credencial_hash", { count: "exact" }).eq("sucursal_id", sucursalId);
+      const [todos, vigente] = await Promise.all([consulta().limit(1), consulta().is("revocado_en", null).maybeSingle()]);
+      exigir(todos);
+      return { total: todos.count ?? 0, hashVigente: exigir(vigente)?.credencial_hash.replace("\\x", "") ?? null };
+    },
     async buscarVigente(hash) {
       const fila = exigir(
         await cliente

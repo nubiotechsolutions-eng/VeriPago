@@ -11,6 +11,7 @@ export type AccionesPanel = {
   crearCodigoCaja: CrearCodigoCaja;
   crearSucursal: CrearSucursal;
   vincularLector: VincularLectorAccion;
+  verConexion: VincularLectorAccion;
   revocarLector: (id: string) => Promise<{ error: string } | null>;
   revocarCaja: (id: string) => Promise<{ error: string } | null>;
 };
@@ -57,7 +58,7 @@ function Sucursal({ sucursal: s, acciones }: { sucursal: SucursalPanel; acciones
           {!s.lector ? "Sin vincular"
             : s.lector.ultimaSenalEn ? `Última señal: ${mostrarHora(s.lector.ultimaSenalEn)}` : "Vinculado, sin señal todavía"}
         </p>
-        <VincularLector sucursalId={s.id} reemplaza={s.lector !== null} vincular={acciones.vincularLector} />
+        <VincularLector sucursalId={s.id} reemplaza={s.lector !== null} vincular={acciones.vincularLector} ver={acciones.verConexion} />
         {s.lector && (
           <Confirmar texto="Quitar celular" pregunta="Dejarán de llegar avisos a esta sucursal." accion={acciones.revocarLector.bind(null, s.lector.id)} />
         )}
@@ -74,7 +75,7 @@ function Sucursal({ sucursal: s, acciones }: { sucursal: SucursalPanel; acciones
             </li>
           ))}
         </ul>
-        <VincularCaja sucursalId={s.id} sugerido={nombreLibre(s.cajas)} crear={acciones.crearCodigoCaja} />
+        <VincularCaja sucursalId={s.id} sugerido={nombreLibre(s.cajas)} cajas={s.cajas} crear={acciones.crearCodigoCaja} />
       </section>
       </Configuracion>
     </article>

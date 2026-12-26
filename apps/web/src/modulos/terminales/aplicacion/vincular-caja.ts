@@ -27,7 +27,7 @@ export function crearVincularCaja(repositorio: RepositorioVinculacion, sesiones:
 export function crearGenerarCodigoCaja(repositorio: Pick<RepositorioVinculacion, "crearCodigo">) {
   return async (destino: { negocioId: string; sucursalId: string; nombre: string }) => {
     const codigo = generarCodigo();
-    const venceEn = await repositorio.crearCodigo({ ...destino, hash: resumir(codigo) });
-    return { codigo, venceEn };
+    await repositorio.crearCodigo({ ...destino, hash: resumir(codigo) });
+    return codigo;
   };
 }

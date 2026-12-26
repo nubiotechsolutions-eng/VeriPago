@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { ActualizarPanel, BotonSalir } from "@/composicion/acceso-navegador";
 import { abrirPanel } from "@/composicion/negocios";
-import { crearCodigoCaja, crearSucursal, revocarCaja, revocarLector, vincularLector } from "@/composicion/panel";
+import { crearCodigoCaja, crearSucursal, revocarCaja, revocarLector, verConexion, vincularLector } from "@/composicion/panel";
 import { NOMBRE_PRODUCTO } from "@/compartido/config/producto";
 import { Panel } from "@/modulos/negocios";
 
@@ -18,7 +18,7 @@ export default async function PaginaPanel() {
           <BotonSalir />
         </span>
       </header>
-      <Panel negocios={negocios} acciones={{ crearCodigoCaja, crearSucursal, vincularLector, revocarLector, revocarCaja }} />
+      <Panel negocios={negocios} acciones={{ crearCodigoCaja, crearSucursal, vincularLector, verConexion, revocarLector, revocarCaja }} />
       <ActualizarPanel />
     </main>
   );

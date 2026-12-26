@@ -58,6 +58,8 @@ test("del ingreso del dueño al pago atendido, con corte de internet y revocaci�
   const caja1 = await vincular(page, browser, "Caja 1");
   caja1.on("pageerror", (x) => errores.push(x.message));
   caja1.on("console", (m) => /Content Security Policy/.test(m.text()) && errores.push(m.text()));
+  // El QR usado desaparece solo del panel.
+  await expect(page.getByAltText("Código QR para vincular la caja")).toHaveCount(0, { timeout: 20_000 });
   await page.reload();
   const caja2 = await vincular(page, browser, "Caja 2");
   await expect(caja1.getByText("Todavía no hay Yapes hoy.")).toBeVisible();

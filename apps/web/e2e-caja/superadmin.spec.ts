@@ -36,6 +36,12 @@ test("el superadmin da de alta un negocio y el dueño lo deja listo sin tocar la
   const temporal = await copiado(page, "Contraseña temporal");
   await expect(page.getByRole("heading", { name: negocio })).toBeVisible();
 
+  // La contraseña sigue visible al recargar, hasta confirmar que se copió.
+  await page.reload();
+  expect(await copiado(page, "Contraseña temporal")).toBe(temporal);
+  await page.getByRole("button", { name: "Ya la copié" }).click();
+  await expect(page.getByText(temporal)).toHaveCount(0);
+
   // El formulario queda vacío, y repetir el nombre no crea otro.
   await expect(page.getByLabel("Nombre del negocio")).toHaveValue("");
   await page.getByLabel("Nombre del negocio").fill(` ${negocio.toUpperCase()} `);
@@ -61,14 +67,27 @@ test("el superadmin da de alta un negocio y el dueño lo deja listo sin tocar la
   await dueno.goto("/panel");
   await dueno.getByRole("button", { name: "Vincular celular" }).click();
   await dueno.getByRole("button", { name: "Continuar" }).click();
-  const autorizacion = await copiado(dueno, "Encabezado Authorization");
+  let autorizacion = await copiado(dueno, "Encabezado Authorization");
   const senal = await copiado(dueno, "Dirección para la señal, cada 5 minutos (POST)");
   const enviar = () => dueno.request.post(senal, { headers: { Authorization: autorizacion } });
   expect((await enviar()).status()).toBe(200);
-  await dueno.getByRole("button", { name: "Ya la copié" }).click();
+  await dueno.getByRole("button", { name: "Cerrar", exact: true }).click();
   await dueno.reload();
   await expect(dueno.getByText(/Última señal:/)).toBeVisible();
+  // La credencial se puede ver otra vez y es la misma; solo cambia si el dueño lo pide.
   await expect(dueno.getByText(autorizacion)).toHaveCount(0);
+  await dueno.getByRole("button", { name: "Ver datos de conexión" }).click();
+  expect(await copiado(dueno, "Encabezado Authorization")).toBe(autorizacion);
+  expect((await enviar()).status()).toBe(200);
+  await dueno.getByRole("button", { name: "Cerrar", exact: true }).click();
+  await dueno.getByRole("button", { name: "Cambiar celular" }).click();
+  await dueno.getByRole("button", { name: "Continuar" }).click();
+  const nueva = await copiado(dueno, "Encabezado Authorization");
+  expect(nueva).not.toBe(autorizacion);
+  expect((await enviar()).status()).toBe(401);
+  autorizacion = nueva;
+  expect((await enviar()).status()).toBe(200);
+  await dueno.getByRole("button", { name: "Cerrar", exact: true }).click();
 
   await dueno.getByRole("button", { name: "Agregar sucursal" }).click();
   await dueno.getByLabel("Nombre de la sucursal").fill("Segundo local");

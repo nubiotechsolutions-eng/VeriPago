@@ -5,6 +5,7 @@ import { mostrarHora } from "../../../compartido/fechas/fechas";
 import { BOTON, Campo } from "../../../compartido/ui/campo";
 import { Confirmar } from "../../../compartido/ui/confirmar";
 import { Copiable } from "../../../compartido/ui/copiable";
+import { useRetenido } from "../../../compartido/ui/retenido";
 import type { NegocioAdmin } from "../aplicacion/puertos";
 
 type Error = { error: string };
@@ -15,7 +16,7 @@ export type AccionesSuperadmin = {
 type Entrega = { correo: string; clave: string | null };
 
 export function Superadmin({ negocios, urlIngreso, acciones }: { negocios: NegocioAdmin[]; urlIngreso: string; acciones: AccionesSuperadmin }) {
-  const [entrega, setEntrega] = useState<Entrega | null>(null);
+  const [entrega, setEntrega] = useRetenido<Entrega>("alta");
   const [error, setError] = useState("");
   const [ocupado, setOcupado] = useState(false);
 
@@ -23,7 +24,6 @@ export function Superadmin({ negocios, urlIngreso, acciones }: { negocios: Negoc
     const datos = new FormData(formulario);
     const v = (n: string) => String(datos.get(n) ?? "").trim();
     setError("");
-    setEntrega(null);
     setOcupado(true);
     try {
       const r = await acciones.crear({ nombre: v("nombre"), rubro: v("rubro"), sucursal: v("sucursal"), correo: v("correo") });
@@ -65,7 +65,7 @@ export function Superadmin({ negocios, urlIngreso, acciones }: { negocios: Negoc
           <h2 className="text-xl font-bold">Datos para el dueño</h2>
           {entrega.clave ? (
             <>
-              <p>La contraseña se muestra solo ahora. El dueño deberá cambiarla al ingresar.</p>
+              <p>Copia la contraseña antes de cerrar este recuadro. El dueño deberá cambiarla al ingresar.</p>
               <Copiable etiqueta="Dirección" valor={urlIngreso} />
               <Copiable etiqueta="Correo" valor={entrega.correo} />
               <Copiable etiqueta="Contraseña temporal" valor={entrega.clave} />
@@ -73,6 +73,7 @@ export function Superadmin({ negocios, urlIngreso, acciones }: { negocios: Negoc
           ) : (
             <p>{entrega.correo} ya tenía cuenta: ingresa con su contraseña de siempre y verá el negocio nuevo.</p>
           )}
+          <button type="button" onClick={() => setEntrega(null)} className={`${BOTON} mt-4`}>{entrega.clave ? "Ya la copié" : "Entendido"}</button>
         </section>
       )}
 

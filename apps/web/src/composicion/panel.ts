@@ -4,7 +4,7 @@ import QRCode from "qrcode";
 import { z } from "zod";
 import { enlaceCaja } from "../compartido/vinculacion/codigo";
 import type { CodigoCaja, CredencialLector } from "../modulos/negocios";
-import { crearCredencial } from "../modulos/dispositivos/aplicacion/credencial";
+import { credencialVigente, siguienteCredencial } from "../modulos/dispositivos/aplicacion/credencial";
 import { crearDispositivosSupabase } from "../modulos/dispositivos/infraestructura/dispositivos-supabase";
 import { negocioDeSucursalPropia } from "../modulos/negocios/infraestructura/panel-supabase";
 import { crearGenerarCodigoCaja } from "../modulos/terminales/aplicacion/vincular-caja";
@@ -27,11 +27,11 @@ export async function crearCodigoCaja(sucursalId: string, nombre: string): Promi
     if (!(await crearDispositivosSupabase(clienteServidor).permitir(`codigo:${usuarioId}`, 10, 60))) {
       return { error: "Creaste muchos códigos. Espera un minuto." };
     }
-    const { codigo, venceEn } = await crearGenerarCodigoCaja(crearVinculacionSupabase(clienteServidor))({
+    const codigo = await crearGenerarCodigoCaja(crearVinculacionSupabase(clienteServidor))({
       ...datos.data, negocioId,
     });
     const enlace = enlaceCaja(entorno.NEXT_PUBLIC_APP_URL, codigo);
-    return { codigo, venceEn, enlace, qr: await QRCode.toDataURL(enlace, { width: 480, margin: 2 }) };
+    return { codigo, enlace, qr: await QRCode.toDataURL(enlace, { width: 480, margin: 2 }) };
   });
 }
 
@@ -49,13 +49,32 @@ export async function crearSucursal(negocioId: string, nombreSucursal: string, d
   });
 }
 
+function conexion(credencial: string): CredencialLector {
+  const base = new URL(entorno.NEXT_PUBLIC_APP_URL).origin;
+  return { credencial, urlAviso: `${base}/api/v1/macrodroid`, urlSenal: `${base}/api/v1/senal` };
+}
+
 export async function vincularLector(sucursalId: string): Promise<CredencialLector | { error: string }> {
   if (!uuid.safeParse(sucursalId).success) return { error: "Sucursal inválida." };
   return accionProtegida(async (actor) => {
-    const { credencial, hash } = crearCredencial();
+    const { credencial, hash } = await siguienteCredencial(
+      entorno.SUPABASE_SECRET_KEY, crearDispositivosSupabase(clienteServidor), sucursalId,
+    );
     await administracion.vincularLector(actor, { sucursalId, nombre: "Celular del dueño", hash });
-    const base = new URL(entorno.NEXT_PUBLIC_APP_URL).origin;
-    return { credencial, urlAviso: `${base}/api/v1/macrodroid`, urlSenal: `${base}/api/v1/senal` };
+    return conexion(credencial);
+  });
+}
+
+/** Solo el dueño de la sucursal. No cambia nada. */
+export async function verConexion(sucursalId: string): Promise<CredencialLector | { error: string }> {
+  if (!uuid.safeParse(sucursalId).success) return { error: "Sucursal inválida." };
+  return accionProtegida(async (usuarioId) => {
+    const { cliente } = await leerSesion();
+    if (!(await negocioDeSucursalPropia(cliente, usuarioId, sucursalId))) return { error: "No tienes permiso para hacer esto." };
+    const credencial = await credencialVigente(entorno.SUPABASE_SECRET_KEY, crearDispositivosSupabase(clienteServidor), sucursalId);
+    return credencial
+      ? conexion(credencial)
+      : { error: "Este celular se vinculó antes de esta mejora. Pulsa Cambiar celular una vez y desde entonces podrás verla siempre." };
   });
 }
 

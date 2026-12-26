@@ -21,7 +21,7 @@ afterAll(async () => {
 const generar = crearGenerarCodigoCaja(crearVinculacionSupabase(clienteServidor));
 let numero = 0;
 const nuevo = async (nombre = `Caja nueva ${++numero}`) =>
-  (await generar({ negocioId: a.negocio, sucursalId: a.sucursal, nombre })).codigo;
+  generar({ negocioId: a.negocio, sucursalId: a.sucursal, nombre });
 const canjear = async (codigo: string) => {
   const r = await vincularCaja(solicitud(null, JSON.stringify({ codigo })));
   return { estado: r.status, cuerpo: (await r.json()) as { accessToken?: string; error?: string } };
@@ -65,7 +65,13 @@ describe("vinculación de una caja", () => {
     await expect(nuevo("Mostrador")).resolves.toHaveLength(10);
   });
 
-  it("rechaza un código vencido o inventado sin crear cuentas", async () => {
+  it("el código no vence", async () => {
+    const codigo = await nuevo("Sin apuro");
+    expect(sql(`select vence_en = 'infinity' from public.codigos_vinculacion where nombre = 'Sin apuro' and sucursal_id = '${a.sucursal}'`)).toEqual(["t"]);
+    expect((await canjear(codigo)).estado).toBe(200);
+  });
+
+  it("rechaza un código anulado o inventado sin crear cuentas", async () => {
     const antes = sueltas();
     const codigo = await nuevo();
     sql(`update public.codigos_vinculacion set vence_en = now() - interval '1 second' where sucursal_id = '${a.sucursal}' and usado_en is null`);

@@ -10,14 +10,12 @@ const falla = (paso: string, codigo?: string) => new Error(`Falla al ${paso} (${
 export function crearVinculacionSupabase(cliente: Cliente): RepositorioVinculacion {
   return {
     async crearCodigo({ hash, negocioId, sucursalId, nombre }) {
-      const { data, error } = await cliente
+      // No vence: se anula al usarlo o al pedir otro para la misma caja.
+      const { error } = await cliente
         .from("codigos_vinculacion")
-        .insert({ codigo_hash: `\\x${hash}`, tipo: "terminal", negocio_id: negocioId, sucursal_id: sucursalId, nombre })
-        .select("vence_en")
-        .single();
+        .insert({ codigo_hash: `\\x${hash}`, tipo: "terminal", negocio_id: negocioId, sucursal_id: sucursalId, nombre, vence_en: "infinity" });
       if (error?.code === "23505") throw new NombreRepetido();
       if (error) throw falla("crear el código", error.code);
-      return data.vence_en;
     },
     async existeVigente(hash) {
       const { data, error } = await cliente

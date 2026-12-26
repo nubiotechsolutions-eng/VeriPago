@@ -2,7 +2,7 @@
 
 import { useState, type ReactNode } from "react";
 
-/** Empieza abierta si falta algo. No se cierra sola: dentro puede haber una credencial que se muestra una vez. */
+/** Empieza abierta si falta algo. No se cierra sola: dentro puede haber datos por copiar. */
 export function Configuracion({ incompleta, children }: { incompleta: boolean; children: ReactNode }) {
   const [abierta, setAbierta] = useState(incompleta);
   return (

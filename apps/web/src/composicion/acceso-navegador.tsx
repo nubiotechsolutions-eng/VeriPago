@@ -3,6 +3,7 @@
 import { createBrowserClient } from "@supabase/ssr";
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
+import { olvidarRetenidos } from "../compartido/ui/retenido";
 import { CambiarClave, FormularioIngreso, type ResultadoIngreso } from "../modulos/acceso";
 import { cambiarMiClave } from "./cuenta";
 
@@ -52,6 +53,7 @@ export function BotonSalir() {
       type="button" disabled={ocupado} className="p-2 font-semibold underline"
       onClick={async () => {
         setOcupado(true);
+        olvidarRetenidos();
         await crear().auth.signOut({ scope: "local" });
         router.replace("/ingresar");
         router.refresh();
