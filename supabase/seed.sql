@@ -1,3 +1,5 @@
 -- Solo datos ficticios para desarrollo local. Nunca nombres ni pagos reales.
--- Los negocios de ejemplo se agregan en la Fase 1, cuando existan sus tablas.
-select 1;
+insert into public.negocios (id, nombre, rubro) values
+  ('a0000000-0000-4000-8000-000000000001', 'Bodega de Prueba', 'bodega');
+insert into public.sucursales (id, negocio_id, nombre) values
+  ('a0000000-0000-4000-8000-000000000011', 'a0000000-0000-4000-8000-000000000001', 'Principal');

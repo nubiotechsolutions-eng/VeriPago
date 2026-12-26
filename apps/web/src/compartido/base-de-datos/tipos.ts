@@ -1,0 +1,307 @@
+
+export type Json = string | number | boolean | null | { [key: string]: Json | undefined } | Json[]
+
+export type Database = {
+  
+  "public": {
+          Tables: {
+            "avisos_no_reconocidos": {
+                  Row: {
+                    "dispositivo_id": string,"evento_id": string,"id": string,"negocio_id": string,"notificado_en": string | null,"origen": string,"recibido_en": string,"revisado_en": string | null,"sucursal_id": string,"texto": string,"titulo": string,"vence_en": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "dispositivo_id": string,"evento_id": string,"id"?: string,"negocio_id": string,"notificado_en"?: string | null,"origen": string,"recibido_en"?: string,"revisado_en"?: string | null,"sucursal_id": string,"texto": string,"titulo": string,"vence_en"?: string
+                  }
+                  Update: {
+                    "dispositivo_id"?: string,"evento_id"?: string,"id"?: string,"negocio_id"?: string,"notificado_en"?: string | null,"origen"?: string,"recibido_en"?: string,"revisado_en"?: string | null,"sucursal_id"?: string,"texto"?: string,"titulo"?: string,"vence_en"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "avisos_no_reconocidos_negocio_id_sucursal_id_dispositivo_i_fkey"
+      columns: ["negocio_id","sucursal_id","dispositivo_id"]
+isOneToOne: false
+      referencedRelation: "dispositivos"
+      referencedColumns: ["negocio_id","sucursal_id","id"]
+    }
+                  ]
+                },"dispositivos": {
+                  Row: {
+                    "bateria": number | null,"creado_en": string,"credencial_hash": string,"id": string,"negocio_id": string,"nombre": string,"permiso_notificaciones": boolean | null,"revocado_en": string | null,"sucursal_id": string,"ultima_senal_en": string | null,"version_app": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "bateria"?: number | null,"creado_en"?: string,"credencial_hash": string,"id"?: string,"negocio_id": string,"nombre": string,"permiso_notificaciones"?: boolean | null,"revocado_en"?: string | null,"sucursal_id": string,"ultima_senal_en"?: string | null,"version_app"?: string | null
+                  }
+                  Update: {
+                    "bateria"?: number | null,"creado_en"?: string,"credencial_hash"?: string,"id"?: string,"negocio_id"?: string,"nombre"?: string,"permiso_notificaciones"?: boolean | null,"revocado_en"?: string | null,"sucursal_id"?: string,"ultima_senal_en"?: string | null,"version_app"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "dispositivos_negocio_id_sucursal_id_fkey"
+      columns: ["negocio_id","sucursal_id"]
+isOneToOne: false
+      referencedRelation: "sucursales"
+      referencedColumns: ["negocio_id","id"]
+    }
+                  ]
+                },"miembro_sucursales": {
+                  Row: {
+                    "miembro_id": string,"negocio_id": string,"sucursal_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "miembro_id": string,"negocio_id": string,"sucursal_id": string
+                  }
+                  Update: {
+                    "miembro_id"?: string,"negocio_id"?: string,"sucursal_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "miembro_sucursales_negocio_id_miembro_id_fkey"
+      columns: ["negocio_id","miembro_id"]
+isOneToOne: false
+      referencedRelation: "miembros"
+      referencedColumns: ["negocio_id","id"]
+    },{
+      foreignKeyName: "miembro_sucursales_negocio_id_sucursal_id_fkey"
+      columns: ["negocio_id","sucursal_id"]
+isOneToOne: false
+      referencedRelation: "sucursales"
+      referencedColumns: ["negocio_id","id"]
+    }
+                  ]
+                },"miembros": {
+                  Row: {
+                    "activo": boolean,"creado_en": string,"id": string,"negocio_id": string,"rol": string,"usuario_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "activo"?: boolean,"creado_en"?: string,"id"?: string,"negocio_id": string,"rol": string,"usuario_id": string
+                  }
+                  Update: {
+                    "activo"?: boolean,"creado_en"?: string,"id"?: string,"negocio_id"?: string,"rol"?: string,"usuario_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "miembros_negocio_id_fkey"
+      columns: ["negocio_id"]
+isOneToOne: false
+      referencedRelation: "negocios"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"negocios": {
+                  Row: {
+                    "creado_en": string,"estado": string,"id": string,"nombre": string,"rubro": string | null,"zona_horaria": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "creado_en"?: string,"estado"?: string,"id"?: string,"nombre": string,"rubro"?: string | null,"zona_horaria"?: string
+                  }
+                  Update: {
+                    "creado_en"?: string,"estado"?: string,"id"?: string,"nombre"?: string,"rubro"?: string | null,"zona_horaria"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
+                },"pagos": {
+                  Row: {
+                    "codigo": string | null,"dispositivo_id": string,"evento_id": string,"id": string,"monto_centimos": number,"negocio_id": string,"notificado_en": string | null,"origen": string,"pagador": string,"recibido_en": string,"sucursal_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "codigo"?: string | null,"dispositivo_id": string,"evento_id": string,"id"?: string,"monto_centimos": number,"negocio_id": string,"notificado_en"?: string | null,"origen": string,"pagador": string,"recibido_en"?: string,"sucursal_id": string
+                  }
+                  Update: {
+                    "codigo"?: string | null,"dispositivo_id"?: string,"evento_id"?: string,"id"?: string,"monto_centimos"?: number,"negocio_id"?: string,"notificado_en"?: string | null,"origen"?: string,"pagador"?: string,"recibido_en"?: string,"sucursal_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "pagos_negocio_id_sucursal_id_dispositivo_id_fkey"
+      columns: ["negocio_id","sucursal_id","dispositivo_id"]
+isOneToOne: false
+      referencedRelation: "dispositivos"
+      referencedColumns: ["negocio_id","sucursal_id","id"]
+    }
+                  ]
+                },"sucursales": {
+                  Row: {
+                    "activa": boolean,"creado_en": string,"direccion": string | null,"id": string,"negocio_id": string,"nombre": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "activa"?: boolean,"creado_en"?: string,"direccion"?: string | null,"id"?: string,"negocio_id": string,"nombre": string
+                  }
+                  Update: {
+                    "activa"?: boolean,"creado_en"?: string,"direccion"?: string | null,"id"?: string,"negocio_id"?: string,"nombre"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "sucursales_negocio_id_fkey"
+      columns: ["negocio_id"]
+isOneToOne: false
+      referencedRelation: "negocios"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"terminales": {
+                  Row: {
+                    "auth_user_id": string | null,"creado_en": string,"id": string,"negocio_id": string,"nombre": string,"revocado_en": string | null,"sucursal_id": string,"ultimo_uso_en": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "auth_user_id"?: string | null,"creado_en"?: string,"id"?: string,"negocio_id": string,"nombre": string,"revocado_en"?: string | null,"sucursal_id": string,"ultimo_uso_en"?: string | null
+                  }
+                  Update: {
+                    "auth_user_id"?: string | null,"creado_en"?: string,"id"?: string,"negocio_id"?: string,"nombre"?: string,"revocado_en"?: string | null,"sucursal_id"?: string,"ultimo_uso_en"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "terminales_negocio_id_sucursal_id_fkey"
+      columns: ["negocio_id","sucursal_id"]
+isOneToOne: false
+      referencedRelation: "sucursales"
+      referencedColumns: ["negocio_id","id"]
+    }
+                  ]
+                }
+          }
+          Views: {
+            [_ in never]: never
+          }
+          Functions: {
+            "consumir_solicitud":
+{ Args: { "p_clave": string,"p_limite": number,"p_ventana_segundos": number }; Returns: boolean
+                           },
+"guardar_aviso_no_reconocido":
+{ Args: { "p_dispositivo_id": string,"p_evento_id": string,"p_notificado_en": string,"p_origen": string,"p_texto": string,"p_titulo": string,"p_ventana_segundos"?: number }; Returns: string
+                           },
+"guardar_pago":
+{ Args: { "p_codigo": string,"p_dispositivo_id": string,"p_evento_id": string,"p_monto_centimos": number,"p_notificado_en": string,"p_origen": string,"p_pagador": string,"p_ventana_segundos"?: number }; Returns: string
+                           },
+"registrar_senal":
+{ Args: { "p_bateria"?: number,"p_dispositivo_id": string,"p_permiso_notificaciones"?: boolean,"p_version_app"?: string }; Returns: boolean
+                           }
+          }
+          Enums: {
+            [_ in never]: never
+          }
+          CompositeTypes: {
+            [_ in never]: never
+          }
+        }
+}
+
+type DatabaseWithoutInternals = Omit<Database, '__InternalSupabase'>
+
+type DefaultSchema = DatabaseWithoutInternals[Extract<keyof Database, "public">]
+
+export type Tables<
+  DefaultSchemaTableNameOrOptions extends
+    | keyof (DefaultSchema["Tables"] & DefaultSchema["Views"])
+    | { schema: keyof DatabaseWithoutInternals },
+  TableName extends DefaultSchemaTableNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof (DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"] &
+        DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Views"])
+    : never = never
+> = DefaultSchemaTableNameOrOptions extends { schema: keyof DatabaseWithoutInternals }
+  ? (DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"] &
+      DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Views"])[TableName] extends {
+      Row: infer R
+    }
+    ? R
+    : never
+  : DefaultSchemaTableNameOrOptions extends keyof (DefaultSchema["Tables"] & DefaultSchema["Views"])
+  ? (DefaultSchema["Tables"] & DefaultSchema["Views"])[DefaultSchemaTableNameOrOptions] extends {
+      Row: infer R
+    }
+    ? R
+    : never
+  : never
+
+export type TablesInsert<
+  DefaultSchemaTableNameOrOptions extends
+    | keyof DefaultSchema["Tables"]
+    | { schema: keyof DatabaseWithoutInternals },
+  TableName extends DefaultSchemaTableNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"]
+    : never = never
+> = DefaultSchemaTableNameOrOptions extends { schema: keyof DatabaseWithoutInternals }
+  ? DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"][TableName] extends {
+      Insert: infer I
+    }
+    ? I
+    : never
+  : DefaultSchemaTableNameOrOptions extends keyof DefaultSchema["Tables"]
+  ? DefaultSchema["Tables"][DefaultSchemaTableNameOrOptions] extends {
+      Insert: infer I
+    }
+    ? I
+    : never
+  : never
+
+export type TablesUpdate<
+  DefaultSchemaTableNameOrOptions extends
+    | keyof DefaultSchema["Tables"]
+    | { schema: keyof DatabaseWithoutInternals },
+  TableName extends DefaultSchemaTableNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"]
+    : never = never
+> = DefaultSchemaTableNameOrOptions extends { schema: keyof DatabaseWithoutInternals }
+  ? DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"][TableName] extends {
+      Update: infer U
+    }
+    ? U
+    : never
+  : DefaultSchemaTableNameOrOptions extends keyof DefaultSchema["Tables"]
+  ? DefaultSchema["Tables"][DefaultSchemaTableNameOrOptions] extends {
+      Update: infer U
+    }
+    ? U
+    : never
+  : never
+
+export type Enums<
+  DefaultSchemaEnumNameOrOptions extends
+    | keyof DefaultSchema["Enums"]
+    | { schema: keyof DatabaseWithoutInternals },
+  EnumName extends DefaultSchemaEnumNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof DatabaseWithoutInternals[DefaultSchemaEnumNameOrOptions["schema"]]["Enums"]
+    : never = never
+> = DefaultSchemaEnumNameOrOptions extends { schema: keyof DatabaseWithoutInternals }
+  ? DatabaseWithoutInternals[DefaultSchemaEnumNameOrOptions["schema"]]["Enums"][EnumName]
+  : DefaultSchemaEnumNameOrOptions extends keyof DefaultSchema["Enums"]
+  ? DefaultSchema["Enums"][DefaultSchemaEnumNameOrOptions]
+  : never
+
+export type CompositeTypes<
+  PublicCompositeTypeNameOrOptions extends
+    | keyof DefaultSchema["CompositeTypes"]
+    | { schema: keyof DatabaseWithoutInternals },
+  CompositeTypeName extends PublicCompositeTypeNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof DatabaseWithoutInternals[PublicCompositeTypeNameOrOptions["schema"]]["CompositeTypes"]
+    : never = never
+> = PublicCompositeTypeNameOrOptions extends { schema: keyof DatabaseWithoutInternals }
+  ? DatabaseWithoutInternals[PublicCompositeTypeNameOrOptions["schema"]]["CompositeTypes"][CompositeTypeName]
+  : PublicCompositeTypeNameOrOptions extends keyof DefaultSchema["CompositeTypes"]
+  ? DefaultSchema["CompositeTypes"][PublicCompositeTypeNameOrOptions]
+  : never
+
+export const Constants = {
+  "public": {
+          Enums: {
+            
+          }
+        }
+} as const

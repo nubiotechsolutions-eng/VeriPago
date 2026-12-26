@@ -26,9 +26,17 @@ Abre http://localhost:3000. El panel de la base local está en http://localhost:
 | `pnpm verificar` | Claves expuestas, tipos, lint y pruebas |
 | `pnpm test:e2e` | Compila y abre la web en tamaño celular y PC |
 | `pnpm test:db` | Permisos de la base. Requiere `pnpm db:start` |
+| `pnpm test:integracion` | API, límites y tiempo real entre dos negocios, contra la base local |
+| `pnpm test:convivencia` | Que las migraciones no alteran el prototipo |
 | `pnpm auditar` | Vulnerabilidades en dependencias |
 
 `pnpm db:reset` borra la base **local** y aplica las migraciones desde cero. `pnpm db:stop` la apaga.
+
+Tras cambiar una migración, ejecuta `pnpm db:reset` y `pnpm tipos:db`.
+
+## Probar un aviso
+
+`pnpm dispositivo` crea la credencial de un celular de prueba en la base local. El uso con MacroDroid está en [docs/macrodroid.md](docs/macrodroid.md).
 
 ## Reglas
 

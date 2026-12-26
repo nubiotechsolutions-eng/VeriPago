@@ -21,7 +21,11 @@
     "verificar": "pnpm run --parallel \"/^(secretos|tipos|lint|test)$/\"",
     "prepare": "git config core.hooksPath .githooks",
     "entorno": "node scripts/crear-entorno.mjs",
-    "auditar": "pnpm audit --audit-level high"
+    "auditar": "pnpm audit --audit-level high",
+    "test:integracion": "pnpm --filter web test:integracion",
+    "dispositivo": "node scripts/crear-dispositivo.mjs",
+    "tipos:db": "supabase gen types typescript --local --schema public > apps/web/src/compartido/base-de-datos/tipos.ts",
+    "test:convivencia": "node scripts/probar-convivencia.mjs"
   },
   "devDependencies": {
     "supabase": "3.8.0"
