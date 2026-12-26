@@ -27,6 +27,7 @@
     "tipos:db": "supabase gen types typescript --local --schema public > apps/web/src/compartido/base-de-datos/tipos.ts",
     "test:convivencia": "node scripts/probar-convivencia.mjs",
     "acceso": "node scripts/crear-acceso.mjs",
+    "yape": "node scripts/simular-yape.mjs",
     "test:caja": "pnpm --filter web test:caja"
   },
   "devDependencies": {
