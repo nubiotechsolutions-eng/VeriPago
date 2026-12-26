@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Caja del vendedor</title>
+<style>
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  body { margin: 0; font: 18px/1.4 system-ui, sans-serif; background: #f4f4f1; color: #1b1b1b; }
+  main { max-width: 560px; margin: 0 auto; padding: 16px; }
+  h1 { font-size: 22px; margin: 0; }
+  #entrada { padding-top: 12vh; }
+  #entrada p { color: #555; }
+  label { display: block; font-weight: 600; margin: 24px 0 6px; }
+  input { width: 100%; padding: 14px; font: 600 24px ui-monospace, monospace; letter-spacing: 2px; text-transform: uppercase; border: 2px solid #888; border-radius: 8px; background: #fff; color: inherit; }
+  button { width: 100%; margin-top: 14px; padding: 16px; font: 600 18px system-ui, sans-serif; border: 0; border-radius: 8px; background: #14532d; color: #fff; }
+  button:disabled { opacity: .6; }
+  :focus-visible { outline: 3px solid #1d4ed8; outline-offset: 2px; }
+  #error { color: #a11212; min-height: 1.4em; }
+  header { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
+  #salir { width: auto; margin: 0; padding: 8px 4px; background: none; color: #444; font-size: 16px; text-decoration: underline; }
+  #estado { margin: 12px 0; padding: 12px 14px; border-radius: 8px; font-weight: 600; background: #e2e2dd; }
+  #estado.bien { background: #d5efdc; color: #0f4222; }
+  #estado.mal { background: #a11212; color: #fff; }
+  #total { color: #555; margin: 0 0 12px; }
+  ul { list-style: none; margin: 0; padding: 0; }
+  li { background: #fff; border: 1px solid #d6d6d0; border-radius: 8px; padding: 14px; margin-bottom: 10px; display: grid; grid-template-columns: 1fr auto; gap: 2px 12px; }
+  li.nuevo { background: #14532d; border-color: #14532d; color: #fff; }
+  .monto { font-size: 32px; font-weight: 700; line-height: 1.1; font-variant-numeric: tabular-nums; }
+  .codigo { font: 700 32px/1.1 ui-monospace, monospace; text-align: right; }
+  .chico { font-size: 15px; opacity: .8; }
+  .der { text-align: right; }
+  #vacio { text-align: center; color: #555; padding: 40px 0; }
+</style>
+</head>
+<body>
+<main id="entrada">
+  <h1>Caja del vendedor</h1>
+  <p>Verás los Yapes de hoy apenas lleguen.</p>
+  <form id="form">
+    <label for="cod">Código del vendedor</label>
+    <input id="cod" autocomplete="off" autocapitalize="characters" spellcheck="false" required>
+    <p id="error" role="alert"></p>
+    <button id="entrar">Entrar y activar sonido</button>
+  </form>
+</main>
+
+<main id="caja" hidden>
+  <header><h1 id="negocio"></h1><button id="salir" type="button">Salir</button></header>
+  <div id="estado" role="status">Conectando…</div>
+  <p id="total"></p>
+  <ul id="lista" aria-live="polite"></ul>
+  <p id="vacio">Todavía no hay Yapes hoy.</p>
+</main>
+
+<script>
+const HOST = 'PROYECTO.supabase.co'; // valor retirado: copia de referencia
+const LLAVE = 'CLAVE_PUBLICA'; // valor retirado
+const $ = id => document.getElementById(id);
+let codigo = '', vistos = null, canal = '', ws = null, enVivo = false, activo = false;
+let ultimaOk = 0, timer = null, latidoWs = null, audio = null, pidiendo = false, otraVez = false;
+
+const guardar = v => { try { v ? localStorage.setItem('codigo', v) : localStorage.removeItem('codigo'); } catch (e) {} };
+try { $('cod').value = localStorage.getItem('codigo') || ''; } catch (e) {}
+
+async function pedirCaja() {
+  const r = await fetch(`https://${HOST}/rest/v1/rpc/ver_caja`, {
+    method: 'POST',
+    headers: { apikey: LLAVE, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ p_codigo: codigo }),
+    signal: AbortSignal.timeout(8000)
+  });
+  if (!r.ok) { const e = new Error('http'); e.status = r.status; throw e; }
+  return r.json();
+}
+
+const soles = m => 'S/ ' + Number(m).toLocaleString('es-PE', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+function sonar(p) {
+  try {
+    const o = audio.createOscillator(), g = audio.createGain();
+    o.frequency.value = 880; g.gain.value = .25; o.connect(g).connect(audio.destination);
+    o.start(); o.stop(audio.currentTime + .2);
+  } catch (e) {}
+  try {
+    const [s, c] = Number(p.monto).toFixed(2).split('.');
+    const t = `Yape recibido. ${s} ${s === '1' ? 'sol' : 'soles'}${c !== '00' ? ` con ${Number(c)} céntimos` : ''}, de ${p.pagador.replace(/\*/g, '')}`;
+    const u = new SpeechSynthesisUtterance(t); u.lang = 'es-PE'; speechSynthesis.speak(u);
+  } catch (e) {}
+}
+
+function pintar(d) {
+  $('negocio').textContent = d.negocio;
+  const nuevos = vistos ? d.pagos.filter(p => !vistos.has(p.id)) : [];
+  vistos = new Set(d.pagos.map(p => p.id));
+  const ahora = Date.parse(d.ahora);
+  $('lista').replaceChildren(...d.pagos.map(p => {
+    const li = document.createElement('li');
+    if (ahora - Date.parse(p.recibido) < 60000) li.className = 'nuevo';
+    const hora = new Date(p.recibido).toLocaleTimeString('es-PE', { hour: '2-digit', minute: '2-digit', timeZone: 'America/Lima' });
+    [['monto', soles(p.monto)], ['codigo', p.codigo || '—'], ['chico', `${p.pagador} · ${hora}`], ['chico der', 'código']].forEach(([c, t]) => {
+      const e = document.createElement('div'); e.className = c; e.textContent = t; li.append(e);
+    });
+    return li;
+  }));
+  $('vacio').hidden = d.pagos.length > 0;
+  $('total').textContent = d.pagos.length ? `Hoy: ${d.pagos.length} ${d.pagos.length === 1 ? 'pago' : 'pagos'}, ${soles(d.pagos.reduce((s, p) => s + Number(p.monto), 0))}` : '';
+  const min = d.ultima_senal ? Math.floor((ahora - Date.parse(d.ultima_senal)) / 60000) : null;
+  if (min === null) estado('', 'Aún no hay señal del celular del dueño.');
+  else if (min > 12) estado('mal', `Sin señal del celular del dueño hace ${min} min. Verifica con él cada pago.`);
+  else estado('bien', 'Conectado al celular del dueño');
+  nuevos.reverse().forEach(sonar);
+}
+
+function estado(clase, texto) {
+  const e = $('estado');
+  if (e.textContent !== texto) e.textContent = texto;
+  e.className = clase;
+}
+
+async function actualizar() {
+  if (!activo) return;
+  if (pidiendo) { otraVez = true; return; }
+  pidiendo = true; clearTimeout(timer);
+  try {
+    const d = await pedirCaja();
+    if (!activo) return;
+    ultimaOk = Date.now(); pintar(d);
+    canal = d.canal; if (!ws) conectar();
+  } catch (e) {
+    if (activo && e.status === 403) { salir(); $('error').textContent = 'Este código ya no funciona. Pide uno nuevo al dueño.'; }
+    else if (activo) estado('mal', 'Esta pantalla no tiene conexión. Verifica con el dueño cada pago.');
+  } finally {
+    pidiendo = false;
+    if (activo) {
+      const ya = otraVez; otraVez = false; clearTimeout(timer);
+      timer = setTimeout(actualizar, ya ? 0 : enVivo ? 20000 : 4000);
+    }
+  }
+}
+
+// Aviso en vivo: solo dice "hay algo nuevo"; los datos se piden con el código
+function conectar() {
+  const s = ws = new WebSocket(`wss://${HOST}/realtime/v1/websocket?apikey=${LLAVE}&vsn=1.0.0`);
+  const tema = 'realtime:caja-' + canal; let ref = 0;
+  const enviar = (topic, event, payload) => s.readyState === 1 && s.send(JSON.stringify({ topic, event, payload, ref: String(++ref), join_ref: '1' }));
+  s.onopen = () => {
+    enviar(tema, 'phx_join', { config: { broadcast: { ack: false, self: false }, presence: { key: '' }, postgres_changes: [], private: false } });
+    latidoWs = setInterval(() => enviar('phoenix', 'heartbeat', {}), 25000);
+  };
+  s.onmessage = m => {
+    const d = JSON.parse(m.data);
+    if (d.topic !== tema) return;
+    if (d.event === 'phx_reply' && d.payload.status === 'ok') enVivo = true;
+    if (d.event === 'phx_error' || d.event === 'phx_close') s.close();
+    if (d.event === 'broadcast') actualizar();
+  };
+  s.onclose = () => { clearInterval(latidoWs); enVivo = false; if (ws === s) ws = null; };
+}
+
+function salir() {
+  activo = false; clearTimeout(timer); vistos = null; guardar(''); if (ws) ws.close();
+  $('caja').hidden = true; $('entrada').hidden = false; $('cod').value = '';
+}
+$('salir').onclick = salir;
+
+$('form').onsubmit = async ev => {
+  ev.preventDefault();
+  audio = audio || new (window.AudioContext || window.webkitAudioContext)(); audio.resume();
+  try { speechSynthesis.speak(new SpeechSynthesisUtterance(' ')); } catch (e) {}
+  codigo = $('cod').value.trim().toUpperCase(); $('error').textContent = ''; $('entrar').disabled = true;
+  try {
+    const d = await pedirCaja();
+    guardar(codigo); activo = true; vistos = null;
+    $('entrada').hidden = true; $('caja').hidden = false;
+    pintar(d); actualizar();
+    try { await navigator.wakeLock.request('screen'); } catch (e) {}
+  } catch (e) {
+    $('error').textContent = e.status === 403 ? 'Código incorrecto. Revísalo con el dueño.' : 'No hay conexión. Revisa el internet e intenta otra vez.';
+  }
+  $('entrar').disabled = false;
+};
+
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden || !activo) return;
+  actualizar();
+  try { navigator.wakeLock.request('screen').catch(() => {}); } catch (e) {}
+});
+</script>
+</body>
+</html>

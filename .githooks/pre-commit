@@ -1,0 +1,3 @@
+#!/bin/sh
+# Impide confirmar archivos que contengan claves.
+exec node scripts/buscar-secretos.mjs

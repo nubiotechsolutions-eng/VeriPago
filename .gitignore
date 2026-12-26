@@ -1,0 +1,25 @@
+node_modules/
+.next/
+out/
+coverage/
+test-results/
+playwright-report/
+*.tsbuildinfo
+next-env.d.ts
+.vercel/
+.DS_Store
+*.log
+
+# Claves y configuración privada: nunca se suben
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.jks
+*.keystore
+google-services.json
+
+supabase/.temp/
+supabase/.branches/
+.claude/settings.local.json
