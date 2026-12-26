@@ -36,6 +36,14 @@ test("el superadmin da de alta un negocio y el dueño lo deja listo sin tocar la
   const temporal = await copiado(page, "Contraseña temporal");
   await expect(page.getByRole("heading", { name: negocio })).toBeVisible();
 
+  // El formulario queda vacío, y repetir el nombre no crea otro.
+  await expect(page.getByLabel("Nombre del negocio")).toHaveValue("");
+  await page.getByLabel("Nombre del negocio").fill(` ${negocio.toUpperCase()} `);
+  await page.getByLabel("Correo del dueño").fill(`otro-${correo}`);
+  await page.getByRole("button", { name: "Crear negocio" }).click();
+  await expect(page.getByText("Ya existe uno con ese nombre. Usa otro.")).toBeVisible();
+  expect(sql(`select count(*) from auth.users where email = 'otro-${correo}'`)).toEqual(["0"]);
+
   // El dueño entra y debe cambiar la contraseña antes de ver nada.
   const dueno = await (await browser.newContext()).newPage();
   await ingresar(dueno, correo, temporal);

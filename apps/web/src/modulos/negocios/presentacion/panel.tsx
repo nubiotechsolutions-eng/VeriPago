@@ -1,7 +1,8 @@
 import { formatearSoles } from "../../../compartido/dinero/dinero";
 import { mostrarHora } from "../../../compartido/fechas/fechas";
 import { Confirmar } from "../../../compartido/ui/confirmar";
-import { totalCentimos, type NegocioPanel, type SucursalPanel } from "../dominio/panel";
+import { nombreLibre, totalCentimos, type NegocioPanel, type SucursalPanel } from "../dominio/panel";
+import { Configuracion } from "./configuracion";
 import { NuevaSucursal, type CrearSucursal } from "./nueva-sucursal";
 import { VincularCaja, type CrearCodigoCaja } from "./vincular-caja";
 import { VincularLector, type VincularLectorAccion } from "./vincular-lector";
@@ -35,7 +36,22 @@ function Sucursal({ sucursal: s, acciones }: { sucursal: SucursalPanel; acciones
       <p className="text-4xl font-bold tabular-nums">{formatearSoles(totalCentimos(s.pagos))}</p>
       <p className="text-stone-700">{s.pagos.length} {s.pagos.length === 1 ? "pago" : "pagos"} · {s.pagos.filter((p) => !p.atendido).length} sin atender</p>
 
-      <section className="mt-4 border-t border-stone-200 pt-4">
+      {s.pagos.length > 0 && (
+        <section className="mt-4 border-t border-stone-200 pt-4">
+          <h3 className="font-bold">Pagos de hoy</h3>
+          <ul className="divide-y divide-stone-200">
+            {s.pagos.map((p) => (
+              <li key={p.id} className="flex justify-between gap-3 py-2">
+                <span>{p.pagador}<span className="block text-sm text-stone-600">{mostrarHora(p.recibidoEn)} · código {p.codigo ?? "—"} · {p.atendido ? "atendido" : "sin atender"}</span></span>
+                <span className="font-bold tabular-nums">{formatearSoles(p.montoCentimos)}</span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
+      <Configuracion incompleta={!s.lector || s.cajas.length === 0}>
+      <section className="mt-2">
         <h3 className="font-bold">Celular que recibe los Yapes</h3>
         <p>
           {!s.lector ? "Sin vincular"
@@ -58,22 +74,9 @@ function Sucursal({ sucursal: s, acciones }: { sucursal: SucursalPanel; acciones
             </li>
           ))}
         </ul>
-        <VincularCaja sucursalId={s.id} sugerido={`Caja ${s.cajas.length + 1}`} crear={acciones.crearCodigoCaja} />
+        <VincularCaja sucursalId={s.id} sugerido={nombreLibre(s.cajas)} crear={acciones.crearCodigoCaja} />
       </section>
-
-      {s.pagos.length > 0 && (
-        <section className="mt-4 border-t border-stone-200 pt-4">
-          <h3 className="font-bold">Pagos de hoy</h3>
-          <ul className="divide-y divide-stone-200">
-            {s.pagos.map((p) => (
-              <li key={p.id} className="flex justify-between gap-3 py-2">
-                <span>{p.pagador}<span className="block text-sm text-stone-600">{mostrarHora(p.recibidoEn)} · código {p.codigo ?? "—"} · {p.atendido ? "atendido" : "sin atender"}</span></span>
-                <span className="font-bold tabular-nums">{formatearSoles(p.montoCentimos)}</span>
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
+      </Configuracion>
     </article>
   );
 }

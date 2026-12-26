@@ -1,7 +1,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { z } from "zod";
 import type { Database } from "../../../compartido/base-de-datos/tipos";
-import { SinPermiso, type Cuentas, type RepositorioAdministracion } from "../aplicacion/puertos";
+import { NombreRepetido, SinPermiso, type Cuentas, type RepositorioAdministracion } from "../aplicacion/puertos";
 
 type Cliente = SupabaseClient<Database>;
 
@@ -9,6 +9,7 @@ type Respuesta<T> = { data: T; error: { code?: string | undefined } | null };
 
 function exigir<T>({ data, error }: Respuesta<T>): T {
   if (error?.code === "42501") throw new SinPermiso();
+  if (error?.code === "23505") throw new NombreRepetido();
   if (error) throw new Error(`Falla de administración (${error.code ?? "sin código"})`);
   return data;
 }

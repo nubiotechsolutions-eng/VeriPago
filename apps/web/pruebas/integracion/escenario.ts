@@ -22,7 +22,8 @@ export function sql(consulta: string): string[] {
     .filter(Boolean);
 }
 
-export async function crearNegocio(nombre: string) {
+export async function crearNegocio(prefijo: string) {
+  const nombre = `${prefijo} ${randomUUID().slice(0, 8)}`;
   const [negocio, sucursal, dispositivo] = [randomUUID(), randomUUID(), randomUUID()];
   const credencial = randomBytes(32).toString("base64url");
   const hash = createHash("sha256").update(credencial).digest("hex");
@@ -36,7 +37,7 @@ export async function crearNegocio(nombre: string) {
     insert into public.dispositivos (id, negocio_id, sucursal_id, nombre, credencial_hash)
       values ('${dispositivo}', '${negocio}', '${sucursal}', 'Lector', '\\x${hash}');
     commit;`);
-  return { negocio, sucursal, dispositivo, credencial, dueno, caja };
+  return { nombre, negocio, sucursal, dispositivo, credencial, dueno, caja };
 }
 export type Escenario = Awaited<ReturnType<typeof crearNegocio>>;
 

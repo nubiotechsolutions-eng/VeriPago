@@ -29,6 +29,10 @@ select throws_ok($$select public.crear_negocio(pg_temp.u('f2'), pg_temp.u('a1'),
 select throws_ok($$select public.listar_negocios(pg_temp.u('a1'))$$, '42501', null, 'un dueño no lista negocios');
 select ok(not (public.listar_negocios(pg_temp.u('f1'))::text ~* 'pagador|monto'), 'la lista no trae pagos');
 
+select throws_ok($$select public.crear_negocio(pg_temp.u('f1'), pg_temp.u('a1'), '  a ', null, 'S')$$, '23505', null, 'no se repite el nombre de un negocio');
+select throws_ok($$select public.crear_sucursal(pg_temp.u('a1'), pg_temp.i('A'), 'PRINCIPAL', null)$$, '23505', null, 'ni el de una sucursal en su negocio');
+select lives_ok($$select public.crear_negocio(pg_temp.u('f1'), pg_temp.u('a1'), 'Otro', null, 'Principal')$$, 'otro negocio sí puede usar ese nombre de sucursal');
+
 select throws_ok($$select public.crear_sucursal(pg_temp.u('a1'), pg_temp.i('B'), 'X', null)$$, '42501', null, 'A no crea sucursales en B');
 select throws_ok($$select public.vincular_lector(pg_temp.u('a1'), pg_temp.i('sB'), 'X', sha256('x'))$$, '42501', null, 'A no vincula lectores en B');
 select throws_ok($$select public.vincular_lector(pg_temp.u('a1'), gen_random_uuid(), 'X', sha256('x'))$$, '42501', null, 'ni en una sucursal inexistente');

@@ -65,6 +65,8 @@ export const ordenar = (pagos: readonly PagoCaja[]) =>
       Date.parse(b.recibidoEn) - Date.parse(a.recibidoEn),
   );
 
+export const totalDelDia = (pagos: readonly PagoCaja[]) => pagos.reduce((suma, p) => suma + p.montoCentimos, 0);
+
 export function textoVoz(pago: PagoCaja): string {
   const soles = Math.floor(pago.montoCentimos / 100);
   const centimos = pago.montoCentimos % 100;

@@ -31,5 +31,7 @@ export interface Cuentas {
   cambiarClave(usuarioId: string, clave: string, temporal: boolean): Promise<void>;
 }
 
+export { NombreRepetido } from "../../../compartido/errores/nombre-repetido";
+
 /** La base rechazó la acción por falta de permiso. */
 export class SinPermiso extends Error {}

@@ -19,7 +19,8 @@ export function Superadmin({ negocios, urlIngreso, acciones }: { negocios: Negoc
   const [error, setError] = useState("");
   const [ocupado, setOcupado] = useState(false);
 
-  const crear = async (datos: FormData) => {
+  const crear = async (formulario: HTMLFormElement) => {
+    const datos = new FormData(formulario);
     const v = (n: string) => String(datos.get(n) ?? "").trim();
     setError("");
     setEntrega(null);
@@ -27,7 +28,11 @@ export function Superadmin({ negocios, urlIngreso, acciones }: { negocios: Negoc
     try {
       const r = await acciones.crear({ nombre: v("nombre"), rubro: v("rubro"), sucursal: v("sucursal"), correo: v("correo") });
       if ("error" in r) setError(r.error);
-      else setEntrega({ correo: v("correo"), clave: r.claveTemporal });
+      else {
+        setEntrega({ correo: v("correo"), clave: r.claveTemporal });
+        // Vacío, para no crear el mismo negocio otra vez por error.
+        formulario.reset();
+      }
     } catch {
       setError("No se pudo crear el negocio. Intenta otra vez.");
     }
@@ -43,7 +48,7 @@ export function Superadmin({ negocios, urlIngreso, acciones }: { negocios: Negoc
           className="mt-3 grid gap-4 sm:grid-cols-2"
           onSubmit={(e) => {
             e.preventDefault();
-            void crear(new FormData(e.currentTarget));
+            void crear(e.currentTarget);
           }}
         >
           <Campo etiqueta="Nombre del negocio" name="nombre" required maxLength={120} />

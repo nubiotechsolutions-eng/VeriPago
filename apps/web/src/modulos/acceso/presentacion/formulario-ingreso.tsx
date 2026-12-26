@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useState, useSyncExternalStore, type FormEvent } from "react";
 
 export type ResultadoIngreso = "ok" | "datos_incorrectos" | "correo_sin_confirmar" | "demasiados_intentos" | "sin_conexion";
 
@@ -11,6 +11,8 @@ const MENSAJES: Record<Exclude<ResultadoIngreso, "ok">, string> = {
   sin_conexion: "No se pudo conectar. Intenta otra vez.",
 };
 
+const sinCambios = () => () => {};
+
 type Propiedades = {
   ingresar: (correo: string, clave: string) => Promise<ResultadoIngreso>;
   alEntrar: () => void;
@@ -19,6 +21,9 @@ type Propiedades = {
 export function FormularioIngreso({ ingresar, alEntrar }: Propiedades) {
   const [error, setError] = useState("");
   const [ocupado, setOcupado] = useState(false);
+
+  // Antes de cargar del todo, un toque recargaría la página y borraría lo escrito.
+  const listo = useSyncExternalStore(sinCambios, () => true, () => false);
 
   const enviar = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
@@ -44,7 +49,7 @@ export function FormularioIngreso({ ingresar, alEntrar }: Propiedades) {
         <input id="clave" name="clave" type="password" autoComplete="current-password" required className={campo} />
       </div>
       <p role="alert" className="min-h-6 text-red-800">{error}</p>
-      <button disabled={ocupado} className="w-full rounded-lg bg-green-900 p-4 text-lg font-semibold text-white disabled:opacity-60">
+      <button disabled={ocupado || !listo} className="w-full rounded-lg bg-green-900 p-4 text-lg font-semibold text-white disabled:opacity-60">
         {ocupado ? "Ingresando…" : "Ingresar"}
       </button>
     </form>

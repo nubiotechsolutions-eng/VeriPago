@@ -26,10 +26,16 @@ async function ingresar(page: Page) {
   await expect(page.getByText("Correo o contraseña incorrectos.")).toBeVisible();
   await page.getByLabel("Contraseña").fill(e.dueno.password);
   await page.getByRole("button", { name: "Ingresar" }).click();
-  await expect(page.getByRole("heading", { name: "Negocio E2E" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: e.nombre })).toBeVisible();
+}
+
+async function abrirConfiguracion(panel: Page) {
+  const boton = panel.getByRole("button", { name: "Celular y cajas" });
+  if ((await boton.getAttribute("aria-expanded")) === "false") await boton.click();
 }
 
 async function vincular(panel: Page, browser: Browser, nombre: string) {
+  await abrirConfiguracion(panel);
   await panel.getByLabel("Nombre de la caja").fill(nombre);
   await panel.getByRole("button", { name: "Vincular caja" }).click();
   const enlace = panel.getByRole("link", { name: "Abrir la caja en este equipo" });
@@ -41,8 +47,8 @@ async function vincular(panel: Page, browser: Browser, nombre: string) {
   await caja.goto(destino);
   await expect(caja.getByLabel("Código")).toHaveValue(/^\w{5}-\w{5}$/);
   expect(caja.url()).not.toContain("codigo");
-  await caja.getByRole("button", { name: "Vincular caja" }).click();
-  await expect(caja.getByRole("heading", { name: "Negocio E2E" })).toBeVisible();
+  await caja.getByRole("button", { name: "Entrar y activar sonido" }).click();
+  await expect(caja.getByRole("heading", { name: e.nombre })).toBeVisible();
   return caja;
 }
 
@@ -54,13 +60,14 @@ test("del ingreso del dueño al pago atendido, con corte de internet y revocaci�
   caja1.on("console", (m) => /Content Security Policy/.test(m.text()) && errores.push(m.text()));
   await page.reload();
   const caja2 = await vincular(page, browser, "Caja 2");
-  await expect(caja1.getByText("Todavía no hay avisos de pago hoy.")).toBeVisible();
-  await caja1.getByRole("button", { name: "Activar sonido y voz" }).click();
+  await expect(caja1.getByText("Todavía no hay Yapes hoy.")).toBeVisible();
+  // El mismo toque que la vinculó activó el sonido.
+  await expect(caja1.getByRole("button", { name: "Activar sonido y voz" })).toHaveCount(0);
 
   await yape(page, "007");
   for (const caja of [caja1, caja2]) {
-    await expect(caja.getByText("Nuevo aviso de pago recibido")).toBeVisible();
-    await expect(caja.getByText("S/ 25.00")).toBeVisible();
+    await expect(caja.getByText("Avisos de pago de hoy: 1 · S/ 25.00")).toBeVisible();
+    await expect(caja.getByRole("listitem").getByText("S/ 25.00")).toBeVisible();
     await expect(caja.getByText("007")).toBeVisible();
     await expect(caja.getByRole("status")).toHaveText("Conectado al celular del dueño");
   }
@@ -92,12 +99,13 @@ test("del ingreso del dueño al pago atendido, con corte de internet y revocaci�
   await expect(page.getByText("S/ 75.00")).toBeVisible();
   await expect(page.getByText("3 pagos · 2 sin atender")).toBeVisible();
 
+  await abrirConfiguracion(page);
   const fila = page.getByRole("listitem").filter({ hasText: "Caja 2" });
   await fila.getByRole("button", { name: "Quitar caja" }).click();
   await fila.getByRole("button", { name: "Sí, quitar caja" }).click();
   await expect(fila).toHaveCount(0);
   await caja2.reload();
-  await expect(caja2.getByRole("heading", { name: "Vincular esta caja" })).toBeVisible();
+  await expect(caja2.getByRole("heading", { name: "Caja del vendedor" })).toBeVisible();
 
   await page.getByRole("button", { name: "Salir" }).click();
   await expect(page).toHaveURL(/\/ingresar$/);

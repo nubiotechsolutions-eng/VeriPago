@@ -1,6 +1,7 @@
 import { randomBytes, randomUUID } from "node:crypto";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "../../../compartido/base-de-datos/tipos";
+import { NombreRepetido } from "../../../compartido/errores/nombre-repetido";
 import type { RepositorioVinculacion, SesionesCaja } from "../aplicacion/puertos";
 
 type Cliente = SupabaseClient<Database>;
@@ -14,6 +15,7 @@ export function crearVinculacionSupabase(cliente: Cliente): RepositorioVinculaci
         .insert({ codigo_hash: `\\x${hash}`, tipo: "terminal", negocio_id: negocioId, sucursal_id: sucursalId, nombre })
         .select("vence_en")
         .single();
+      if (error?.code === "23505") throw new NombreRepetido();
       if (error) throw falla("crear el código", error.code);
       return data.vence_en;
     },

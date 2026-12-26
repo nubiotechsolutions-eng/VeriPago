@@ -3,6 +3,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { vincularCaja } from "@/composicion/ingesta";
 import { clienteServidor } from "@/composicion/servidor";
 import { mostrarCodigo } from "@/compartido/vinculacion/codigo";
+import { NombreRepetido } from "@/compartido/errores/nombre-repetido";
 import { negocioDeSucursalPropia } from "@/modulos/negocios/infraestructura/panel-supabase";
 import { crearGenerarCodigoCaja } from "@/modulos/terminales/aplicacion/vincular-caja";
 import { crearVinculacionSupabase } from "@/modulos/terminales/infraestructura/terminales-supabase";
@@ -18,13 +19,16 @@ afterAll(async () => {
 });
 
 const generar = crearGenerarCodigoCaja(crearVinculacionSupabase(clienteServidor));
-const nuevo = async (nombre = "Caja nueva") =>
+let numero = 0;
+const nuevo = async (nombre = `Caja nueva ${++numero}`) =>
   (await generar({ negocioId: a.negocio, sucursalId: a.sucursal, nombre })).codigo;
 const canjear = async (codigo: string) => {
   const r = await vincularCaja(solicitud(null, JSON.stringify({ codigo })));
   return { estado: r.status, cuerpo: (await r.json()) as { accessToken?: string; error?: string } };
 };
-const cuentas = () => Number(sql("select count(*) from auth.users where email like '%@cajas.invalid'")[0]);
+// Cuentas que no llegaron a ser una caja. No cuenta las que crean otras pruebas a la vez.
+const sueltas = () =>
+  Number(sql("select count(*) from auth.users where email like '%@cajas.invalid' and id not in (select auth_user_id from public.terminales where auth_user_id is not null)")[0]);
 
 describe("vinculación de una caja", () => {
   it("abre una sesión que solo ve su sucursal, y el código no sirve otra vez", async () => {
@@ -38,27 +42,37 @@ describe("vinculación de una caja", () => {
       global: { headers: { Authorization: `Bearer ${primera.cuerpo.accessToken}` } },
     });
     const { data } = await caja.rpc("leer_caja");
-    expect(data).toMatchObject({ sucursalId: a.sucursal, negocio: "A", pagos: [] });
+    expect(data).toMatchObject({ sucursalId: a.sucursal, negocio: a.nombre, pagos: [] });
     expect((await caja.from("sucursales").select("id")).data).toEqual([{ id: a.sucursal }]);
   });
 
   it("si dos pantallas usan el código a la vez, solo entra una y no quedan cuentas sueltas", async () => {
-    const antes = cuentas();
+    const antes = sueltas();
     const codigo = await nuevo("Carrera");
     const estados = (await Promise.all([1, 2, 3, 4].map(() => canjear(codigo)))).map((r) => r.estado).sort();
     expect(estados).toEqual([200, 400, 400, 400]);
-    expect(cuentas()).toBe(antes + 1);
+    await expect.poll(sueltas).toBe(antes);
     expect(sql("select count(*) from public.terminales where nombre = 'Carrera'")).toEqual(["1"]);
   });
 
+  it("no repite el nombre de una caja activa, y otro código anula el anterior", async () => {
+    const primero = await nuevo("Mostrador");
+    const segundo = await nuevo(" MOSTRADOR ");
+    expect((await canjear(primero)).estado).toBe(400);
+    expect((await canjear(segundo)).estado).toBe(200);
+    await expect(nuevo("mostrador")).rejects.toBeInstanceOf(NombreRepetido);
+    sql(`update public.terminales set revocado_en = now() where sucursal_id = '${a.sucursal}' and lower(trim(nombre)) = 'mostrador'`);
+    await expect(nuevo("Mostrador")).resolves.toHaveLength(10);
+  });
+
   it("rechaza un código vencido o inventado sin crear cuentas", async () => {
-    const antes = cuentas();
+    const antes = sueltas();
     const codigo = await nuevo();
     sql(`update public.codigos_vinculacion set vence_en = now() - interval '1 second' where sucursal_id = '${a.sucursal}' and usado_en is null`);
     expect((await canjear(codigo)).estado).toBe(400);
     expect((await canjear("ABCDEFGHJK")).estado).toBe(400);
     expect((await canjear("no")).estado).toBe(400);
-    expect(cuentas()).toBe(antes);
+    await expect.poll(sueltas).toBe(antes);
   });
 
   it("solo el dueño de la sucursal puede pedir códigos", async () => {
