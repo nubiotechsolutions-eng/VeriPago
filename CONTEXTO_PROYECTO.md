@@ -17,6 +17,9 @@ Fecha: 26/12/2026. Empresa: Nubio Tech Solutions. País: Perú. Idioma del produ
 7. No inventes textos de notificaciones de Yape, Plin o bancos. Solo se admiten los ejemplos reales confirmados.
 8. Si algo de este documento contradice lo que encuentras, detente y pregunta.
 9. No crees recursos de pago, no despliegues a producción y no borres datos sin confirmación.
+10. Trabaja en **una rama por fase con pull request**. Un push a `main` se publica solo en Vercel: no unas nada a `main` sin aprobación del dueño del proyecto.
+11. Cada migración se prueba primero en local y en el CI. Antes de aplicarla en `validador-yape`, muestra el SQL y espera aprobación.
+12. **Nunca** ejecutes `db reset` ni borres datos en `validador-yape`.
 
 ---
 
@@ -73,7 +76,12 @@ El formato con miles o decimales (`S/ 1,250.50`) es un supuesto razonable, todav
 - El celular se identifica con el encabezado `x-clave`. La pantalla es `caja-vendedor.html`.
 - Se creó desde el editor SQL, **sin migraciones**.
 
-**Qué hacer con él:** es una referencia, no la base del código. Conserva su comportamiento, pero crea el esquema nuevo con migraciones. Mantén el prototipo funcionando hasta que la Fase 1 lo reemplace, y luego elimínalo con una migración, previa confirmación.
+**Qué hacer con él:** es una referencia de comportamiento, no la base del código. Este mismo proyecto es también el **entorno de pruebas** (sección 15), así que el prototipo y el sistema nuevo conviven ahí:
+
+- No modifiques ni borres el esquema `privado` ni las funciones `public.recibir_aviso`, `public.latido` y `public.ver_caja`.
+- No reutilices esos nombres. El esquema interno del sistema nuevo se llama `interno`.
+- El prototipo usa canales públicos de Realtime. No los desactives mientras siga en uso.
+- Retirarlo más adelante requiere una decisión expresa del dueño del proyecto.
 
 **Seguridad pendiente:** la clave de celular del prototipo apareció en una captura. Hay que reemplazarla antes de usarla con un negocio real. No la copies a ningún archivo.
 
@@ -447,6 +455,7 @@ MacroDroid no conserva un `eventoId` como lo hará la app. Usa para él un adapt
 
 ### Fase 2. Caja del vendedor
 Vinculación por QR, lista en vivo, voz, estados de conexión y "Marcar como atendido".
+**Pendiente anotado:** `apps/web/next.config.ts` bloquea la cámara con `camera=()`. Para escanear el QR hay que permitirla solo a nuestra web, con `camera=(self)`.
 **Listo cuando:** funciona en Android, iPhone y PC, se recupera al perder internet y dos cajas no pueden atender el mismo pago.
 
 ### Fase 3. Panel del dueño
@@ -474,7 +483,7 @@ Turnos, movimientos, conteo, diferencia y reporte.
 **Listo cuando:** los cálculos pasan pruebas con casos reales y un negocio cierra 7 días seguidos.
 
 ### Fase 7. Piloto y lanzamiento
-Producción, dominio, copias de seguridad, monitoreo, legales y publicación en Google Play.
+Proyecto de Supabase de producción separado, dominio, copias de seguridad, monitoreo, legales y publicación en Google Play.
 **Listo cuando:** 3 negocios lo usan 2 semanas, se detecta al menos el 99 % de los pagos comparado con el historial de Yape, y 2 de los 3 pagan.
 
 Google exigirá verificación de desarrolladores en todo el mundo durante 2027, con inicio en enero. Crea y verifica la cuenta **desde ahora**, porque la revisión del acceso a notificaciones puede demorar.
@@ -507,8 +516,10 @@ Casos mínimos del intérprete: monto entero, decimales, miles, código que empi
 | Entorno | Base de datos | Uso |
 |---|---|---|
 | Local | Supabase CLI | Desarrollo |
-| Pruebas | Proyecto Supabase separado | Vistas previas y validación |
-| Producción | Proyecto Supabase Pro | Clientes |
+| Pruebas | Proyecto existente `validador-yape`, compartido con el prototipo | Web publicada, vistas previas y validación |
+| Producción | Proyecto Supabase Pro separado, se crea en la Fase 7 | Clientes |
+
+No se creará otro proyecto de pruebas por ahora. La web de pruebas está en https://veripago-amber.vercel.app.
 
 Nunca conectes una vista previa a la base de producción. Tampoco copies datos reales a otros entornos.
 
@@ -559,7 +570,7 @@ El repositorio incluye `.env.example` sin valores reales. La aplicación no arra
 - [ ] Rubro para el piloto (propuesta: restaurantes pequeños).
 - [ ] Precios finales.
 - [ ] ¿El vendedor puede ver el total del día? Propuesta: no.
-- [ ] ¿Una cuenta de Yape puede servir a varias sucursales? Si es así, falta definir cómo se asigna cada pago.
+- [x] Un Yape por sucursal. Una misma cuenta no sirve a varias sucursales.
 - [ ] Contratar Supabase Pro y Vercel Pro antes de cobrar.
 
 ---
