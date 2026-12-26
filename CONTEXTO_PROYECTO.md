@@ -281,11 +281,11 @@ Identificadores UUID. Fechas en `timestamptz`. **Dinero en céntimos enteros**, 
 ### Terminal del vendedor
 
 1. El dueño genera un QR de un solo uso, válido 10 minutos.
-2. El navegador abre una sesión anónima de Supabase y canjea el código.
+2. El navegador envía el código. Solo si es válido, el servidor crea la sesión de esa caja (ver `docs/decisiones/005-caja.md`).
 3. El servidor vincula ese `auth.uid()` con una sucursal.
 4. El dueño puede revocar el terminal, y el acceso se corta en la siguiente consulta.
 
-Las sesiones anónimas usan el rol `authenticated`. Por eso **ninguna política puede permitir acceso solo por estar autenticado**. Protege su creación contra abuso con CAPTCHA y límites.
+Las cajas usan el rol `authenticated`. Por eso **ninguna política puede permitir acceso solo por estar autenticado**. Las sesiones anónimas de Supabase quedan desactivadas, así que no hace falta CAPTCHA para vincular.
 
 ### Dispositivo lector
 
@@ -455,7 +455,7 @@ MacroDroid no conserva un `eventoId` como lo hará la app. Usa para él un adapt
 
 ### Fase 2. Caja del vendedor
 Vinculación por QR, lista en vivo, voz, estados de conexión y "Marcar como atendido".
-**Pendiente anotado:** `apps/web/next.config.ts` bloquea la cámara con `camera=()`. Para escanear el QR hay que permitirla solo a nuestra web, con `camera=(self)`.
+**Hecho:** la cámara está permitida solo a nuestra web, con `camera=(self)`.
 **Listo cuando:** funciona en Android, iPhone y PC, se recupera al perder internet y dos cajas no pueden atender el mismo pago.
 
 ### Fase 3. Panel del dueño

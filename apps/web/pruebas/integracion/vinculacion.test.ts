@@ -1,0 +1,76 @@
+import { createClient } from "@supabase/supabase-js";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { vincularCaja } from "@/composicion/ingesta";
+import { clienteServidor } from "@/composicion/servidor";
+import { mostrarCodigo } from "@/compartido/vinculacion/codigo";
+import { negocioDeSucursalPropia } from "@/modulos/negocios/infraestructura/panel-supabase";
+import { crearGenerarCodigoCaja } from "@/modulos/terminales/aplicacion/vincular-caja";
+import { crearVinculacionSupabase } from "@/modulos/terminales/infraestructura/terminales-supabase";
+import { borrarNegocio, crearNegocio, solicitud, sql, type Escenario } from "./escenario";
+
+let a: Escenario;
+let b: Escenario;
+beforeAll(async () => {
+  [a, b] = await Promise.all([crearNegocio("A"), crearNegocio("B")]);
+});
+afterAll(async () => {
+  await Promise.all([a, b].filter(Boolean).map(borrarNegocio));
+});
+
+const generar = crearGenerarCodigoCaja(crearVinculacionSupabase(clienteServidor));
+const nuevo = async (nombre = "Caja nueva") =>
+  (await generar({ negocioId: a.negocio, sucursalId: a.sucursal, nombre })).codigo;
+const canjear = async (codigo: string) => {
+  const r = await vincularCaja(solicitud(null, JSON.stringify({ codigo })));
+  return { estado: r.status, cuerpo: (await r.json()) as { accessToken?: string; error?: string } };
+};
+const cuentas = () => Number(sql("select count(*) from auth.users where email like '%@cajas.invalid'")[0]);
+
+describe("vinculación de una caja", () => {
+  it("abre una sesión que solo ve su sucursal, y el código no sirve otra vez", async () => {
+    const codigo = await nuevo();
+    const primera = await canjear(mostrarCodigo(codigo).toLowerCase());
+    expect(primera.estado).toBe(200);
+    expect(await canjear(codigo)).toEqual({ estado: 400, cuerpo: { error: "codigo_invalido" } });
+
+    const caja = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY!, {
+      auth: { persistSession: false, autoRefreshToken: false },
+      global: { headers: { Authorization: `Bearer ${primera.cuerpo.accessToken}` } },
+    });
+    const { data } = await caja.rpc("leer_caja");
+    expect(data).toMatchObject({ sucursalId: a.sucursal, negocio: "A", pagos: [] });
+    expect((await caja.from("sucursales").select("id")).data).toEqual([{ id: a.sucursal }]);
+  });
+
+  it("si dos pantallas usan el código a la vez, solo entra una y no quedan cuentas sueltas", async () => {
+    const antes = cuentas();
+    const codigo = await nuevo("Carrera");
+    const estados = (await Promise.all([1, 2, 3, 4].map(() => canjear(codigo)))).map((r) => r.estado).sort();
+    expect(estados).toEqual([200, 400, 400, 400]);
+    expect(cuentas()).toBe(antes + 1);
+    expect(sql("select count(*) from public.terminales where nombre = 'Carrera'")).toEqual(["1"]);
+  });
+
+  it("rechaza un código vencido o inventado sin crear cuentas", async () => {
+    const antes = cuentas();
+    const codigo = await nuevo();
+    sql(`update public.codigos_vinculacion set vence_en = now() - interval '1 second' where sucursal_id = '${a.sucursal}' and usado_en is null`);
+    expect((await canjear(codigo)).estado).toBe(400);
+    expect((await canjear("ABCDEFGHJK")).estado).toBe(400);
+    expect((await canjear("no")).estado).toBe(400);
+    expect(cuentas()).toBe(antes);
+  });
+
+  it("solo el dueño de la sucursal puede pedir códigos", async () => {
+    expect(await negocioDeSucursalPropia(a.dueno.cliente, a.dueno.id, a.sucursal)).toBe(a.negocio);
+    expect(await negocioDeSucursalPropia(b.dueno.cliente, b.dueno.id, a.sucursal)).toBeNull();
+    expect(await negocioDeSucursalPropia(a.caja.cliente, a.caja.id, a.sucursal)).toBeNull();
+  });
+
+  it("limita los intentos por IP", async () => {
+    let ultimo = 0;
+    for (let i = 0; i < 21 && ultimo !== 429; i++) ultimo = (await canjear("no")).estado;
+    sql("delete from interno.limites_solicitudes where clave like 'vincular:%'");
+    expect(ultimo).toBe(429);
+  });
+});

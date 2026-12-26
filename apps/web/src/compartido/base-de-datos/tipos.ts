@@ -25,16 +25,36 @@ isOneToOne: false
       referencedColumns: ["negocio_id","sucursal_id","id"]
     }
                   ]
-                },"dispositivos": {
+                },"codigos_vinculacion": {
                   Row: {
-                    "bateria": number | null,"creado_en": string,"credencial_hash": string,"id": string,"negocio_id": string,"nombre": string,"permiso_notificaciones": boolean | null,"revocado_en": string | null,"sucursal_id": string,"ultima_senal_en": string | null,"version_app": string | null
+                    "codigo_hash": string,"creado_en": string,"id": string,"negocio_id": string,"nombre": string,"sucursal_id": string,"tipo": string,"usado_en": string | null,"vence_en": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "bateria"?: number | null,"creado_en"?: string,"credencial_hash": string,"id"?: string,"negocio_id": string,"nombre": string,"permiso_notificaciones"?: boolean | null,"revocado_en"?: string | null,"sucursal_id": string,"ultima_senal_en"?: string | null,"version_app"?: string | null
+                    "codigo_hash": string,"creado_en"?: string,"id"?: string,"negocio_id": string,"nombre": string,"sucursal_id": string,"tipo": string,"usado_en"?: string | null,"vence_en"?: string
                   }
                   Update: {
-                    "bateria"?: number | null,"creado_en"?: string,"credencial_hash"?: string,"id"?: string,"negocio_id"?: string,"nombre"?: string,"permiso_notificaciones"?: boolean | null,"revocado_en"?: string | null,"sucursal_id"?: string,"ultima_senal_en"?: string | null,"version_app"?: string | null
+                    "codigo_hash"?: string,"creado_en"?: string,"id"?: string,"negocio_id"?: string,"nombre"?: string,"sucursal_id"?: string,"tipo"?: string,"usado_en"?: string | null,"vence_en"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "codigos_vinculacion_negocio_id_sucursal_id_fkey"
+      columns: ["negocio_id","sucursal_id"]
+isOneToOne: false
+      referencedRelation: "sucursales"
+      referencedColumns: ["negocio_id","id"]
+    }
+                  ]
+                },"dispositivos": {
+                  Row: {
+                    "bateria": number | null,"creado_en": string,"credencial_hash": string,"id": string,"negocio_id": string,"nombre": string,"permiso_notificaciones": boolean | null,"revocado_en": string | null,"sucursal_id": string,"ultima_senal_en": string | null,"ultimo_no_reconocido_en": string | null,"version_app": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "bateria"?: number | null,"creado_en"?: string,"credencial_hash": string,"id"?: string,"negocio_id": string,"nombre": string,"permiso_notificaciones"?: boolean | null,"revocado_en"?: string | null,"sucursal_id": string,"ultima_senal_en"?: string | null,"ultimo_no_reconocido_en"?: string | null,"version_app"?: string | null
+                  }
+                  Update: {
+                    "bateria"?: number | null,"creado_en"?: string,"credencial_hash"?: string,"id"?: string,"negocio_id"?: string,"nombre"?: string,"permiso_notificaciones"?: boolean | null,"revocado_en"?: string | null,"sucursal_id"?: string,"ultima_senal_en"?: string | null,"ultimo_no_reconocido_en"?: string | null,"version_app"?: string | null
                   }
                   Relationships: [
                     {
@@ -107,17 +127,23 @@ isOneToOne: false
                   ]
                 },"pagos": {
                   Row: {
-                    "codigo": string | null,"dispositivo_id": string,"evento_id": string,"id": string,"monto_centimos": number,"negocio_id": string,"notificado_en": string | null,"origen": string,"pagador": string,"recibido_en": string,"sucursal_id": string
+                    "atendido_en": string | null,"atendido_por": string | null,"codigo": string | null,"dispositivo_id": string,"estado": string,"evento_id": string,"id": string,"monto_centimos": number,"negocio_id": string,"notificado_en": string | null,"origen": string,"pagador": string,"recibido_en": string,"sucursal_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "codigo"?: string | null,"dispositivo_id": string,"evento_id": string,"id"?: string,"monto_centimos": number,"negocio_id": string,"notificado_en"?: string | null,"origen": string,"pagador": string,"recibido_en"?: string,"sucursal_id": string
+                    "atendido_en"?: string | null,"atendido_por"?: string | null,"codigo"?: string | null,"dispositivo_id": string,"estado"?: string,"evento_id": string,"id"?: string,"monto_centimos": number,"negocio_id": string,"notificado_en"?: string | null,"origen": string,"pagador": string,"recibido_en"?: string,"sucursal_id": string
                   }
                   Update: {
-                    "codigo"?: string | null,"dispositivo_id"?: string,"evento_id"?: string,"id"?: string,"monto_centimos"?: number,"negocio_id"?: string,"notificado_en"?: string | null,"origen"?: string,"pagador"?: string,"recibido_en"?: string,"sucursal_id"?: string
+                    "atendido_en"?: string | null,"atendido_por"?: string | null,"codigo"?: string | null,"dispositivo_id"?: string,"estado"?: string,"evento_id"?: string,"id"?: string,"monto_centimos"?: number,"negocio_id"?: string,"notificado_en"?: string | null,"origen"?: string,"pagador"?: string,"recibido_en"?: string,"sucursal_id"?: string
                   }
                   Relationships: [
                     {
+      foreignKeyName: "pagos_negocio_id_sucursal_id_atendido_por_fkey"
+      columns: ["negocio_id","sucursal_id","atendido_por"]
+isOneToOne: false
+      referencedRelation: "terminales"
+      referencedColumns: ["negocio_id","sucursal_id","id"]
+    },{
       foreignKeyName: "pagos_negocio_id_sucursal_id_dispositivo_id_fkey"
       columns: ["negocio_id","sucursal_id","dispositivo_id"]
 isOneToOne: false
@@ -171,7 +197,10 @@ isOneToOne: false
             [_ in never]: never
           }
           Functions: {
-            "consumir_solicitud":
+            "canjear_codigo_caja":
+{ Args: { "p_auth_user_id": string,"p_hash": string }; Returns: boolean
+                           },
+"consumir_solicitud":
 { Args: { "p_clave": string,"p_limite": number,"p_ventana_segundos": number }; Returns: boolean
                            },
 "guardar_aviso_no_reconocido":
@@ -179,6 +208,9 @@ isOneToOne: false
                            },
 "guardar_pago":
 { Args: { "p_codigo": string,"p_dispositivo_id": string,"p_evento_id": string,"p_monto_centimos": number,"p_notificado_en": string,"p_origen": string,"p_pagador": string,"p_ventana_segundos"?: number }; Returns: string
+                           },
+"leer_caja":
+{ Args: Record<PropertyKey, never>; Returns: Json
                            },
 "registrar_senal":
 { Args: { "p_bateria"?: number,"p_dispositivo_id": string,"p_permiso_notificaciones"?: boolean,"p_version_app"?: string }; Returns: boolean

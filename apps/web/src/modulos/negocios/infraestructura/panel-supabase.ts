@@ -1,0 +1,54 @@
+import type { SupabaseClient } from "@supabase/supabase-js";
+import type { Database } from "../../../compartido/base-de-datos/tipos";
+import { inicioDeHoy } from "../../../compartido/fechas/fechas";
+import type { NegocioPanel } from "../dominio/panel";
+
+type Cliente = SupabaseClient<Database>;
+
+/** Usa la sesión de la persona: RLS decide qué negocios aparecen. */
+export async function leerPanel(cliente: Cliente, usuarioId: string): Promise<NegocioPanel[]> {
+  const propios = await cliente.from("miembros").select("negocio_id").eq("usuario_id", usuarioId).eq("rol", "dueno").eq("activo", true);
+  if (propios.error) throw new Error(`No se pudo leer el panel (${propios.error.code})`);
+  const ids = propios.data.map((m) => m.negocio_id);
+  if (ids.length === 0) return [];
+
+  const [negocios, sucursales, lectores, cajas, pagos] = await Promise.all([
+    cliente.from("negocios").select("id, nombre").in("id", ids).order("nombre"),
+    cliente.from("sucursales").select("id, negocio_id, nombre").in("negocio_id", ids).order("nombre"),
+    cliente.from("dispositivos").select("sucursal_id, ultima_senal_en").in("negocio_id", ids).is("revocado_en", null),
+    cliente.from("terminales").select("sucursal_id, nombre").in("negocio_id", ids).is("revocado_en", null).order("nombre"),
+    cliente.from("pagos").select("id, sucursal_id, pagador, monto_centimos, codigo, recibido_en, estado").in("negocio_id", ids)
+      .gte("recibido_en", inicioDeHoy(new Date()).toISOString()).order("recibido_en", { ascending: false }).limit(1000),
+  ]);
+  for (const { error } of [negocios, sucursales, lectores, cajas, pagos]) {
+    if (error) throw new Error(`No se pudo leer el panel (${error.code})`);
+  }
+
+  return negocios.data!.map((n) => ({
+    ...n,
+    sucursales: sucursales.data!.filter((s) => s.negocio_id === n.id).map((s) => {
+      const lector = lectores.data!.find((l) => l.sucursal_id === s.id);
+      return {
+        id: s.id,
+        negocioId: n.id,
+        nombre: s.nombre,
+        tieneLector: lector !== undefined,
+        ultimaSenalEn: lector?.ultima_senal_en ?? null,
+        cajas: cajas.data!.filter((c) => c.sucursal_id === s.id).map((c) => c.nombre),
+        pagos: pagos.data!.filter((p) => p.sucursal_id === s.id).map((p) => ({
+          id: p.id, pagador: p.pagador, montoCentimos: p.monto_centimos, codigo: p.codigo,
+          recibidoEn: p.recibido_en, atendido: p.estado === "atendido",
+        })),
+      };
+    }),
+  }));
+}
+
+/** Devuelve el negocio de la sucursal solo si la persona es su dueña. */
+export async function negocioDeSucursalPropia(cliente: Cliente, usuarioId: string, sucursalId: string): Promise<string | null> {
+  const sucursal = await cliente.from("sucursales").select("negocio_id").eq("id", sucursalId).maybeSingle();
+  if (sucursal.error || !sucursal.data) return null;
+  const dueno = await cliente.from("miembros").select("id").eq("negocio_id", sucursal.data.negocio_id)
+    .eq("usuario_id", usuarioId).eq("rol", "dueno").eq("activo", true).maybeSingle();
+  return dueno.error || !dueno.data ? null : sucursal.data.negocio_id;
+}

@@ -58,3 +58,5 @@ jobs:
       - run: pnpm test:convivencia
       - run: pnpm entorno
       - run: pnpm test:integracion
+      - run: pnpm --filter web exec playwright install --with-deps webkit
+      - run: pnpm test:caja

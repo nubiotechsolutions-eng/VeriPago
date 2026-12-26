@@ -25,7 +25,9 @@
     "test:integracion": "pnpm --filter web test:integracion",
     "dispositivo": "node scripts/crear-dispositivo.mjs",
     "tipos:db": "supabase gen types typescript --local --schema public > apps/web/src/compartido/base-de-datos/tipos.ts",
-    "test:convivencia": "node scripts/probar-convivencia.mjs"
+    "test:convivencia": "node scripts/probar-convivencia.mjs",
+    "acceso": "node scripts/crear-acceso.mjs",
+    "test:caja": "pnpm --filter web test:caja"
   },
   "devDependencies": {
     "supabase": "3.8.0"

@@ -1,0 +1,8 @@
+import { CajaConectada } from "@/composicion/caja-navegador";
+import { NOMBRE_PRODUCTO } from "@/compartido/config/producto";
+
+export const metadata = { title: `Caja · ${NOMBRE_PRODUCTO}` };
+
+export default function PaginaCaja() {
+  return <CajaConectada />;
+}

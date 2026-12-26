@@ -1,0 +1,112 @@
+import { expect, test, type Browser, type Page } from "@playwright/test";
+import { borrarNegocio, crearNegocio, sql, textoPago, type Escenario } from "../pruebas/integracion/escenario";
+
+let e: Escenario;
+test.beforeEach(async () => {
+  e = await crearNegocio("Negocio E2E");
+});
+test.afterEach(async () => {
+  if (e) await borrarNegocio(e);
+});
+
+const yape = async (page: Page, codigo: string, monto = "25") => {
+  const r = await page.request.post("/api/v1/macrodroid", {
+    headers: { Authorization: `Bearer ${e.credencial}`, "Content-Type": "text/plain; charset=utf-8" },
+    data: `Confirmación de Pago\n${textoPago(codigo, monto)}`,
+  });
+  expect(await r.json()).toEqual({ estado: "guardado" });
+};
+
+async function ingresar(page: Page) {
+  await page.goto("/panel");
+  await expect(page).toHaveURL(/\/ingresar$/);
+  await page.getByLabel("Correo").fill(e.dueno.email);
+  await page.getByLabel("Contraseña").fill("incorrecta-123");
+  await page.getByRole("button", { name: "Ingresar" }).click();
+  await expect(page.getByText("Correo o contraseña incorrectos.")).toBeVisible();
+  await page.getByLabel("Contraseña").fill(e.dueno.password);
+  await page.getByRole("button", { name: "Ingresar" }).click();
+  await expect(page.getByRole("heading", { name: "Negocio E2E" })).toBeVisible();
+}
+
+async function vincular(panel: Page, browser: Browser, nombre: string) {
+  await panel.getByLabel("Nombre de la caja").fill(nombre);
+  await panel.getByRole("button", { name: "Vincular caja" }).click();
+  const enlace = panel.getByRole("link", { name: "Abrir la caja en este equipo" });
+  await expect(enlace).toBeVisible();
+  const destino = (await enlace.getAttribute("href"))!;
+
+  const contexto = await browser.newContext();
+  const caja = await contexto.newPage();
+  await caja.goto(destino);
+  await expect(caja.getByLabel("Código")).toHaveValue(/^\w{5}-\w{5}$/);
+  expect(caja.url()).not.toContain("codigo");
+  await caja.getByRole("button", { name: "Vincular caja" }).click();
+  await expect(caja.getByRole("heading", { name: "Negocio E2E" })).toBeVisible();
+  return caja;
+}
+
+test("del ingreso del dueño al pago atendido, con corte de internet y revocación", async ({ page, browser }) => {
+  const errores: string[] = [];
+  await ingresar(page);
+  const caja1 = await vincular(page, browser, "Caja 1");
+  caja1.on("pageerror", (x) => errores.push(x.message));
+  caja1.on("console", (m) => /Content Security Policy/.test(m.text()) && errores.push(m.text()));
+  await page.reload();
+  const caja2 = await vincular(page, browser, "Caja 2");
+  await expect(caja1.getByText("Todavía no hay avisos de pago hoy.")).toBeVisible();
+  await caja1.getByRole("button", { name: "Activar sonido y voz" }).click();
+
+  await yape(page, "007");
+  for (const caja of [caja1, caja2]) {
+    await expect(caja.getByText("Nuevo aviso de pago recibido")).toBeVisible();
+    await expect(caja.getByText("S/ 25.00")).toBeVisible();
+    await expect(caja.getByText("007")).toBeVisible();
+    await expect(caja.getByRole("status")).toHaveText("Conectado al celular del dueño");
+  }
+
+  // Dos cajas a la vez: solo una queda registrada, y ambas lo ven.
+  const boton = { name: "Marcar como atendido" };
+  await Promise.all([caja1, caja2].map((c) => c.getByRole("button", boton).click()));
+  for (const caja of [caja1, caja2]) await expect(caja.getByText(/^Atendido por Caja [12]$/)).toBeVisible();
+  const ganadora = await caja1.getByText(/^Atendido por/).innerText();
+  await expect(caja2.getByText(ganadora)).toBeVisible();
+
+  // Sin internet: rojo, lista marcada como vieja y sin poder atender.
+  await yape(page, "111");
+  await expect(caja1.getByRole("button", boton)).toBeEnabled();
+  await caja1.context().setOffline(true);
+  await expect(caja1.getByRole("status")).toContainText("Esta pantalla no tiene conexión");
+  await expect(caja1.getByText(/Puede faltar algún pago/)).toBeVisible();
+  await expect(caja1.getByRole("button", boton)).toBeDisabled();
+  await yape(page, "222");
+  await caja1.context().setOffline(false);
+  await expect(caja1.getByText("222")).toBeVisible({ timeout: 20_000 });
+  await expect(caja1.getByRole("status")).toHaveText("Conectado al celular del dueño");
+
+  // El panel del dueño ve lo mismo.
+  await page.reload();
+  await expect(page.getByText("S/ 75.00")).toBeVisible();
+  await expect(page.getByText("3 pagos · 2 sin atender")).toBeVisible();
+  await expect(page.getByText(/Cajas vinculadas:.*Caja 1, Caja 2/)).toBeVisible();
+
+  sql(`update public.terminales set revocado_en = now() where negocio_id = '${e.negocio}' and nombre = 'Caja 2'`);
+  await caja2.reload();
+  await expect(caja2.getByRole("heading", { name: "Vincular esta caja" })).toBeVisible();
+
+  await page.getByRole("button", { name: "Salir" }).click();
+  await expect(page).toHaveURL(/\/ingresar$/);
+  await page.goto("/panel");
+  await expect(page).toHaveURL(/\/ingresar$/);
+
+  const desborde = await caja1.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+  expect(desborde).toBe(0);
+  expect(errores).toEqual([]);
+});
+
+test("la cámara lee un QR", async ({ page }) => {
+  await page.goto("/caja");
+  await page.getByRole("button", { name: "Escanear QR" }).click();
+  await expect(page.getByText(/Este código no sirve/)).toBeVisible({ timeout: 20_000 });
+  await expect(page.getByLabel("Código")).toHaveValue("ABCDE-FGHJK");
+});

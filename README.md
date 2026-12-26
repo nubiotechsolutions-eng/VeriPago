@@ -27,12 +27,19 @@ Abre http://localhost:3000. El panel de la base local está en http://localhost:
 | `pnpm test:e2e` | Compila y abre la web en tamaño celular y PC |
 | `pnpm test:db` | Permisos de la base. Requiere `pnpm db:start` |
 | `pnpm test:integracion` | API, límites y tiempo real entre dos negocios, contra la base local |
+| `pnpm test:caja` | Ingreso, vinculación por QR y caja en Android, iPhone y PC. Antes, una vez: `pnpm --filter web exec playwright install webkit` |
 | `pnpm test:convivencia` | Que las migraciones no alteran el prototipo |
 | `pnpm auditar` | Vulnerabilidades en dependencias |
 
 `pnpm db:reset` borra la base **local** y aplica las migraciones desde cero. `pnpm db:stop` la apaga.
 
 Tras cambiar una migración, ejecuta `pnpm db:reset` y `pnpm tipos:db`.
+
+## Probar en local
+
+1. `pnpm acceso` muestra el correo y una contraseña nueva del dueño de prueba.
+2. Ingresa en http://localhost:3000/ingresar y pulsa **Vincular caja**.
+3. **Abrir la caja en este equipo** abre la pantalla del vendedor.
 
 ## Probar un aviso
 

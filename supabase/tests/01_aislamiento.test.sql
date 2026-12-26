@@ -64,7 +64,7 @@ from (values
   ('a1', 'dueño A',         '{1/0,2/0,3/0,1/0,2/0,2/0,3/0,1/0}'::text[]),
   ('b1', 'dueño B',         '{0/1,0/1,0/1,0/0,0/1,0/1,0/1,0/1}'),
   ('a2', 'encargado A1',    '{0/0,0/0,0/0,0/0,0/0,0/0,2/0,0/0}'),
-  ('a3', 'caja A1',         '{0/0,0/0,0/0,0/0,0/0,0/0,1/0,0/0}'),
+  ('a3', 'caja A1',         '{1/0,1/0,0/0,0/0,1/0,2/0,1/0,0/0}'),
   ('a4', 'caja revocada',   '{0/0,0/0,0/0,0/0,0/0,0/0,0/0,0/0}'),
   ('a5', 'dueño inactivo',  '{0/0,0/0,0/0,0/0,0/0,0/0,0/0,0/0}'),
   ('c1', 'sesión sin vincular', '{0/0,0/0,0/0,0/0,0/0,0/0,0/0,0/0}')
@@ -76,22 +76,29 @@ cross join lateral unnest(
 -- Obliga a sumar a esta prueba toda tabla nueva de public.
 select set_eq(
   $$select relname::text from pg_class where relnamespace = 'public'::regnamespace and relkind in ('r', 'p')$$,
-  array['negocios', 'sucursales', 'miembros', 'miembro_sucursales', 'dispositivos', 'terminales', 'pagos', 'avisos_no_reconocidos'],
+  array['negocios', 'sucursales', 'miembros', 'miembro_sucursales', 'dispositivos', 'terminales', 'pagos', 'avisos_no_reconocidos', 'codigos_vinculacion'],
   'todas las tablas están cubiertas'
 );
 
 -- Nadie escribe desde el navegador, y un visitante no lee nada.
 select ok(
   not has_table_privilege('authenticated', c.oid, 'insert,update,delete,truncate')
-  and not has_any_column_privilege('authenticated', c.oid, 'insert,update')
+  and not has_any_column_privilege('authenticated', c.oid, 'insert')
   and not has_table_privilege('anon', c.oid, 'select,insert,update,delete,truncate')
   and not has_any_column_privilege('anon', c.oid, 'select,insert,update'),
   'sin escritura ni acceso de visitante en ' || c.relname
 ) from pg_class c where c.relnamespace = 'public'::regnamespace and c.relkind in ('r', 'p');
+select is(
+  (select string_agg(c.relname || '.' || a.attname, ',') from pg_class c join pg_attribute a on a.attrelid = c.oid
+    where c.relnamespace = 'public'::regnamespace and c.relkind in ('r', 'p') and a.attnum > 0 and not a.attisdropped
+      and has_column_privilege('authenticated', c.oid, a.attnum, 'update')),
+  'pagos.estado', 'desde el navegador solo se cambia el estado de un pago');
+select ok(not has_any_column_privilege('authenticated', 'public.codigos_vinculacion', 'select'), 'nadie lee los códigos');
 select ok(
   not has_function_privilege('authenticated', p.oid, 'execute') and not has_function_privilege('anon', p.oid, 'execute'),
   'el navegador no ejecuta ' || p.proname
-) from pg_proc p where p.pronamespace = 'public'::regnamespace;
+) from pg_proc p where p.pronamespace = 'public'::regnamespace and p.proname <> 'leer_caja';
+select ok(not has_function_privilege('anon', 'public.leer_caja()', 'execute'), 'un visitante no lee la caja');
 
 select pg_temp.como('a1');
 set local role authenticated;
@@ -132,6 +139,36 @@ select is(pg_temp.escucha(u, s), e, format('%s escucha %s: %s', u, s, e)) from (
 select pg_temp.como('a2');
 select ok(not interno.puede_escuchar('sucursal:aaaaaaaa-0000-4000-8000-000000000002'), 'el encargado no escucha otra sucursal');
 select ok(not interno.puede_escuchar('otro-tema'), 'nadie escucha temas ajenos al formato');
+
+-- Atender un pago.
+create function pg_temp.atender(p_usuario text, p_lector text) returns bigint language plpgsql as $$
+declare v bigint;
+begin
+  perform pg_temp.como(p_usuario);
+  perform set_config('role', 'authenticated', true);
+  update public.pagos set estado = 'atendido' where dispositivo_id = p_lector::uuid;
+  get diagnostics v = row_count;
+  perform set_config('role', 'postgres', true);
+  return v;
+end $$;
+select is(pg_temp.atender('a3', 'dddddddd-0000-4000-8000-0000000000b1'), 0::bigint, 'la caja A no atiende pagos de B');
+select is(pg_temp.atender('a3', 'dddddddd-0000-4000-8000-0000000000a2'), 0::bigint, 'ni de otra sucursal');
+select is(pg_temp.atender('a4', 'dddddddd-0000-4000-8000-0000000000a1'), 0::bigint, 'una caja revocada no atiende');
+select is(pg_temp.atender('a1', 'dddddddd-0000-4000-8000-0000000000a1'), 0::bigint, 'el dueño no atiende desde aquí');
+select is(pg_temp.atender('a3', 'dddddddd-0000-4000-8000-0000000000a1'), 1::bigint, 'la caja atiende el de hoy, no el de ayer');
+select is(pg_temp.atender('a3', 'dddddddd-0000-4000-8000-0000000000a1'), 0::bigint, 'no se atiende dos veces');
+select is((select t.nombre from public.pagos p join public.terminales t on t.id = p.atendido_por
+  where p.dispositivo_id = 'dddddddd-0000-4000-8000-0000000000a1'), 'Caja', 'queda anotado quién lo atendió');
+select pg_temp.como('a3');
+set local role authenticated;
+select throws_ok($$update public.pagos set monto_centimos = 1$$, '42501', null, 'la caja no cambia el monto');
+select throws_ok($$update public.pagos set atendido_por = null$$, '42501', null, 'la caja no cambia quién atendió');
+select is(jsonb_array_length(public.leer_caja() -> 'pagos'), 1, 'la caja lee solo los pagos de hoy');
+reset role;
+select pg_temp.como('a4');
+set local role authenticated;
+select is(public.leer_caja(), null, 'una caja revocada no lee nada');
+reset role;
 
 select * from finish();
 rollback;

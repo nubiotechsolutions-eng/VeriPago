@@ -10,5 +10,7 @@ export default defineConfig({
     include: ["pruebas/integracion/**/*.test.ts"],
     testTimeout: 15_000,
     hookTimeout: 40_000,
+    // Un archivo a la vez: comparten la misma base.
+    fileParallelism: false,
   },
 });

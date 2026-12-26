@@ -16,6 +16,9 @@ export function responder(cuerpo: unknown, estado = 200, encabezados: Record<str
   });
 }
 
+/** Vercel escribe x-real-ip; quien llama no puede falsificarla allí. */
+export const ipDe = (solicitud: Request) => solicitud.headers.get("x-real-ip") ?? "desconocida";
+
 /** Convierte los errores en respuestas. Los inesperados son 503: el lector reintenta. */
 export function conErrores(manejar: (solicitud: Request) => Promise<Response>) {
   return async (solicitud: Request): Promise<Response> => {

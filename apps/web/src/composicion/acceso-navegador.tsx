@@ -1,0 +1,56 @@
+"use client";
+
+import { createBrowserClient } from "@supabase/ssr";
+import { useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
+import { FormularioIngreso, type ResultadoIngreso } from "../modulos/acceso";
+
+const crear = () =>
+  createBrowserClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY!);
+
+const ERRORES: Record<string, ResultadoIngreso> = {
+  invalid_credentials: "datos_incorrectos",
+  validation_failed: "datos_incorrectos",
+  email_not_confirmed: "correo_sin_confirmar",
+  over_request_rate_limit: "demasiados_intentos",
+};
+
+// Se ingresa desde el navegador para que el límite de intentos sea por persona
+// y no por el servidor, que comparten todos.
+async function ingresar(email: string, password: string): Promise<ResultadoIngreso> {
+  const { error } = await crear().auth.signInWithPassword({ email, password });
+  return error ? (ERRORES[error.code ?? ""] ?? "sin_conexion") : "ok";
+}
+
+export function Ingreso() {
+  const router = useRouter();
+  return <FormularioIngreso ingresar={ingresar} alEntrar={() => router.replace("/panel")} />;
+}
+
+export function BotonSalir() {
+  const router = useRouter();
+  const [ocupado, setOcupado] = useState(false);
+  return (
+    <button
+      type="button" disabled={ocupado} className="p-2 font-semibold underline"
+      onClick={async () => {
+        setOcupado(true);
+        await crear().auth.signOut({ scope: "local" });
+        router.replace("/ingresar");
+        router.refresh();
+      }}
+    >
+      Salir
+    </button>
+  );
+}
+
+/** Mantiene al día el panel sin recargar la página. */
+export function ActualizarPanel() {
+  const router = useRouter();
+  useEffect(() => {
+    const reloj = setInterval(() => !document.hidden && router.refresh(), 10_000);
+    return () => clearInterval(reloj);
+  }, [router]);
+  return null;
+}

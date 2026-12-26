@@ -49,13 +49,15 @@ async function crearUsuario() {
   const sesion = await cliente.auth.signInWithPassword({ email, password });
   if (sesion.error) throw sesion.error;
   await cliente.realtime.setAuth(sesion.data.session.access_token);
-  return { id: data.user.id, cliente };
+  return { id: data.user.id, cliente, email, password };
 }
 
 export async function borrarNegocio(e: Escenario) {
+  const cajas = sql(`select auth_user_id from public.terminales where negocio_id = '${e.negocio}' and auth_user_id is not null`);
   sql(`begin;
     delete from public.pagos where negocio_id = '${e.negocio}';
     delete from public.avisos_no_reconocidos where negocio_id = '${e.negocio}';
+    delete from public.codigos_vinculacion where negocio_id = '${e.negocio}';
     delete from public.dispositivos where negocio_id = '${e.negocio}';
     delete from public.terminales where negocio_id = '${e.negocio}';
     delete from public.miembros where negocio_id = '${e.negocio}';
@@ -66,6 +68,7 @@ export async function borrarNegocio(e: Escenario) {
     await u.cliente.removeAllChannels();
     await servidor.auth.admin.deleteUser(u.id);
   }
+  await Promise.all(cajas.filter((id) => id !== e.caja.id).map((id) => servidor.auth.admin.deleteUser(id)));
 }
 
 export const textoPago = (codigo: string, monto = "1") =>

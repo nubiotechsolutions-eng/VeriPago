@@ -17,4 +17,4 @@ Las claves viven en `.env.local` o en el panel del servidor. En la base de datos
 
 `supabase/config.jsonc` solo rige en local. Al crear cada proyecto en la nube hay que aplicar la misma configuración de Auth.
 
-Para después: sesiones, RLS por negocio y límites de la API (Fase 1), CAPTCHA (Fase 2) y verificación en dos pasos del superadmin (Fase 4).
+Para después: verificación en dos pasos del superadmin (Fase 4).
