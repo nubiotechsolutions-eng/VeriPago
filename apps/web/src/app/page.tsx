@@ -9,11 +9,12 @@ export default function Inicio() {
         El vendedor ve el aviso de pago en su pantalla, sin acceso a la cuenta del dueño.
       </p>
       <Link href="/ingresar" className="mt-4 rounded-lg bg-green-900 p-4 text-center text-lg font-semibold text-white">
-        Ingresar como dueño
+        Ingresar
       </Link>
       <Link href="/caja" className="rounded-lg border-2 border-green-900 p-4 text-center text-lg font-semibold text-green-900">
         Abrir la caja del vendedor
       </Link>
+      <p className="text-center text-stone-600">Versión de prueba</p>
     </main>
   );
 }
