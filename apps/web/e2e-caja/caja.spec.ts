@@ -184,4 +184,7 @@ test("con dos locales, el dueño ve uno a la vez y se recuerda el elegido", asyn
   // El pago del local que no se está viendo también se avisa.
   await yape(page, "777", "15");
   await expect(page.getByRole("region", { name: "Pagos nuevos" })).toContainText("S/ 15.00", { timeout: 20_000 });
+  // La lista dice de qué sucursal es cada pago.
+  await page.goto("/panel/pagos");
+  await expect(page.getByRole("listitem").filter({ hasText: "777" })).toContainText("Sucursal: S");
 });

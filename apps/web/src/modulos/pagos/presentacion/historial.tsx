@@ -41,7 +41,7 @@ export function HistorialPagos({ historial: h, filtros: f, hoy, sucursales }: { 
         <div className="min-w-0">
           <TablaPagos
             titulo="Lista de pagos" vacio="No hay pagos con estos filtros." completa
-            filas={h.pagos.map((p) => ({ ...p, detalle: sucursales.length > 1 ? p.sucursal : undefined }))}
+            filas={h.pagos}
           />
           {paginas > 1 && (
             <nav aria-label="Páginas" className="mt-3 flex items-center justify-between gap-3">
