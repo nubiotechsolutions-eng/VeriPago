@@ -40,6 +40,9 @@ export interface RepositorioAdministracion {
   revocarCaja(actorId: string, id: string): Promise<void>;
   crearVendedor(actorId: string, datos: { sucursalId: string; nombre: string }): Promise<void>;
   quitarVendedor(actorId: string, id: string): Promise<void>;
+  anularCodigo(actorId: string, id: string): Promise<void>;
+  /** Falso si alguien ya lo había atendido. */
+  confirmarPago(actorId: string, id: string): Promise<boolean>;
   cerrarTurnoSinConteo(actorId: string, datos: { id: string; motivo: string }): Promise<void>;
   desactivarNegocio(actorId: string, datos: { negocioId: string; motivo: string }): Promise<void>;
   reactivarNegocio(actorId: string, datos: { negocioId: string; motivo: string }): Promise<void>;

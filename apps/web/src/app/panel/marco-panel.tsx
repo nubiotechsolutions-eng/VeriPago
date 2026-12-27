@@ -1,13 +1,15 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { BotonSalir } from "@/composicion/acceso-navegador";
+import { CON_TURNOS } from "@/compartido/config/producto";
 import { Marco, type Seccion } from "@/compartido/ui/marco";
 
 const SECCIONES: Seccion[] = [
   { texto: "Inicio", icono: "inicio", destino: "/panel" },
   { texto: "Pagos", icono: "pagos", destino: "/panel/pagos" },
-  { texto: "Cierres de caja", icono: "cierres", destino: "/panel/cierres" },
-  { texto: "Equipo", icono: "equipo", destino: "/panel/equipo" },
+  { texto: "Cierres de caja", icono: "cierres", ...(CON_TURNOS && { destino: "/panel/cierres" }) },
+  { texto: "Equipo", icono: "equipo", ...(CON_TURNOS && { destino: "/panel/equipo" }) },
+  { texto: "Configuración", icono: "ajustes", destino: "/panel/configuracion" },
   { texto: "Mi plan", icono: "plan" },
 ];
 

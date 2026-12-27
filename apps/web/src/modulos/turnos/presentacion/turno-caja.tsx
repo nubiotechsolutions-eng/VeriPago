@@ -86,7 +86,7 @@ function SinTurno({ estado, ocupado, abrir }: { estado: EstadoTurno; ocupado: bo
         <h2 className="text-lg font-bold text-tinta">Abrir turno</h2>
         {vendedores.length > 0 && (
           <label className="block font-semibold">¿Quién atiende?
-            <select name="vendedor" required defaultValue="" className="mt-1 block w-full rounded-lg border-2 border-slate-500 bg-white p-3 font-normal">
+            <select name="vendedor" required defaultValue="" className="mt-1 block w-full rounded-lg border-2 border-slate-500 bg-superficie p-3 font-normal">
               <option value="" disabled>Elige tu nombre</option>
               {vendedores.map((v) => <option key={v.id} value={v.id}>{v.nombre}</option>)}
             </select>

@@ -1,7 +1,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "../../../compartido/base-de-datos/tipos";
 import { inicioDeHoy } from "../../../compartido/fechas/fechas";
-import type { NegocioPanel, SucursalPanel } from "../dominio/panel";
+import type { CajaPanel, NegocioPanel, SucursalPanel } from "../dominio/panel";
 
 type Cliente = SupabaseClient<Database>;
 
@@ -41,7 +41,8 @@ export async function leerPanel(cliente: Cliente, usuarioId: string): Promise<Ne
         pagos: pagos.data!.filter((p) => p.sucursal_id === s.id).map((p) => ({
           id: p.id, pagador: p.pagador, montoCentimos: p.monto_centimos, codigo: p.codigo,
           recibidoEn: p.recibido_en, atendido: p.estado === "atendido",
-          atendidoPor: cajas.data!.find((c) => c.id === p.atendido_por)?.nombre ?? null,
+          // Atendido sin caja: lo confirmó el administrador.
+          atendidoPor: cajas.data!.find((c) => c.id === p.atendido_por)?.nombre ?? (p.estado === "atendido" ? "Administrador" : null),
         })),
       };
     }),
@@ -77,4 +78,33 @@ export async function leerSucursalesPropias(cliente: Cliente, usuarioId: string)
   return sucursales.data!.map((s) => ({
     id: s.id, nombre: ids.length > 1 ? `${negocios.data!.find((n) => n.id === s.negocio_id)?.nombre} · ${s.nombre}` : s.nombre,
   }));
+}
+
+export async function leerUltimosPagos(cliente: Cliente, sucursales: { id: string; nombre: string }[]) {
+  if (sucursales.length === 0) return [];
+  const { data, error } = await cliente.from("pagos").select("id, sucursal_id, pagador, monto_centimos, codigo, recibido_en")
+    .in("sucursal_id", sucursales.map((s) => s.id)).order("recibido_en", { ascending: false }).limit(20);
+  if (error) throw new Error(`No se pudieron leer los últimos pagos (${error.code})`);
+  return data.map((p) => ({
+    id: p.id, pagador: p.pagador, montoCentimos: p.monto_centimos, codigo: p.codigo, recibidoEn: p.recibido_en,
+    sucursal: sucursales.find((s) => s.id === p.sucursal_id)?.nombre ?? "",
+  }));
+}
+
+/** Nula si no está vinculada o no es de una de esas sucursales. */
+export async function leerCaja(cliente: Cliente, sucursales: { id: string; nombre: string }[], id: string): Promise<CajaPanel | null> {
+  const caja = await cliente.from("terminales").select("id, nombre, sucursal_id").eq("id", id).is("revocado_en", null).maybeSingle();
+  if (caja.error) throw new Error(`No se pudo leer la caja (${caja.error.code})`);
+  const sucursal = sucursales.find((s) => s.id === caja.data?.sucursal_id);
+  if (!caja.data || !sucursal) return null;
+  const { nombre } = caja.data;
+  const pagos = await cliente.from("pagos").select("id, pagador, monto_centimos, codigo, recibido_en").eq("atendido_por", id)
+    .gte("recibido_en", inicioDeHoy(new Date()).toISOString()).order("recibido_en", { ascending: false }).limit(1000);
+  if (pagos.error) throw new Error(`No se pudo leer la caja (${pagos.error.code})`);
+  return {
+    id, nombre, sucursal: sucursal.nombre, sucursalId: sucursal.id,
+    pagos: pagos.data.map((p) => ({
+      id: p.id, pagador: p.pagador, montoCentimos: p.monto_centimos, codigo: p.codigo, recibidoEn: p.recibido_en, atendido: true, atendidoPor: nombre,
+    })),
+  };
 }

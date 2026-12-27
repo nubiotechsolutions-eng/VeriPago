@@ -1,10 +1,12 @@
 import { notFound, redirect } from "next/navigation";
-import { diaDeLima } from "../compartido/fechas/fechas";
+import { z } from "zod";
+import { CON_TURNOS } from "../compartido/config/producto";
+import { diaDeLima, sumarDias } from "../compartido/fechas/fechas";
 import { leerRango } from "../compartido/fechas/rango";
 import { aCsv, leerFiltros, POR_PAGINA } from "../modulos/pagos";
-import { buscarPagos } from "../modulos/pagos/infraestructura/historial-supabase";
+import { buscarPagos, nombrarSucursales } from "../modulos/pagos/infraestructura/historial-supabase";
 import { leerCierres, leerVendedores, MAXIMO_TURNOS } from "../modulos/turnos/infraestructura/cierres-supabase";
-import { leerDesactivados, leerPanel, leerSucursalesPropias } from "../modulos/negocios/infraestructura/panel-supabase";
+import { leerCaja, leerDesactivados, leerPanel, leerSucursalesPropias, leerUltimosPagos } from "../modulos/negocios/infraestructura/panel-supabase";
 import { crearVinculacionSupabase } from "../modulos/terminales/infraestructura/terminales-supabase";
 import { mostrarPendiente } from "./accesos";
 import { administracion } from "./administracion";
@@ -17,6 +19,14 @@ async function exigirSesion() {
   if (!sesion.usuarioId) redirect("/ingresar");
   if (sesion.debeCambiarClave) redirect("/cambiar-clave");
   return { ...sesion, usuarioId: sesion.usuarioId };
+}
+
+/** Para avisar de un pago en cualquier sección del panel. Nulo si no hay una sesión lista. */
+export async function abrirAvisos() {
+  const { cliente, usuarioId, debeCambiarClave } = await leerSesion();
+  if (!usuarioId || debeCambiarClave) return null;
+  const sucursales = await leerSucursalesPropias(cliente, usuarioId);
+  return { sucursales: sucursales.map((s) => s.id), ultimos: await leerUltimosPagos(cliente, sucursales), ahora: new Date().toISOString() };
 }
 
 export async function abrirPanel() {
@@ -52,7 +62,8 @@ export async function abrirPagos(parametros: Parametros) {
   const { cliente, ...datos } = await abrirSeccion();
   const filtros = leerFiltros(parametros, datos.hoy);
   const historial = await buscarPagos(cliente, filtros, { limite: POR_PAGINA, salto: (filtros.pagina - 1) * POR_PAGINA });
-  return { ...datos, filtros, historial };
+  const pagos = await nombrarSucursales(cliente, historial.pagos, datos.sucursales);
+  return { ...datos, filtros, historial: { ...historial, pagos } };
 }
 
 /** Trae todo el rango por tramos: un reporte incompleto sería peor que ninguno. Nulo si pidió demasiados. */
@@ -75,6 +86,14 @@ export async function abrirCierres(parametros: Parametros) {
   const rango = leerRango(parametros.desde, parametros.hasta, datos.hoy);
   const sucursal = datos.sucursales.find((s) => s.id === parametros.sucursal)?.id ?? "";
   return { ...datos, rango, sucursal, maximo: MAXIMO_TURNOS, turnos: await leerCierres(cliente, rango, sucursal) };
+}
+
+/** Para una caja ajena o que ya se quitó, la página no existe. */
+export async function abrirCajaDelPanel(id: string) {
+  const { cliente, acceso, sucursales, hoy } = await abrirSeccion();
+  const caja = z.uuid().safeParse(id).success ? await leerCaja(cliente, sucursales, id) : null;
+  if (!caja) notFound();
+  return { acceso, caja, turnos: CON_TURNOS ? await leerCierres(cliente, { desde: sumarDias(hoy, -6), hasta: hoy }, caja.sucursalId, id) : [] };
 }
 
 export async function abrirEquipo() {

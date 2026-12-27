@@ -3,7 +3,7 @@ import { atajos, type Rango } from "../fechas/rango";
 import { BOTON } from "./campo";
 import { TARJETA } from "./tarjeta";
 
-export const SELECTOR = "mt-1 block w-full rounded-lg border-2 border-slate-400 bg-white p-2 font-normal";
+export const SELECTOR = "mt-1 block w-full rounded-lg border-2 border-slate-400 bg-superficie p-2 font-normal";
 
 /** Formulario GET: los filtros quedan en la dirección y se pueden guardar o compartir. */
 export function FiltroFechas({ ruta, rango, hoy, otros, children }: {
@@ -17,7 +17,7 @@ export function FiltroFechas({ ruta, rango, hoy, otros, children }: {
           return (
             <a
               key={a.texto} href={`${ruta}?${new URLSearchParams({ ...otros, desde: a.desde, hasta: a.hasta })}`} aria-current={actual ? "true" : undefined}
-              className={`rounded-full border px-4 py-2 font-semibold ${actual ? "border-marca bg-marca text-white" : "border-slate-400 text-slate-700 hover:bg-slate-50"}`}
+              className={`rounded-full border px-4 py-2 font-semibold ${actual ? "border-marca bg-boton text-white" : "border-slate-400 text-slate-700 hover:bg-slate-50"}`}
             >
               {a.texto}
             </a>

@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 
-export const TARJETA = "rounded-xl border border-borde bg-white shadow-sm shadow-marca/5";
+export const TARJETA = "rounded-xl border border-borde bg-superficie shadow-sm shadow-marca/5";
 
 export type Tono = "bien" | "mal" | "gris";
 export const TONO: Record<Tono, string> = {

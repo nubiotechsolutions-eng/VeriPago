@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
 import { Work_Sans } from "next/font/google";
-import { NOMBRE_PRODUCTO } from "@/compartido/config/producto";
+import { cookies } from "next/headers";
+import { COOKIE_TEMA, NOMBRE_PRODUCTO } from "@/compartido/config/producto";
 import "./globals.css";
 
 // Se descarga al compilar y se sirve desde la propia web.
@@ -16,9 +17,10 @@ export const metadata: Metadata = {
   robots: { index: false, follow: false },
 };
 
-export default function Layout({ children }: { children: ReactNode }) {
+export default async function Layout({ children }: { children: ReactNode }) {
+  const tema = (await cookies()).get(COOKIE_TEMA)?.value === "oscuro" ? "oscuro" : undefined;
   return (
-    <html lang="es-PE" className={fuente.variable}>
+    <html lang="es-PE" className={fuente.variable} data-tema={tema}>
       <body className="bg-fondo font-sans text-slate-800 antialiased">{children}</body>
     </html>
   );

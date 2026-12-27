@@ -1,36 +1,31 @@
+import Link from "next/link";
 import { formatearSoles } from "../../../compartido/dinero/dinero";
 import { mostrarHora } from "../../../compartido/fechas/fechas";
 import { estadoLector } from "../../../compartido/lector/senal";
-import { Confirmar } from "../../../compartido/ui/confirmar";
+import type { ConfirmarPago } from "../../../compartido/ui/confirmar-pago";
 import { GraficoHoras } from "../../../compartido/ui/grafico-horas";
-import { Dato, TARJETA, TONO } from "../../../compartido/ui/tarjeta";
-import { nombreLibre, totalCentimos, type NegocioPanel, type SucursalPanel } from "../dominio/panel";
-import { Configuracion } from "./configuracion";
-import { NuevaSucursal, type CrearSucursal } from "./nueva-sucursal";
+import { Dato, TONO } from "../../../compartido/ui/tarjeta";
+import { totalCentimos, type NegocioPanel, type SucursalPanel } from "../dominio/panel";
 import { PagosSucursal } from "./pagos-sucursal";
-import { VincularCaja, type CrearCodigoCaja } from "./vincular-caja";
-import { VincularLector, type VincularLectorAccion } from "./vincular-lector";
+import { Vendedores, type CrearCodigoCaja } from "./vendedores";
+import { VistaLocal } from "./vista-local";
 
 export type AccionesPanel = {
   crearCodigoCaja: CrearCodigoCaja;
-  crearSucursal: CrearSucursal;
-  vincularLector: VincularLectorAccion;
-  verConexion: VincularLectorAccion;
-  revocarLector: (id: string) => Promise<{ error: string } | null>;
+  confirmarPago: ConfirmarPago;
+  anularCodigo: (id: string) => Promise<{ error: string } | null>;
   revocarCaja: (id: string) => Promise<{ error: string } | null>;
 };
+type Props = { negocios: NegocioPanel[]; local: string | undefined; ahora: string; acciones: AccionesPanel };
 
-export function Panel({ negocios, ahora, acciones }: { negocios: NegocioPanel[]; ahora: string; acciones: AccionesPanel }) {
-  if (negocios.length === 0) {
-    return <p className="mt-6 text-lg">Tu cuenta todavía no administra ningún negocio. Escribe a quien te dio el acceso.</p>;
-  }
-  return negocios.map((n) => (
-    <section key={n.id} className="mb-10">
-      <h1 className="text-2xl font-bold text-tinta">{n.nombre}</h1>
-      {n.sucursales.map((s) => <Sucursal key={s.id} sucursal={s} ahora={ahora} acciones={acciones} />)}
-      <NuevaSucursal negocioId={n.id} crear={acciones.crearSucursal} />
-    </section>
-  ));
+export function Panel({ negocios, local, ahora, acciones }: Props) {
+  return (
+    <VistaLocal negocios={negocios} local={local} ahora={ahora}>
+      {(_, s) => s
+        ? <Sucursal sucursal={s} ahora={ahora} acciones={acciones} />
+        : <p className="mt-3">Este negocio no tiene sucursales. <Link href="/panel/configuracion" className="font-semibold text-marca underline">Agrega la primera en Configuración</Link>.</p>}
+    </VistaLocal>
+  );
 }
 
 function Sucursal({ sucursal: s, ahora, acciones }: { sucursal: SucursalPanel; ahora: string; acciones: AccionesPanel }) {
@@ -48,47 +43,18 @@ function Sucursal({ sucursal: s, ahora, acciones }: { sucursal: SucursalPanel; a
         <Dato titulo="Avisos de pago" valor={String(s.pagos.length)}>{s.pagos.filter((p) => !p.atendido).length} sin atender</Dato>
         <Dato titulo="Estado del lector" valor={lector.estado} className="col-span-2 sm:col-span-1">
           <span className={`inline-block rounded-full px-2 ${TONO[lector.nivel]}`}>
-            {s.lector?.ultimaSenalEn ? `Señal: ${mostrarHora(s.lector.ultimaSenalEn)}` : s.lector ? "Esperando la primera señal" : "Vincula el celular"}
+            {!s.lector ? <Link href="/panel/configuracion" className="font-semibold text-marca underline">Vincula el celular</Link> : s.lector.ultimaSenalEn ? `Señal: ${mostrarHora(s.lector.ultimaSenalEn)}` : "Esperando la primera señal"}
           </span>
         </Dato>
       </div>
       {s.pagos.length > 0 && (
         <div className="grid items-start gap-4 lg:gap-5 xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
-          <PagosSucursal pagos={s.pagos} />
+          <PagosSucursal pagos={s.pagos} confirmar={acciones.confirmarPago} />
           <GraficoHoras pagos={s.pagos} />
         </div>
       )}
 
-      <VincularCaja sucursalId={s.id} sugerido={nombreLibre([...s.cajas, ...s.codigos])} codigos={s.codigos} crear={acciones.crearCodigoCaja} />
-
-      <div className={`${TARJETA} px-4 py-2`}>
-      <Configuracion incompleta={!s.lector}>
-      <section className="mt-2">
-        <h3 className="font-bold">Celular que recibe los Yapes</h3>
-        <p>
-          {!s.lector ? "Sin vincular"
-            : s.lector.ultimaSenalEn ? `Última señal: ${mostrarHora(s.lector.ultimaSenalEn)}` : "Vinculado, sin señal todavía"}
-        </p>
-        <VincularLector sucursalId={s.id} reemplaza={s.lector !== null} vincular={acciones.vincularLector} ver={acciones.verConexion} />
-        {s.lector && (
-          <Confirmar texto="Quitar celular" pregunta="Dejarán de llegar avisos a esta sucursal." accion={acciones.revocarLector.bind(null, s.lector.id)} />
-        )}
-      </section>
-
-      <section className="mt-4 border-t border-slate-200 pt-4">
-        <h3 className="font-bold">Vendedores y cajas vinculados</h3>
-        {s.cajas.length === 0 && <p>Ninguno todavía</p>}
-        <ul>
-          {s.cajas.map((c) => (
-            <li key={c.id} className="flex flex-wrap items-center justify-between gap-2">
-              {c.nombre}
-              <Confirmar texto="Quitar caja" pregunta={`${c.nombre} dejará de ver los pagos.`} accion={acciones.revocarCaja.bind(null, c.id)} />
-            </li>
-          ))}
-        </ul>
-      </section>
-      </Configuracion>
-      </div>
+      <Vendedores sucursalId={s.id} cajas={s.cajas} codigos={s.codigos} crear={acciones.crearCodigoCaja} quitar={acciones.revocarCaja} anular={acciones.anularCodigo} />
     </article>
   );
 }

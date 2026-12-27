@@ -30,34 +30,40 @@ export function Cierres({ turnos, maximo, rango, hoy, sucursal, sucursales, cerr
       {turnos.length === 0 ? (
         <p className={`${TARJETA} mt-4 p-8 text-center text-slate-600`}>No hay turnos en estas fechas. Se abren desde la caja, en “Cierre de caja”.</p>
       ) : (
-        <ul className="mt-4 space-y-3">
-          {turnos.map((t) => (
-            <li key={t.id} className={`${TARJETA} p-4`}>
-              <div className="flex flex-wrap items-start justify-between gap-2">
-                <div className="min-w-0">
-                  <h2 className="break-words font-bold text-tinta">{t.vendedor}</h2>
-                  <p className="text-sm text-slate-600">
-                    {sucursales.length > 1 && `${t.sucursal} · `}{t.caja} · {mostrarDia(t.abiertoEn)}, {mostrarHora(t.abiertoEn)}
-                    {t.cierre && ` a ${mostrarDia(t.cierre.cerradoEn) === mostrarDia(t.abiertoEn) ? "" : `${mostrarDia(t.cierre.cerradoEn)}, `}${mostrarHora(t.cierre.cerradoEn)}`}
-                  </p>
-                </div>
-                {t.cierre ? <Diferencia centimos={t.cierre.diferenciaCentimos} /> : <span className={`rounded-full px-3 py-1 text-sm font-semibold ${TONO.gris}`}>Abierto</span>}
-              </div>
-              <div className="mt-3">
-                {t.cierre ? <ResumenCierre cierre={t.cierre} /> : <p>Fondo inicial: {formatearSoles(t.fondoCentimos)}</p>}
-              </div>
-              {corrigioConteo(t) && (
-                <p className="mt-2 text-amber-900">Primero contó {formatearSoles(t.primerConteoCentimos!)} y lo cambió después de ver lo esperado.</p>
-              )}
-              <details className="mt-3 border-t border-borde pt-2">
-                <summary className="cursor-pointer py-1 font-semibold text-marca">Movimientos de efectivo ({t.movimientos.length})</summary>
-                <ListaMovimientos movimientos={t.movimientos} />
-              </details>
-              {!t.cierre && <CerrarSinConteo cerrar={cerrar.bind(null, t.id)} />}
-            </li>
-          ))}
-        </ul>
+        <ListaTurnos turnos={turnos} variasSucursales={sucursales.length > 1} cerrar={cerrar} />
       )}
     </>
+  );
+}
+
+export function ListaTurnos({ turnos, variasSucursales, cerrar }: { turnos: TurnoPanel[]; variasSucursales: boolean; cerrar: CerrarSinConteoAccion }) {
+  return (
+    <ul className="mt-4 space-y-3">
+      {turnos.map((t) => (
+        <li key={t.id} className={`${TARJETA} p-4`}>
+          <div className="flex flex-wrap items-start justify-between gap-2">
+            <div className="min-w-0">
+              <h2 className="break-words font-bold text-tinta">{t.vendedor}</h2>
+              <p className="text-sm text-slate-600">
+                {variasSucursales && `${t.sucursal} · `}{t.caja} · {mostrarDia(t.abiertoEn)}, {mostrarHora(t.abiertoEn)}
+                {t.cierre && ` a ${mostrarDia(t.cierre.cerradoEn) === mostrarDia(t.abiertoEn) ? "" : `${mostrarDia(t.cierre.cerradoEn)}, `}${mostrarHora(t.cierre.cerradoEn)}`}
+              </p>
+            </div>
+            {t.cierre ? <Diferencia centimos={t.cierre.diferenciaCentimos} /> : <span className={`rounded-full px-3 py-1 text-sm font-semibold ${TONO.gris}`}>Abierto</span>}
+          </div>
+          <div className="mt-3">
+            {t.cierre ? <ResumenCierre cierre={t.cierre} /> : <p>Fondo inicial: {formatearSoles(t.fondoCentimos)}</p>}
+          </div>
+          {corrigioConteo(t) && (
+            <p className="mt-2 text-amber-900">Primero contó {formatearSoles(t.primerConteoCentimos!)} y lo cambió después de ver lo esperado.</p>
+          )}
+          <details className="mt-3 border-t border-borde pt-2">
+            <summary className="cursor-pointer py-1 font-semibold text-marca">Movimientos de efectivo ({t.movimientos.length})</summary>
+            <ListaMovimientos movimientos={t.movimientos} />
+          </details>
+          {!t.cierre && <CerrarSinConteo cerrar={cerrar.bind(null, t.id)} />}
+        </li>
+      ))}
+    </ul>
   );
 }

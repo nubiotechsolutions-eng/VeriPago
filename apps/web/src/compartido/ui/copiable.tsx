@@ -7,7 +7,7 @@ export function Copiable({ etiqueta, valor }: { etiqueta: string; valor: string 
   return (
     <div className="mt-3">
       <p className="text-sm text-slate-600">{etiqueta}</p>
-      <div className="flex items-center gap-2 rounded-lg border border-borde bg-white p-2">
+      <div className="flex items-center gap-2 rounded-lg border border-borde bg-superficie p-2">
         <code className="grow break-all">{valor}</code>
         <button
           type="button" aria-label={`Copiar ${etiqueta}`} className="shrink-0 p-2 font-semibold text-marca underline"

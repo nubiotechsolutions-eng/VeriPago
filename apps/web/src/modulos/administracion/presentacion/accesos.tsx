@@ -61,7 +61,7 @@ export function Accesos({ negocioId, desactivado, acciones }: { negocioId: strin
           {s.codigos.length === 0 && <p>Ninguno.</p>}
           <ul>
             {s.codigos.map((c) => (
-              <li key={c.id} className="mt-2 rounded-lg border border-borde bg-white p-3">
+              <li key={c.id} className="mt-2 rounded-lg border border-borde bg-superficie p-3">
                 <p className="font-semibold">{c.nombre}</p>
                 {c.acceso ? (
                   <>
@@ -88,7 +88,7 @@ export function Accesos({ negocioId, desactivado, acciones }: { negocioId: strin
             >
               <label className="grow font-semibold">
                 Nombre de la caja nueva
-                <input name="nombre" required maxLength={80} autoComplete="off" className="mt-1 block w-full rounded-lg border-2 border-slate-500 bg-white p-2 font-normal" />
+                <input name="nombre" required maxLength={80} autoComplete="off" className="mt-1 block w-full rounded-lg border-2 border-slate-500 bg-superficie p-2 font-normal" />
               </label>
               <button disabled={ocupado} className={BOTON}>Crear código</button>
             </form>

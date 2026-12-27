@@ -87,6 +87,23 @@ export async function revocarCaja(id: string) {
   });
 }
 
+export async function anularCodigo(id: string) {
+  if (!uuid.safeParse(id).success) return { error: "Código inválido." };
+  return accionProtegida(async (actor) => {
+    await administracion.anularCodigo(actor, id);
+    return null;
+  });
+}
+
+/** Si una caja lo atendió antes, no es un error: ya está atendido. */
+export async function confirmarPago(id: string) {
+  if (!uuid.safeParse(id).success) return { error: "Pago inválido." };
+  return accionProtegida(async (actor) => {
+    await administracion.confirmarPago(actor, id);
+    return null;
+  });
+}
+
 export async function crearVendedor(sucursalId: string, nombreVendedor: string) {
   const datos = esquema.safeParse({ sucursalId, nombre: nombreVendedor });
   if (!datos.success) return { error: "Revisa el nombre del vendedor." };

@@ -2,6 +2,7 @@
 
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "../compartido/base-de-datos/tipos";
+import { CON_TURNOS } from "../compartido/config/producto";
 import { Caja } from "../modulos/caja";
 import { crearCajaSupabase } from "../modulos/caja/infraestructura/caja-supabase";
 import { TurnoCaja } from "../modulos/turnos";
@@ -19,4 +20,4 @@ const obtener = () =>
 const fuente = crearCajaSupabase(obtener);
 const turno = crearTurnoSupabase(obtener);
 
-export const CajaConectada = () => <Caja fuente={fuente} cierre={(p) => <TurnoCaja fuente={turno} {...p} />} />;
+export const CajaConectada = () => <Caja fuente={fuente} {...(CON_TURNOS && { cierre: (p) => <TurnoCaja fuente={turno} {...p} /> })} />;

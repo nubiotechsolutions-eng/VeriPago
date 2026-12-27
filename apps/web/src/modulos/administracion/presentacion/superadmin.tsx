@@ -48,7 +48,7 @@ export function Superadmin({ negocios, bloqueos, urlIngreso, acciones }: { negoc
     <>
       <h1 className="text-2xl font-bold text-tinta">Negocios</h1>
       <Bloqueos bloqueos={bloqueos} desbloquear={acciones.desbloquear} />
-      <section className="mt-4 rounded-xl border border-borde bg-white p-5">
+      <section className="mt-4 rounded-xl border border-borde bg-superficie p-5">
         <h2 className="text-xl font-bold">Crear negocio</h2>
         <form
           className="mt-3 grid gap-4 sm:grid-cols-2"
@@ -87,7 +87,7 @@ export function Superadmin({ negocios, bloqueos, urlIngreso, acciones }: { negoc
 
       <ul className="mt-4 space-y-3">
         {negocios.map((n) => (
-          <li key={n.id} className={`rounded-xl border p-5 ${n.estado === "suspendido" ? "border-red-300 bg-red-50/40" : "border-borde bg-white"}`}>
+          <li key={n.id} className={`rounded-xl border p-5 ${n.estado === "suspendido" ? "border-red-300 bg-red-50/40" : "border-borde bg-superficie"}`}>
             <h2 className="text-lg font-bold">{n.nombre}</h2>
             <p className="text-slate-600">{[n.rubro, `estado: ${n.estado === "suspendido" ? "desactivado" : n.estado}`].filter(Boolean).join(" · ")}</p>
             <p>Sucursales: {n.sucursales} · Celulares: {n.lectores} · Cajas: {n.cajas}</p>

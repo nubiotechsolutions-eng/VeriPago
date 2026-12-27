@@ -8,5 +8,5 @@ export const metadata = { title: `Ingresar · ${NOMBRE_PRODUCTO}` };
 
 export default async function PaginaIngresar() {
   if ((await leerSesion()).usuarioId) redirect("/panel");
-  return <Portada actual="/ingresar" titulo="Ingresa a tu negocio" texto="Mira tus pagos y cuadra tu caja."><Ingreso /></Portada>;
+  return <Portada actual="/ingresar" titulo="Ingresa a tu negocio" texto="Mira tus pagos en vivo y quién los atendió."><Ingreso /></Portada>;
 }

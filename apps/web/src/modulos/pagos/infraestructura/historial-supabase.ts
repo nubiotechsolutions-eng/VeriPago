@@ -13,6 +13,15 @@ const esquema = z.object({
   })),
 });
 
+/** Con varios negocios, dos sucursales pueden llamarse igual: usa el nombre completo de la lista. */
+export async function nombrarSucursales(cliente: SupabaseClient<Database>, pagos: Historial["pagos"], sucursales: { id: string; nombre: string }[]): Promise<Historial["pagos"]> {
+  if (pagos.length === 0 || sucursales.length < 2) return pagos;
+  const { data, error } = await cliente.from("pagos").select("id, sucursal_id").in("id", pagos.map((p) => p.id));
+  if (error) throw new Error(`No se pudo leer el historial (${error.code})`);
+  const deCada = new Map(data.map((p) => [p.id, sucursales.find((s) => s.id === p.sucursal_id)?.nombre]));
+  return pagos.map((p) => ({ ...p, sucursal: deCada.get(p.id) ?? p.sucursal }));
+}
+
 /** Usa la sesión de la persona: RLS decide qué pagos aparecen. */
 export async function buscarPagos(cliente: SupabaseClient<Database>, f: FiltrosPagos, tramo: { limite: number; salto: number }): Promise<Historial> {
   const { desde, hasta } = limites(f);
