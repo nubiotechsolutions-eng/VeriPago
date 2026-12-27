@@ -30,10 +30,12 @@ test("del vendedor nuevo al cierre con diferencia, y el historial de ayer", asyn
   await page.getByRole("button", { name: "Ingresar" }).click();
   await expect(page.getByRole("heading", { name: e.nombre })).toBeVisible();
 
-  await page.getByRole("button", { name: "Celular y cajas" }).click();
+  await page.getByRole("button", { name: "Agregar vendedor" }).click();
   await page.getByLabel("Nombre del vendedor o de la caja").fill("Mostrador");
   await page.getByRole("button", { name: "Crear código" }).click();
   const destino = (await page.getByRole("link", { name: "Abrir la caja en este equipo" }).getAttribute("href"))!;
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("dialog")).toHaveCount(0);
 
   // Equipo.
   await seccion(page, "Equipo");

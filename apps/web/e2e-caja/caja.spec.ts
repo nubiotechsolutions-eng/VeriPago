@@ -30,23 +30,19 @@ async function ingresar(page: Page) {
   await expect(page.getByRole("heading", { name: e.nombre })).toBeVisible();
 }
 
-async function abrirConfiguracion(panel: Page) {
-  const boton = panel.getByRole("button", { name: "Celular y cajas" });
-  if ((await boton.getAttribute("aria-expanded")) === "false") await boton.click();
-}
-
 async function vincular(panel: Page, browser: Browser, nombre: string) {
-  await abrirConfiguracion(panel);
+  await panel.getByRole("button", { name: "Agregar vendedor" }).click();
   await panel.getByLabel("Nombre del vendedor o de la caja").fill(nombre);
   await panel.getByRole("button", { name: "Crear código" }).click();
   const enlace = panel.getByRole("link", { name: "Abrir la caja en este equipo" });
   await expect(enlace).toBeVisible();
   // Sigue a la vista en otra visita, para dárselo al vendedor cuando haga falta.
   await panel.reload();
+  await expect(panel.getByRole("link", { name: "Ir a la caja" })).toHaveAttribute("href", "/caja");
+  await panel.getByRole("button", { name: `Ver código: ${nombre}` }).click();
   await expect(enlace).toBeVisible();
   await expect(panel.getByRole("link", { name: "Enviar por WhatsApp" })).toHaveAttribute("href", /^https:\/\/wa\.me\/\?text=.*codigo%3D/);
   expect(await panel.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBe(0);
-  await expect(panel.getByRole("link", { name: "Ir a la caja" })).toHaveAttribute("href", "/caja");
   await panel.screenshot({ path: test.info().outputPath(`codigo-${nombre}.png`), fullPage: true });
   const destino = (await enlace.getAttribute("href"))!;
 
@@ -57,6 +53,11 @@ async function vincular(panel: Page, browser: Browser, nombre: string) {
   expect(caja.url()).not.toContain("codigo");
   await caja.getByRole("button", { name: "Entrar y activar sonido" }).click();
   await expect(caja.getByRole("heading", { name: e.nombre })).toBeVisible();
+  // La ventana del dueño avisa sola que ya se vinculó.
+  const ventana = panel.getByRole("dialog", { name: nombre });
+  await expect(ventana.getByText("Ya está vinculado")).toBeVisible({ timeout: 20_000 });
+  await ventana.getByRole("button", { name: "Cerrar", exact: true }).click();
+  await expect(ventana).toHaveCount(0);
   return caja;
 }
 
@@ -71,9 +72,6 @@ test("del ingreso del dueño al pago atendido, con corte de internet y revocaci�
   const caja1 = await vincular(page, browser, "Caja 1");
   caja1.on("pageerror", (x) => errores.push(x.message));
   caja1.on("console", (m) => /Content Security Policy/.test(m.text()) && errores.push(m.text()));
-  // El QR usado desaparece solo del panel.
-  await expect(page.getByAltText("Código QR para vincular la caja")).toHaveCount(0, { timeout: 20_000 });
-  await page.reload();
   const caja2 = await vincular(page, browser, "Caja 2");
   await expect(caja1.getByText("Todavía no hay Yapes hoy.")).toBeVisible();
   // El mismo toque que la vinculó activó el sonido.
@@ -137,8 +135,16 @@ test("del ingreso del dueño al pago atendido, con corte de internet y revocaci�
   await expect(page.getByText("S/ 14.00").filter({ visible: true }).first()).toBeVisible();
   await page.goto("/panel");
 
-  await abrirConfiguracion(page);
   const fila = page.getByRole("listitem").filter({ hasText: "Caja 2" }).filter({ has: page.getByRole("button") });
+  // Lo que se prepara una vez está en Configuración.
+  await page.goto("/panel/configuracion");
+  await expect(page.getByRole("button", { name: "Cambiar celular" })).toBeVisible();
+  await page.goto("/panel");
+  // El dueño mira lo que atendió la caja, sin usar el equipo del vendedor.
+  await page.getByRole("link", { name: `Ver caja: ${ganadora}` }).click();
+  await expect(page.getByRole("heading", { name: ganadora, exact: true })).toBeVisible();
+  await expect(dato(page, "Yapes atendidos hoy")).toContainText("S/ 25.00");
+  await page.getByRole("link", { name: "Volver a Inicio" }).click();
   await fila.getByRole("button", { name: "Quitar caja" }).click();
   await fila.getByRole("button", { name: "Sí, quitar caja" }).click();
   await expect(fila).toHaveCount(0);

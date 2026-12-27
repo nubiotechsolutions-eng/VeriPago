@@ -10,6 +10,7 @@ export type SucursalPanel = {
   codigos: CodigoPendiente[];
   pagos: PagoPanel[];
 };
+export type CajaPanel = { id: string; nombre: string; sucursal: string; sucursalId: string; pagos: PagoPanel[] };
 export type NegocioPanel = { id: string; nombre: string; sucursales: SucursalPanel[] };
 
 export function nombreLibre(cajas: readonly { nombre: string }[]): string {

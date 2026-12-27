@@ -1,10 +1,11 @@
 import { notFound, redirect } from "next/navigation";
-import { diaDeLima } from "../compartido/fechas/fechas";
+import { z } from "zod";
+import { diaDeLima, sumarDias } from "../compartido/fechas/fechas";
 import { leerRango } from "../compartido/fechas/rango";
 import { aCsv, leerFiltros, POR_PAGINA } from "../modulos/pagos";
 import { buscarPagos } from "../modulos/pagos/infraestructura/historial-supabase";
 import { leerCierres, leerVendedores, MAXIMO_TURNOS } from "../modulos/turnos/infraestructura/cierres-supabase";
-import { leerDesactivados, leerPanel, leerSucursalesPropias, leerUltimosPagos } from "../modulos/negocios/infraestructura/panel-supabase";
+import { leerCaja, leerDesactivados, leerPanel, leerSucursalesPropias, leerUltimosPagos } from "../modulos/negocios/infraestructura/panel-supabase";
 import { crearVinculacionSupabase } from "../modulos/terminales/infraestructura/terminales-supabase";
 import { mostrarPendiente } from "./accesos";
 import { administracion } from "./administracion";
@@ -83,6 +84,14 @@ export async function abrirCierres(parametros: Parametros) {
   const rango = leerRango(parametros.desde, parametros.hasta, datos.hoy);
   const sucursal = datos.sucursales.find((s) => s.id === parametros.sucursal)?.id ?? "";
   return { ...datos, rango, sucursal, maximo: MAXIMO_TURNOS, turnos: await leerCierres(cliente, rango, sucursal) };
+}
+
+/** Para una caja ajena o que ya se quitó, la página no existe. */
+export async function abrirCajaDelPanel(id: string) {
+  const { cliente, acceso, sucursales, hoy } = await abrirSeccion();
+  const caja = z.uuid().safeParse(id).success ? await leerCaja(cliente, sucursales, id) : null;
+  if (!caja) notFound();
+  return { acceso, caja, turnos: await leerCierres(cliente, { desde: sumarDias(hoy, -6), hasta: hoy }, caja.sucursalId, id) };
 }
 
 export async function abrirEquipo() {

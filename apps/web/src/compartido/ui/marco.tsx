@@ -25,7 +25,7 @@ export function Marco({ secciones, barra, children }: { secciones: Seccion[]; ba
           {barra}
         </header>
         {visibles.length > 1 && (
-          <nav aria-label="Secciones" className="flex gap-1 overflow-x-auto border-b border-borde bg-white px-2 lg:hidden">
+          <nav aria-label="Secciones" className="flex overflow-x-auto border-b border-borde bg-white px-1 lg:hidden">
             {visibles.map((s) => <Pestana key={s.texto} seccion={s} />)}
           </nav>
         )}
@@ -53,8 +53,8 @@ function Enlace({ seccion: s }: { seccion: Seccion }) {
 }
 
 const Pestana = ({ seccion: s }: { seccion: Seccion }) => (
-  <Pulsable seccion={s} className={`shrink-0 whitespace-nowrap border-b-4 px-3 py-3 font-semibold ${s.actual ? "border-marca text-marca" : "border-transparent text-slate-700"}`}>
-    {s.texto}
+  <Pulsable seccion={s} className={`flex min-w-fit flex-1 flex-col items-center gap-1 whitespace-nowrap border-b-4 px-1 pb-1.5 pt-2 text-[11px] font-semibold sm:text-sm ${s.actual ? "border-marca text-marca" : "border-transparent text-slate-700"}`}>
+    <Icono nombre={s.icono} />{s.texto}
   </Pulsable>
 );
 

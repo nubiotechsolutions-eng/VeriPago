@@ -8,6 +8,7 @@ const SECCIONES: Seccion[] = [
   { texto: "Pagos", icono: "pagos", destino: "/panel/pagos" },
   { texto: "Cierres de caja", icono: "cierres", destino: "/panel/cierres" },
   { texto: "Equipo", icono: "equipo", destino: "/panel/equipo" },
+  { texto: "Configuración", icono: "ajustes", destino: "/panel/configuracion" },
   { texto: "Mi plan", icono: "plan" },
 ];
 

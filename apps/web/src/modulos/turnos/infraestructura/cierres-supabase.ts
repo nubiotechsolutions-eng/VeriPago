@@ -7,10 +7,11 @@ type Cliente = SupabaseClient<Database>;
 export const MAXIMO_TURNOS = 200;
 
 /** Turnos abiertos en el rango. RLS decide cuáles aparecen. */
-export async function leerCierres(cliente: Cliente, rango: Rango, sucursal: string): Promise<TurnoPanel[]> {
+export async function leerCierres(cliente: Cliente, rango: Rango, sucursal: string, caja = ""): Promise<TurnoPanel[]> {
   const { desde, hasta } = limites(rango);
   let consulta = cliente.from("turnos").select("*").gte("abierto_en", desde).lt("abierto_en", hasta);
   if (sucursal) consulta = consulta.eq("sucursal_id", sucursal);
+  if (caja) consulta = consulta.eq("terminal_id", caja);
   const turnos = await consulta.order("abierto_en", { ascending: false }).limit(MAXIMO_TURNOS);
   if (turnos.error) throw new Error(`No se pudieron leer los cierres (${turnos.error.code})`);
   if (turnos.data.length === 0) return [];

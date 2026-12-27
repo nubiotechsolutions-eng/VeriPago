@@ -40,6 +40,10 @@ test("un dueño no entra al superadmin ni descarga pagos ajenos, y tiene tope de
   expect(propio).toContain("Cliente A*");
   expect(propio).not.toContain("Cliente B*");
   expect(await (await page.request.get(`/panel/pagos/csv?sucursal=${b.sucursal}`)).text()).not.toContain("Cliente B*");
+  // Ni abre la caja de otro negocio, aunque sepa su dirección.
+  const [cajaA, cajaB] = [a, b].map((n) => sql(`select id from public.terminales where negocio_id = '${n.negocio}'`)[0]!);
+  expect((await page.request.get(`/panel/caja/${cajaA}`)).status()).toBe(200);
+  expect((await page.request.get(`/panel/caja/${cajaB}`)).status()).toBe(404);
 
   const estados: number[] = [];
   for (let i = 0; i < 12; i++) estados.push((await page.request.get("/panel/pagos/csv")).status());
