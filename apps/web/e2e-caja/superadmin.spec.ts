@@ -1,111 +1,139 @@
 import { randomUUID } from "node:crypto";
 import { expect, test, type Page } from "@playwright/test";
-import { crearUsuario, servidor, sql } from "../pruebas/integracion/escenario";
+import { borrarNegocio, crearNegocio, crearUsuario, servidor, sql, textoPago, type Escenario } from "../pruebas/integracion/escenario";
 
-// Cada equipo simulado carga este archivo aparte: los nombres no se repiten.
-const negocio = `Alta ${randomUUID().slice(0, 8)}`;
-const correo = `${randomUUID()}@example.com`;
-let admin: Awaited<ReturnType<typeof crearUsuario>>;
-
+let e: Escenario;
+let superadmin: Awaited<ReturnType<typeof crearUsuario>>;
 test.beforeEach(async () => {
-  admin = await crearUsuario();
-  sql(`insert into public.superadmins (usuario_id) values ('${admin.id}')`);
+  [e, superadmin] = await Promise.all([crearNegocio("Negocio baja"), crearUsuario()]);
+  sql(`insert into public.superadmins (usuario_id) values ('${superadmin.id}')`);
 });
 test.afterEach(async () => {
-  const ids = `(select id from public.negocios where nombre = '${negocio}')`;
-  sql(["auditoria", "dispositivos", "miembros", "sucursales"].map((t) => `delete from public.${t} where negocio_id in ${ids};`).join("") +
-    `delete from public.negocios where nombre = '${negocio}'`);
-  await servidor.auth.admin.deleteUser(admin.id);
-  for (const id of sql(`select id from auth.users where email = '${correo}'`)) await servidor.auth.admin.deleteUser(id);
+  if (superadmin) await servidor.auth.admin.deleteUser(superadmin.id);
+  if (e) await borrarNegocio(e);
+  sql(`delete from public.auditoria where accion = 'eliminar_negocio' and entidad_id = '${e.negocio}'`);
 });
 
-async function ingresar(page: Page, email: string, clave: string) {
+const sinDesborde = async (page: Page) =>
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBe(0);
+
+async function ingresar(page: Page, u: { email: string; password: string }) {
   await page.goto("/ingresar");
-  await page.getByLabel("Correo").fill(email);
-  await page.getByLabel("Contraseña").fill(clave);
+  await page.getByLabel("Correo").fill(u.email);
+  await page.getByLabel("Contraseña").fill(u.password);
   await page.getByRole("button", { name: "Ingresar" }).click();
 }
-const copiado = (page: Page, etiqueta: string) =>
-  page.getByRole("button", { name: `Copiar ${etiqueta}` }).locator("xpath=preceding-sibling::code").innerText();
 
-test("el superadmin da de alta un negocio y el dueño lo deja listo sin tocar la base", async ({ page, browser }) => {
-  await ingresar(page, admin.email, admin.password);
-  await page.getByLabel("Nombre del negocio").fill(negocio);
-  await page.getByLabel("Correo del dueño").fill(correo);
-  await page.getByRole("button", { name: "Crear negocio" }).click();
-  const temporal = await copiado(page, "Contraseña temporal");
-  await expect(page.getByRole("heading", { name: negocio })).toBeVisible();
+test("el superadmin da un código, desactiva, reactiva y elimina un negocio", async ({ page, browser }) => {
+  test.setTimeout(120_000);
+  const errores: string[] = [];
+  page.on("pageerror", (x) => errores.push(x.message));
+  await ingresar(page, superadmin);
+  await expect(page.getByRole("heading", { name: "Negocios" })).toBeVisible();
+  const tarjeta = page.getByRole("listitem").filter({ has: page.getByRole("heading", { name: e.nombre }) });
 
-  // La contraseña sigue visible al recargar, hasta confirmar que se copió.
+  // Accesos: el código se puede volver a ver, y sirve para abrir la caja.
+  await tarjeta.getByRole("button", { name: "Ver accesos y códigos" }).click();
+  await tarjeta.getByLabel("Nombre de la caja nueva").fill("Mostrador");
+  await tarjeta.getByRole("button", { name: "Crear código" }).click();
+  const enlace = tarjeta.locator("code").filter({ hasText: "/caja#codigo=" });
+  const destino = await enlace.innerText();
   await page.reload();
-  expect(await copiado(page, "Contraseña temporal")).toBe(temporal);
-  await page.getByRole("button", { name: "Ya la copié" }).click();
-  await expect(page.getByText(temporal)).toHaveCount(0);
+  await tarjeta.getByRole("button", { name: "Ver accesos y códigos" }).click();
+  await expect(enlace).toHaveText(destino);
+  await sinDesborde(page);
+  await page.screenshot({ path: test.info().outputPath("accesos.png"), fullPage: true });
 
-  // El formulario queda vacío, y repetir el nombre no crea otro.
-  await expect(page.getByLabel("Nombre del negocio")).toHaveValue("");
-  await page.getByLabel("Nombre del negocio").fill(` ${negocio.toUpperCase()} `);
-  await page.getByLabel("Correo del dueño").fill(`otro-${correo}`);
-  await page.getByRole("button", { name: "Crear negocio" }).click();
-  await expect(page.getByText("Ya existe uno con ese nombre. Usa otro.")).toBeVisible();
-  expect(sql(`select count(*) from auth.users where email = 'otro-${correo}'`)).toEqual(["0"]);
-
-  // El dueño entra y debe cambiar la contraseña antes de ver nada.
+  const caja = await (await browser.newContext()).newPage();
+  await caja.goto(destino);
+  await caja.getByRole("button", { name: "Entrar y activar sonido" }).click();
+  await expect(caja.getByRole("heading", { name: e.nombre })).toBeVisible();
   const dueno = await (await browser.newContext()).newPage();
-  await ingresar(dueno, correo, temporal);
-  await expect(dueno.getByRole("heading", { name: "Crea tu contraseña" })).toBeVisible();
-  await dueno.goto("/panel");
-  await expect(dueno).toHaveURL(/cambiar-clave$/);
-  const propia = `clave-propia-${randomUUID()}`.slice(0, 40);
-  await dueno.getByLabel("Contraseña nueva").fill(propia);
-  await dueno.getByLabel("Repite la contraseña").fill(propia);
-  await dueno.getByRole("button", { name: "Guardar contraseña" }).click();
-  await expect(dueno.getByRole("heading", { name: negocio })).toBeVisible();
-  expect((await dueno.goto("/superadmin"))!.status()).toBe(404);
+  await ingresar(dueno, e.dueno);
+  await expect(dueno.getByRole("heading", { name: e.nombre })).toBeVisible();
 
-  // Vincula el celular y la credencial funciona.
-  await dueno.goto("/panel");
-  await dueno.getByRole("button", { name: "Vincular celular" }).click();
-  await dueno.getByRole("button", { name: "Continuar" }).click();
-  let autorizacion = await copiado(dueno, "Encabezado Authorization");
-  const senal = await copiado(dueno, "Dirección para la señal, cada 5 minutos (POST)");
-  const enviar = () => dueno.request.post(senal, { headers: { Authorization: autorizacion } });
-  expect((await enviar()).status()).toBe(200);
-  await dueno.getByRole("button", { name: "Cerrar", exact: true }).click();
-  await dueno.reload();
-  await expect(dueno.getByText(/Última señal:/)).toBeVisible();
-  // La credencial se puede ver otra vez y es la misma; solo cambia si el dueño lo pide.
-  await expect(dueno.getByText(autorizacion)).toHaveCount(0);
-  await dueno.getByRole("button", { name: "Ver datos de conexión" }).click();
-  expect(await copiado(dueno, "Encabezado Authorization")).toBe(autorizacion);
-  expect((await enviar()).status()).toBe(200);
-  await dueno.getByRole("button", { name: "Cerrar", exact: true }).click();
-  await dueno.getByRole("button", { name: "Cambiar celular" }).click();
-  await dueno.getByRole("button", { name: "Continuar" }).click();
-  const nueva = await copiado(dueno, "Encabezado Authorization");
-  expect(nueva).not.toBe(autorizacion);
-  expect((await enviar()).status()).toBe(401);
-  autorizacion = nueva;
-  expect((await enviar()).status()).toBe(200);
-  await dueno.getByRole("button", { name: "Cerrar", exact: true }).click();
+  // Desactivar: nadie entra, pero el pago se guarda.
+  await tarjeta.getByRole("button", { name: "Desactivar negocio" }).click();
+  await tarjeta.getByLabel("Motivo").fill("Prueba");
+  await tarjeta.getByRole("button", { name: "Sí, desactivar" }).click();
+  await expect(tarjeta.getByText("estado: desactivado")).toBeVisible();
+  await caja.reload();
+  await expect(caja.getByRole("heading", { name: "Caja desactivada" })).toBeVisible();
+  for (const ruta of ["/panel", "/panel/pagos"]) {
+    await dueno.goto(ruta);
+    await expect(dueno.getByText(`${e.nombre}: acceso desactivado`)).toBeVisible();
+  }
+  const r = await page.request.post("/api/v1/macrodroid", {
+    headers: { Authorization: `Bearer ${e.credencial}`, "Content-Type": "text/plain; charset=utf-8" },
+    data: `Confirmación de Pago\n${textoPago("007", "25")}`,
+  });
+  expect(await r.json()).toEqual({ estado: "guardado" });
 
-  await dueno.getByRole("button", { name: "Agregar sucursal" }).click();
-  await dueno.getByLabel("Nombre de la sucursal").fill("Segundo local");
-  await dueno.getByRole("button", { name: "Crear sucursal" }).click();
-  await expect(dueno.getByRole("heading", { name: "Segundo local" })).toBeVisible();
+  // Reactivar: la caja vuelve sola, sin otro código.
+  await tarjeta.getByRole("button", { name: "Reactivar negocio" }).click();
+  await tarjeta.getByLabel("Motivo").fill("Prueba");
+  await tarjeta.getByRole("button", { name: "Sí, reactivar" }).click();
+  await expect(tarjeta.getByText("estado: prueba")).toBeVisible();
+  await expect(caja.getByRole("heading", { name: e.nombre })).toBeVisible({ timeout: 30_000 });
+  await expect(caja.getByText("007").first()).toBeVisible();
 
-  await dueno.getByRole("button", { name: "Quitar celular" }).click();
-  await dueno.getByRole("button", { name: "Sí, quitar celular" }).click();
-  await expect(dueno.getByRole("button", { name: "Quitar celular" })).toHaveCount(0);
-  expect((await enviar()).status()).toBe(401);
+  // Eliminar: exige desactivar antes y escribir el nombre.
+  await expect(tarjeta.getByRole("button", { name: "Eliminar para siempre" })).toHaveCount(0);
+  await tarjeta.getByRole("button", { name: "Desactivar negocio" }).click();
+  await tarjeta.getByLabel("Motivo").fill("Se retira");
+  await tarjeta.getByRole("button", { name: "Sí, desactivar" }).click();
+  await tarjeta.getByRole("button", { name: "Eliminar para siempre" }).click();
+  await tarjeta.getByLabel("Motivo").fill("Se retira");
+  const eliminar = tarjeta.getByRole("button", { name: "Eliminar todo" });
+  await tarjeta.getByLabel(/para confirmar/).fill("otro nombre");
+  await expect(eliminar).toBeDisabled();
+  await tarjeta.getByLabel(/para confirmar/).fill(e.nombre);
+  await sinDesborde(page);
+  await page.screenshot({ path: test.info().outputPath("eliminar.png"), fullPage: true });
+  await eliminar.click();
+  await expect(page.getByText(`Se eliminó "${e.nombre}"`)).toBeVisible();
+  await expect(tarjeta).toHaveCount(0);
 
-  // Contraseña olvidada: la anterior deja de servir.
-  await page.reload();
-  const fila = page.getByRole("listitem").filter({ hasText: negocio });
-  await fila.getByRole("button", { name: "Dar contraseña temporal" }).click();
-  await fila.getByRole("button", { name: "Sí, dar contraseña temporal" }).click();
-  expect(await copiado(page, "Contraseña temporal")).not.toBe(temporal);
-  const otra = await (await browser.newContext()).newPage();
-  await ingresar(otra, correo, propia);
-  await expect(otra.getByText("Correo o contraseña incorrectos.")).toBeVisible();
+  expect(sql(`select count(*) from public.pagos where negocio_id = '${e.negocio}'`)).toEqual(["0"]);
+  expect(sql(`select count(*) from auth.users where id = '${e.dueno.id}'`)).toEqual(["0"]);
+  await caja.reload();
+  await expect(caja.getByRole("heading", { name: "Caja del vendedor" })).toBeVisible();
+  expect(errores).toEqual([]);
+});
+
+test("cinco claves o códigos incorrectos bloquean, y el superadmin desbloquea", async ({ page, browser }) => {
+  test.setTimeout(120_000);
+  // Conexión propia: las demás pruebas usan la misma computadora a la vez.
+  const intruso = await browser.newContext({ extraHTTPHeaders: { "x-real-ip": randomUUID() } });
+  const p = await intruso.newPage();
+  await p.goto("/ingresar");
+  const boton = p.getByRole("button", { name: "Ingresar a mi negocio" });
+  await p.getByLabel("Correo").fill(e.dueno.email);
+  for (let i = 1; i <= 5; i++) {
+    await p.getByLabel("Contraseña").fill(`incorrecta-${i}`);
+    await boton.click();
+    await expect(p.getByText(i < 5 ? "Correo o contraseña incorrectos." : /^Bloqueado por varios intentos/)).toBeVisible();
+    await expect(boton).toBeEnabled();
+  }
+  // Ni recargando ni con la clave correcta.
+  await p.reload();
+  await p.getByLabel("Correo").fill(e.dueno.email);
+  await p.getByLabel("Contraseña").fill(e.dueno.password);
+  await boton.click();
+  await expect(p.getByText(/^Bloqueado por varios intentos/)).toBeVisible();
+
+  const estados: number[] = [];
+  for (let i = 0; i < 6; i++) estados.push((await intruso.request.post("/api/v1/vinculacion", { data: { codigo: "ABCDE-FGHJK" } })).status());
+  expect(estados).toEqual([400, 400, 400, 400, 429, 429]);
+
+  await ingresar(page, superadmin);
+  const bloqueo = page.getByRole("region", { name: "Accesos bloqueados" }).getByRole("listitem").filter({ hasText: e.dueno.email });
+  await expect(bloqueo).toBeVisible();
+  await sinDesborde(page);
+  await page.screenshot({ path: test.info().outputPath("bloqueos.png") });
+  await bloqueo.getByRole("button", { name: "Desbloquear" }).click();
+  await bloqueo.getByRole("button", { name: "Sí, desbloquear" }).click();
+  await expect(bloqueo).toHaveCount(0);
+  await boton.click();
+  await expect(p.getByRole("heading", { name: e.nombre })).toBeVisible();
 });

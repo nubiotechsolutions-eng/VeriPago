@@ -7,6 +7,7 @@ import { estadoLector } from "../../../compartido/lector/senal";
 import { filtrarPagos } from "../../../compartido/pagos/resumen";
 import { Buscador } from "../../../compartido/ui/buscador";
 import { BOTON } from "../../../compartido/ui/campo";
+import { Entrada } from "../../../compartido/ui/entrada";
 import { GraficoHoras } from "../../../compartido/ui/grafico-horas";
 import { Icono } from "../../../compartido/ui/iconos";
 import { Marco, type Seccion } from "../../../compartido/ui/marco";
@@ -37,6 +38,16 @@ export function Caja({ fuente, cierre }: { fuente: FuenteCaja; cierre: Cierre })
   usePantallaEncendida(caja.fase === "activa");
 
   if (caja.fase === "sin_vincular") return <Vincular fuente={fuente} alTocar={encenderSonido} alVincular={caja.reiniciar} />;
+
+  // Sin menú mientras no se sabe si está vinculada: evita un parpadeo al llegar desde el ingreso.
+  if (caja.fase === "cargando" && caja.enLinea) return <p role="status" className="p-6 text-center text-slate-600">Abriendo la caja…</p>;
+  if (caja.fase === "desactivada") {
+    return (
+      <Entrada titulo="Caja desactivada" texto="El acceso de este negocio está desactivado. Avisa al dueño.">
+        <p className="mt-4">Esta caja sigue vinculada: cuando se reactive, volverá sola. No necesitas otro código.</p>
+      </Entrada>
+    );
+  }
 
   const estado = estadoConexion(caja.datos, caja.enLinea);
   // Lo que exige verificar ocupa todo el ancho; lo normal es una etiqueta discreta.

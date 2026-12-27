@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { olvidarRetenidos } from "../compartido/ui/retenido";
 import { CambiarClave, FormularioIngreso, type ResultadoIngreso } from "../modulos/acceso";
 import { cambiarMiClave } from "./cuenta";
+import { anotarIngresoFallido, esperaIngreso } from "./ingreso";
 
 const crear = () =>
   createBrowserClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY!);
@@ -20,7 +21,14 @@ const ERRORES: Record<string, ResultadoIngreso> = {
 // Se ingresa desde el navegador para que el límite de intentos sea por persona
 // y no por el servidor, que comparten todos.
 async function ingresar(email: string, password: string): Promise<ResultadoIngreso> {
+  // Si no se puede consultar el bloqueo, queda el límite por conexión de Supabase.
+  const previa = await esperaIngreso(email).catch(() => 0);
+  if (previa > 0) return { esperaSegundos: previa };
   const { error } = await crear().auth.signInWithPassword({ email, password });
+  if (error && ERRORES[error.code ?? ""] === "datos_incorrectos") {
+    const espera = await anotarIngresoFallido(email).catch(() => 0);
+    if (espera > 0) return { esperaSegundos: espera };
+  }
   return error ? (ERRORES[error.code ?? ""] ?? "sin_conexion") : "ok";
 }
 

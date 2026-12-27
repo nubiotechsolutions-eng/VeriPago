@@ -47,4 +47,4 @@ export async function proxy(solicitud: NextRequest) {
   return respuesta;
 }
 
-export const config = { matcher: ["/((?!_next/static|_next/image|favicon.ico|icono-).*)"] };
+export const config = { matcher: ["/((?!_next/static|_next/image|favicon.ico|icono-|ingreso\\.webp).*)"] };

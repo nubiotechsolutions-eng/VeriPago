@@ -7,6 +7,7 @@ import { crearAvisosSupabase } from "../modulos/pagos/infraestructura/avisos-sup
 import { crearRutaVinculacion } from "../modulos/terminales";
 import { crearVincularCaja } from "../modulos/terminales/aplicacion/vincular-caja";
 import { crearSesionesSupabase, crearVinculacionSupabase } from "../modulos/terminales/infraestructura/terminales-supabase";
+import { bloqueos } from "./limites";
 import { clienteServidor, crearClientePublico } from "./servidor";
 
 const dispositivos = crearDispositivosSupabase(clienteServidor);
@@ -19,6 +20,7 @@ export const recibirSenal = crearRutaSenal(controlar, dispositivos);
 
 export const vincularCaja = crearRutaVinculacion(
   dispositivos,
+  bloqueos,
   crearVincularCaja(
     crearVinculacionSupabase(clienteServidor),
     crearSesionesSupabase(clienteServidor, crearClientePublico),

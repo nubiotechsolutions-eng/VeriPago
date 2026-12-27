@@ -1,0 +1,33 @@
+begin;
+create extension if not exists pgtap with schema extensions;
+select no_plan();
+create function pg_temp.u(text) returns uuid language sql immutable as $$ select ('00000000-0000-4000-8000-0000000000' || $1)::uuid $$;
+grant execute on function pg_temp.u(text) to service_role;
+grant usage on schema extensions to service_role;
+delete from interno.bloqueos;
+insert into auth.users (id, email) values (pg_temp.u('f1'), 'super@example.com'), (pg_temp.u('a1'), 'prueba-bloqueo@example.com');
+insert into public.superadmins (usuario_id) values (pg_temp.u('f1'));
+
+set local role service_role;
+select is(public.segundos_bloqueo('k'), 0, 'sin fallos no hay bloqueo');
+select is((select array_agg(public.anotar_fallo('k', 'ingreso', ' PRUEBA-BLOQUEO@example.com ') order by i) from generate_series(1, 5) i), '{0,0,0,0,900}', 'el quinto fallo bloquea 15 minutos');
+select is(public.anotar_fallo('k', 'ingreso', null), 900, 'insistir no lo alarga ni lo quita');
+select is(public.segundos_bloqueo('otra'), 0, 'no afecta a los demás');
+select public.anotar_fallo('x', 'ingreso', 'extrano@example.com') from generate_series(1, 5);
+select throws_ok($$select public.listar_bloqueos(pg_temp.u('a1'))$$, '42501', null, 'un dueño no ve bloqueos');
+select is((select string_agg(coalesce(b ->> 'correo', '-'), ',' order by b ->> 'correo') from jsonb_array_elements(public.listar_bloqueos(pg_temp.u('f1'))) b), 'prueba-bloqueo@example.com,-', 'solo muestra correos con cuenta');
+select throws_ok($$select public.desbloquear(pg_temp.u('a1'), gen_random_uuid())$$, '42501', null, 'ni desbloquea');
+select public.desbloquear(pg_temp.u('f1'), (b ->> 'id')::uuid) from jsonb_array_elements(public.listar_bloqueos(pg_temp.u('f1'))) b where b ->> 'correo' is not null;
+select is(public.segundos_bloqueo('k'), 0, 'el superadmin sí');
+select is(public.anotar_fallo('k', 'ingreso', null), 0, 'y vuelve a tener sus intentos');
+reset role;
+select is((select count(*) from public.auditoria where accion = 'desbloquear' and actor_id = pg_temp.u('f1')), 1::bigint, 'queda anotado');
+
+update interno.bloqueos set desde = now() - interval '16 minutes', bloqueado_hasta = now() - interval '1 second' where clave = 'x';
+set local role service_role;
+select is(public.segundos_bloqueo('x'), 0, 'el bloqueo vence solo');
+select is(public.anotar_fallo('x', 'ingreso', null), 0, 'y la cuenta empieza de nuevo');
+reset role;
+select ok(not has_table_privilege('service_role', 'interno.bloqueos', 'select'), 'la tabla no se lee directo');
+select * from finish();
+rollback;

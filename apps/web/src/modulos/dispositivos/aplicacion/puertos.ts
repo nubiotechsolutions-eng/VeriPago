@@ -14,3 +14,9 @@ export interface RepositorioDispositivos {
 export interface LimitadorSolicitudes {
   permitir(clave: string, limite: number, ventanaSegundos: number): Promise<boolean>;
 }
+
+/** Tras 5 fallos en 15 minutos, bloquea 15 minutos. Devuelve los segundos que faltan, o 0. */
+export interface Bloqueos {
+  segundos(clave: string): Promise<number>;
+  anotarFallo(clave: string, tipo: "ingreso" | "codigo", correo?: string): Promise<number>;
+}

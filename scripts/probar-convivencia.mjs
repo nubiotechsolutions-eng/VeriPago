@@ -55,7 +55,7 @@ select case when count(*) = 0 then 'ok' else 'FALLA' end || ': tablas nuevas cer
     or (relname = 'pagos' and has_table_privilege('service_role', c.oid, 'update,delete')));
 select case when count(*) = 0 then 'ok' else 'FALLA' end || ': funciones nuevas cerradas' from pg_proc p
   where pronamespace = 'public'::regnamespace and proname not in ('recibir_aviso', 'latido', 'ver_caja')
-    and (has_function_privilege('anon', p.oid, 'execute') or (proname not in ('leer_caja', 'leer_turno', 'abrir_turno', 'registrar_movimiento', 'anular_movimiento', 'cerrar_turno', 'buscar_pagos') and has_function_privilege('authenticated', p.oid, 'execute')));
+    and (has_function_privilege('anon', p.oid, 'execute') or (proname not in ('leer_caja', 'leer_turno', 'abrir_turno', 'registrar_movimiento', 'anular_movimiento', 'cerrar_turno', 'buscar_pagos', 'negocios_desactivados') and has_function_privilege('authenticated', p.oid, 'execute')));
 rollback;`;
 
 const salida = execFileSync(

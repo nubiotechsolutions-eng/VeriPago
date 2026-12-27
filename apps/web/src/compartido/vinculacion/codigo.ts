@@ -3,9 +3,10 @@ const ALFABETO = "23456789ABCDEFGHJKLMNPQRSTUVWXYZ";
 const LARGO = 10;
 const FORMATO = new RegExp(`^[${ALFABETO}]{${LARGO}}$`);
 
-export function generarCodigo(): string {
-  return Array.from(crypto.getRandomValues(new Uint8Array(LARGO)), (b) => ALFABETO[b % 32]).join("");
-}
+export const codigoDesdeBytes = (bytes: Uint8Array) =>
+  Array.from(bytes.subarray(0, LARGO), (b) => ALFABETO[b % 32]).join("");
+
+export const generarCodigo = () => codigoDesdeBytes(crypto.getRandomValues(new Uint8Array(LARGO)));
 
 /** Lee un código escrito a mano, con o sin guion, o el enlace de un QR. */
 export function leerCodigo(entrada: string): string | null {

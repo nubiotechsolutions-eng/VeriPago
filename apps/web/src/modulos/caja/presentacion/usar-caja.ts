@@ -4,10 +4,11 @@ import type { DatosCaja, PagoCaja } from "../dominio/caja";
 
 const CON_AVISO_EN_VIVO = 20_000;
 const SIN_AVISO_EN_VIVO = 4_000;
+const DESACTIVADA = 20_000;
 const DATOS_VIEJOS = 30_000;
 const MAXIMO_ANUNCIOS = 3;
 
-type Fase = "cargando" | "sin_vincular" | "activa";
+type Fase = "cargando" | "sin_vincular" | "desactivada" | "activa";
 
 export function useCaja(fuente: FuenteCaja, alLlegar: (pago: PagoCaja) => void) {
   const [fase, setFase] = useState<Fase>("cargando");
@@ -36,13 +37,16 @@ export function useCaja(fuente: FuenteCaja, alLlegar: (pago: PagoCaja) => void) 
       pidiendo = true;
       clearTimeout(reloj);
       let seguir = true;
+      let desactivada = false;
       try {
-        const nuevos = await fuente.leer();
+        const leido = await fuente.leer();
         if (!activo) return;
         ultimaLectura = Date.now();
         setEnLinea(true);
+        desactivada = leido === "desactivada";
+        const nuevos = leido === "desactivada" ? null : leido;
         setDatos(nuevos);
-        setFase(nuevos ? "activa" : "sin_vincular");
+        setFase(desactivada ? "desactivada" : nuevos ? "activa" : "sin_vincular");
         if (nuevos) {
           const anteriores = vistos;
           vistos = new Set(nuevos.pagos.map((p) => p.id));
@@ -54,14 +58,19 @@ export function useCaja(fuente: FuenteCaja, alLlegar: (pago: PagoCaja) => void) 
             enVivo = valor;
           });
         } else {
-          seguir = false;
+          // Al volver empieza de cero: no anuncia de golpe lo que llegó mientras tanto.
+          dejarDeEscuchar?.();
+          dejarDeEscuchar = null;
+          enVivo = false;
+          vistos = null;
+          seguir = desactivada;
         }
       } catch {
         if (activo) setEnLinea(false);
       } finally {
         pidiendo = false;
         if (activo && seguir) {
-          const espera = repetir ? 0 : enVivo ? CON_AVISO_EN_VIVO : SIN_AVISO_EN_VIVO;
+          const espera = repetir ? 0 : desactivada ? DESACTIVADA : enVivo ? CON_AVISO_EN_VIVO : SIN_AVISO_EN_VIVO;
           repetir = false;
           reloj = setTimeout(() => void actualizar(), espera);
         }

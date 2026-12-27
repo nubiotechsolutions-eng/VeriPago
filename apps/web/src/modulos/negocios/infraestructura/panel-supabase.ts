@@ -45,6 +45,12 @@ export async function leerPanel(cliente: Cliente, usuarioId: string): Promise<Ne
   }));
 }
 
+/** Nombres de los negocios propios que están desactivados. Solo explica: si falla, el panel abre igual. */
+export async function leerDesactivados(cliente: Cliente): Promise<string[]> {
+  const { data } = await cliente.rpc("negocios_desactivados");
+  return data ?? [];
+}
+
 /** Devuelve el negocio de la sucursal solo si la persona es su dueña. */
 export async function negocioDeSucursalPropia(cliente: Cliente, usuarioId: string, sucursalId: string): Promise<string | null> {
   const sucursal = await cliente.from("sucursales").select("negocio_id").eq("id", sucursalId).maybeSingle();

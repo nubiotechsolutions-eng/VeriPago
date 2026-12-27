@@ -4,8 +4,9 @@ import { leerRango } from "../compartido/fechas/rango";
 import { aCsv, leerFiltros, POR_PAGINA } from "../modulos/pagos";
 import { buscarPagos } from "../modulos/pagos/infraestructura/historial-supabase";
 import { leerCierres, leerVendedores, MAXIMO_TURNOS } from "../modulos/turnos/infraestructura/cierres-supabase";
-import { leerPanel, leerSucursalesPropias } from "../modulos/negocios/infraestructura/panel-supabase";
+import { leerDesactivados, leerPanel, leerSucursalesPropias } from "../modulos/negocios/infraestructura/panel-supabase";
 import { administracion } from "./administracion";
+import { permitirPersona } from "./limites";
 import { entorno } from "./servidor";
 import { leerSesion } from "./sesion";
 
@@ -18,18 +19,21 @@ async function exigirSesion() {
 
 export async function abrirPanel() {
   const { cliente, usuarioId, correo } = await exigirSesion();
-  const [negocios, superadmin] = await Promise.all([
+  const [negocios, desactivados, superadmin] = await Promise.all([
     leerPanel(cliente, usuarioId),
+    leerDesactivados(cliente),
     administracion.esSuperadmin(usuarioId),
   ]);
   if (superadmin && negocios.length === 0) redirect("/superadmin");
-  return { negocios, superadmin, correo, ahora: new Date().toISOString() };
+  return { negocios, acceso: { superadmin, correo, desactivados, sinAcceso: negocios.length === 0 }, ahora: new Date().toISOString() };
 }
 
 async function abrirSeccion() {
   const { cliente, usuarioId, correo } = await exigirSesion();
-  const [sucursales, superadmin] = await Promise.all([leerSucursalesPropias(cliente, usuarioId), administracion.esSuperadmin(usuarioId)]);
-  return { cliente, correo, superadmin, sucursales, hoy: diaDeLima(new Date()) };
+  const [sucursales, desactivados, superadmin] = await Promise.all([
+    leerSucursalesPropias(cliente, usuarioId), leerDesactivados(cliente), administracion.esSuperadmin(usuarioId),
+  ]);
+  return { cliente, acceso: { superadmin, correo, desactivados, sinAcceso: sucursales.length === 0 }, sucursales, hoy: diaDeLima(new Date()) };
 }
 
 type Parametros = Record<string, unknown>;
@@ -41,9 +45,10 @@ export async function abrirPagos(parametros: Parametros) {
   return { ...datos, filtros, historial };
 }
 
-/** Trae todo el rango por tramos: un reporte incompleto sería peor que ninguno. */
+/** Trae todo el rango por tramos: un reporte incompleto sería peor que ninguno. Nulo si pidió demasiados. */
 export async function descargarPagos(parametros: Parametros) {
-  const { cliente } = await exigirSesion();
+  const { cliente, usuarioId } = await exigirSesion();
+  if (!(await permitirPersona("descarga", usuarioId))) return null;
   const filtros = leerFiltros(parametros, diaDeLima(new Date()));
   const TRAMO = 5000;
   const pagos = [];
@@ -63,16 +68,17 @@ export async function abrirCierres(parametros: Parametros) {
 }
 
 export async function abrirEquipo() {
-  const { cliente, correo, superadmin, sucursales } = await abrirSeccion();
-  return { correo, superadmin, sucursales, vendedores: await leerVendedores(cliente, sucursales.map((s) => s.id)) };
+  const { cliente, acceso, sucursales } = await abrirSeccion();
+  return { acceso, sucursales, vendedores: await leerVendedores(cliente, sucursales.map((s) => s.id)) };
 }
 
 /** Para quien no es superadmin, la página no existe. */
 export async function abrirSuperadmin() {
   const { usuarioId } = await exigirSesion();
   if (!(await administracion.esSuperadmin(usuarioId))) notFound();
+  const [negocios, bloqueos] = await Promise.all([administracion.listarNegocios(usuarioId), administracion.listarBloqueos(usuarioId)]);
   return {
-    negocios: await administracion.listarNegocios(usuarioId),
+    negocios, bloqueos,
     urlIngreso: new URL("/ingresar", entorno.NEXT_PUBLIC_APP_URL).href,
   };
 }

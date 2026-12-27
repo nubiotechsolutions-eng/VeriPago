@@ -7,6 +7,6 @@ import { MarcoPanel } from "../marco-panel";
 export const metadata = { title: `Cierres de caja · ${NOMBRE_PRODUCTO}` };
 
 export default async function PaginaCierres({ searchParams }: PageProps<"/panel/cierres">) {
-  const { correo, superadmin, ...datos } = await abrirCierres(await searchParams);
-  return <MarcoPanel actual="/panel/cierres" correo={correo} superadmin={superadmin}><Cierres {...datos} cerrar={cerrarTurnoSinConteo} /></MarcoPanel>;
+  const { acceso, ...datos } = await abrirCierres(await searchParams);
+  return <MarcoPanel actual="/panel/cierres" acceso={acceso}><Cierres {...datos} cerrar={cerrarTurnoSinConteo} /></MarcoPanel>;
 }

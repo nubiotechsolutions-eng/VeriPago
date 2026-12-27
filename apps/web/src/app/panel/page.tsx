@@ -8,9 +8,9 @@ import { MarcoPanel } from "./marco-panel";
 export const metadata = { title: `Panel · ${NOMBRE_PRODUCTO}` };
 
 export default async function PaginaPanel() {
-  const { negocios, superadmin, correo, ahora } = await abrirPanel();
+  const { negocios, acceso, ahora } = await abrirPanel();
   return (
-    <MarcoPanel actual="/panel" correo={correo} superadmin={superadmin}>
+    <MarcoPanel actual="/panel" acceso={acceso}>
       <Panel negocios={negocios} ahora={ahora} acciones={{ crearCodigoCaja, crearSucursal, vincularLector, verConexion, revocarLector, revocarCaja }} />
       <ActualizarPanel />
     </MarcoPanel>

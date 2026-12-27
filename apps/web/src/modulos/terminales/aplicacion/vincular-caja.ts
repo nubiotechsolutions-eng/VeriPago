@@ -1,15 +1,13 @@
-import { createHash } from "node:crypto";
-import { generarCodigo } from "../../../compartido/vinculacion/codigo";
+import { randomUUID } from "node:crypto";
+import { calcularCodigo, resumirCodigo } from "./codigo-caja";
 import type { RepositorioVinculacion, SesionCaja, SesionesCaja } from "./puertos";
-
-const resumir = (codigo: string) => createHash("sha256").update(codigo).digest("hex");
 
 export type VincularCaja = (codigo: string) => Promise<SesionCaja | null>;
 
 /** La sesión se crea solo con un código válido: nadie puede crear usuarios sin él. */
 export function crearVincularCaja(repositorio: RepositorioVinculacion, sesiones: SesionesCaja): VincularCaja {
   return async (codigo) => {
-    const hash = resumir(codigo);
+    const hash = resumirCodigo(codigo);
     if (!(await repositorio.existeVigente(hash))) return null;
 
     const { usuarioId, ...sesion } = await sesiones.crear();
@@ -24,10 +22,11 @@ export function crearVincularCaja(repositorio: RepositorioVinculacion, sesiones:
   };
 }
 
-export function crearGenerarCodigoCaja(repositorio: Pick<RepositorioVinculacion, "crearCodigo">) {
+export function crearGenerarCodigoCaja(secreto: string, repositorio: Pick<RepositorioVinculacion, "crearCodigo">) {
   return async (destino: { negocioId: string; sucursalId: string; nombre: string }) => {
-    const codigo = generarCodigo();
-    await repositorio.crearCodigo({ ...destino, hash: resumir(codigo) });
+    const id = randomUUID();
+    const codigo = calcularCodigo(secreto, id);
+    await repositorio.crearCodigo({ ...destino, id, hash: resumirCodigo(codigo) });
     return codigo;
   };
 }

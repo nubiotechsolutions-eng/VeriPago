@@ -1,10 +1,10 @@
 import type { DatosCaja } from "../dominio/caja";
 
-export type ResultadoVinculacion = "vinculada" | "codigo_invalido" | "demasiados_intentos";
+export type ResultadoVinculacion = "vinculada" | "codigo_invalido" | { bloqueadoMinutos: number };
 
 export interface FuenteCaja {
   /** Nulo cuando la caja no está vinculada o fue revocada. Falla si no hay conexión. */
-  leer(): Promise<DatosCaja | null>;
+  leer(): Promise<DatosCaja | "desactivada" | null>;
   /** Devuelve false si otra caja lo atendió antes. */
   atender(pagoId: string): Promise<boolean>;
   /** Avisa que hay algo nuevo. Devuelve cómo dejar de escuchar. */

@@ -11,7 +11,11 @@ const SECCIONES: Seccion[] = [
   { texto: "Mi plan", icono: "plan" },
 ];
 
-export function MarcoPanel({ actual, correo, superadmin, children }: { actual: string; correo: string; superadmin: boolean; children: ReactNode }) {
+/** `sinAcceso`: no queda ningún negocio abierto que mostrar. */
+export type Acceso = { correo: string; superadmin: boolean; desactivados: string[]; sinAcceso: boolean };
+
+export function MarcoPanel({ actual, acceso, children }: { actual: string; acceso: Acceso; children: ReactNode }) {
+  const { correo, superadmin, desactivados, sinAcceso } = acceso;
   return (
     <Marco
       secciones={SECCIONES.map((s) => ({ ...s, actual: s.destino === actual }))}
@@ -23,7 +27,13 @@ export function MarcoPanel({ actual, correo, superadmin, children }: { actual: s
         </>
       }
     >
-      {children}
+      {desactivados.length > 0 && (
+        <div role="alert" className="mb-4 rounded-xl border-2 border-red-800 bg-red-50 p-4">
+          <p className="text-lg font-bold text-red-900">{desactivados.join(", ")}: acceso desactivado</p>
+          <p>Tus datos siguen guardados. Escribe a quien te dio el acceso para reactivarlo.</p>
+        </div>
+      )}
+      {!(sinAcceso && desactivados.length > 0) && children}
     </Marco>
   );
 }

@@ -97,7 +97,7 @@ select ok(not has_any_column_privilege('authenticated', 'public.codigos_vinculac
 select ok(
   not has_function_privilege('authenticated', p.oid, 'execute') and not has_function_privilege('anon', p.oid, 'execute'),
   'el navegador no ejecuta ' || p.proname
-) from pg_proc p where p.pronamespace = 'public'::regnamespace and p.proname not in ('leer_caja', 'leer_turno', 'abrir_turno', 'registrar_movimiento', 'anular_movimiento', 'cerrar_turno', 'buscar_pagos');
+) from pg_proc p where p.pronamespace = 'public'::regnamespace and p.proname not in ('leer_caja', 'leer_turno', 'abrir_turno', 'registrar_movimiento', 'anular_movimiento', 'cerrar_turno', 'buscar_pagos', 'negocios_desactivados');
 select ok(not has_function_privilege('anon', p.oid, 'execute'), 'un visitante no ejecuta ' || p.proname)
 from pg_proc p where p.pronamespace = 'public'::regnamespace;
 select ok(not has_function_privilege('anon', 'public.leer_caja()', 'execute'), 'un visitante no lee la caja');

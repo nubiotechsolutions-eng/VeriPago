@@ -1,10 +1,17 @@
 import { expect, test } from "@playwright/test";
 import { NOMBRE_PRODUCTO } from "../src/compartido/config/producto";
 
-test("la página de inicio abre y entra en la pantalla", async ({ page }) => {
+test("la dirección principal abre el ingreso, y las pestañas cambian solo el formulario", async ({ page }) => {
   await page.goto("/");
-  await expect(page).toHaveTitle(NOMBRE_PRODUCTO);
-  await expect(page.getByRole("heading", { name: NOMBRE_PRODUCTO })).toBeVisible();
+  await expect(page).toHaveTitle(`Ingresar · ${NOMBRE_PRODUCTO}`);
+  await expect(page.getByLabel("Correo")).toBeVisible();
+  const pestanas = page.getByRole("navigation", { name: "Tipo de ingreso" });
+  const antes = await pestanas.boundingBox();
+  await page.screenshot({ path: test.info().outputPath("administrador.png") });
+  await pestanas.getByRole("link", { name: "Vendedor" }).click();
+  await expect(page.getByLabel("Código")).toBeVisible();
+  expect(await pestanas.boundingBox()).toEqual(antes);
+  await page.screenshot({ path: test.info().outputPath("vendedor.png") });
 
   const desborde = await page.evaluate(
     () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
@@ -28,4 +35,12 @@ test("envía cabeceras de seguridad y la política no bloquea la propia web", as
 
   const otra = await page.request.get("/");
   expect(otra.headers()["content-security-policy"]).not.toBe(cabeceras["content-security-policy"]);
+});
+
+test("una dirección que no existe muestra la página 404 propia", async ({ page }) => {
+  const respuesta = await page.goto("/no-existe");
+  expect(respuesta!.status()).toBe(404);
+  await expect(page.getByRole("heading", { name: "No encontramos esta página" })).toBeVisible();
+  await page.getByRole("link", { name: "Ir al ingreso" }).click();
+  await expect(page.getByLabel("Correo")).toBeVisible();
 });

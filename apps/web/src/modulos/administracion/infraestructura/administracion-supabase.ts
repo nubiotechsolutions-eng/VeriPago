@@ -22,6 +22,17 @@ const esquemaLista = z.array(
   }),
 );
 
+const esquemaAccesos = z.array(
+  z.object({
+    id: z.string(), nombre: z.string(), conCelular: z.boolean(), cajas: z.array(z.string()),
+    codigos: z.array(z.object({ id: z.string(), nombre: z.string(), hash: z.string() })),
+  }),
+);
+
+const esquemaBloqueos = z.array(
+  z.object({ id: z.string(), tipo: z.enum(["ingreso", "codigo"]), correo: z.string().nullable(), hasta: z.string() }),
+);
+
 export function crearAdministracionSupabase(cliente: Cliente): RepositorioAdministracion {
   return {
     esSuperadmin: async (usuarioId) => exigir(await cliente.rpc("es_superadmin", { p_usuario_id: usuarioId })) === true,
@@ -56,6 +67,19 @@ export function crearAdministracionSupabase(cliente: Cliente): RepositorioAdmini
     },
     async cerrarTurnoSinConteo(actor, d) {
       exigir(await cliente.rpc("cerrar_turno_sin_conteo", { p_actor: actor, p_id: d.id, p_observacion: d.motivo }));
+    },
+    async desactivarNegocio(actor, d) {
+      exigir(await cliente.rpc("desactivar_negocio", { p_actor: actor, p_id: d.negocioId, p_motivo: d.motivo }));
+    },
+    async reactivarNegocio(actor, d) {
+      exigir(await cliente.rpc("reactivar_negocio", { p_actor: actor, p_id: d.negocioId, p_motivo: d.motivo }));
+    },
+    eliminarNegocio: async (actor, d) =>
+      exigir(await cliente.rpc("eliminar_negocio", { p_actor: actor, p_id: d.negocioId, p_nombre: d.nombre, p_motivo: d.motivo }))!,
+    leerAccesos: async (actor, id) => esquemaAccesos.parse(exigir(await cliente.rpc("accesos_negocio", { p_actor: actor, p_id: id }))),
+    listarBloqueos: async (actor) => esquemaBloqueos.parse(exigir(await cliente.rpc("listar_bloqueos", { p_actor: actor }))),
+    async desbloquear(actor, id) {
+      exigir(await cliente.rpc("desbloquear", { p_actor: actor, p_id: id }));
     },
     async autorizarNuevaClave(actor, d) {
       exigir(await cliente.rpc("autorizar_nueva_clave", { p_actor: actor, p_negocio_id: d.negocioId, p_dueno_id: d.duenoId }));

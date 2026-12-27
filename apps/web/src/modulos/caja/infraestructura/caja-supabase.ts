@@ -37,7 +37,10 @@ export function crearCajaSupabase(obtener: () => SupabaseClient<Database>): Fuen
 
       const { data, error } = await cliente.rpc("leer_caja").abortSignal(AbortSignal.timeout(ESPERA));
       if (error) throw new Error(`No se pudo leer la caja (${error.code})`);
-      return data === null ? null : esquemaDatos.parse(data);
+      if (data !== null) return esquemaDatos.parse(data);
+      // Sigue vinculada, pero su negocio está desactivado: volverá sola al reactivarlo.
+      const desactivados = await cliente.rpc("negocios_desactivados").abortSignal(AbortSignal.timeout(ESPERA));
+      return desactivados.data?.length ? "desactivada" : null;
     },
 
     async atender(pagoId) {
@@ -69,12 +72,14 @@ export function crearCajaSupabase(obtener: () => SupabaseClient<Database>): Fuen
         signal: AbortSignal.timeout(15_000),
       });
       if (respuesta.status === 400) return "codigo_invalido";
-      if (respuesta.status === 429) return "demasiados_intentos";
+      if (respuesta.status === 429) return { bloqueadoMinutos: Math.max(1, Math.ceil(Number(respuesta.headers.get("Retry-After") ?? 60) / 60)) };
       if (!respuesta.ok) throw new Error("No se pudo vincular");
 
       const { accessToken, refreshToken } = esquemaSesion.parse(await respuesta.json());
       const { error } = await obtener().auth.setSession({ access_token: accessToken, refresh_token: refreshToken });
       if (error) throw error;
+      // Pide al navegador no borrar la sesión por falta de espacio: se vincula una sola vez.
+      void navigator.storage?.persist?.().catch(() => false);
       return "vinculada";
     },
 

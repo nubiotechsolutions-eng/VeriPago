@@ -153,14 +153,14 @@ isOneToOne: false
                   ]
                 },"negocios": {
                   Row: {
-                    "creado_en": string,"estado": string,"id": string,"nombre": string,"rubro": string | null,"zona_horaria": string
+                    "creado_en": string,"estado": string,"estado_anterior": string | null,"id": string,"nombre": string,"rubro": string | null,"zona_horaria": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "creado_en"?: string,"estado"?: string,"id"?: string,"nombre": string,"rubro"?: string | null,"zona_horaria"?: string
+                    "creado_en"?: string,"estado"?: string,"estado_anterior"?: string | null,"id"?: string,"nombre": string,"rubro"?: string | null,"zona_horaria"?: string
                   }
                   Update: {
-                    "creado_en"?: string,"estado"?: string,"id"?: string,"nombre"?: string,"rubro"?: string | null,"zona_horaria"?: string
+                    "creado_en"?: string,"estado"?: string,"estado_anterior"?: string | null,"id"?: string,"nombre"?: string,"rubro"?: string | null,"zona_horaria"?: string
                   }
                   Relationships: [
                     
@@ -306,6 +306,12 @@ isOneToOne: false
             "abrir_turno":
 { Args: { "p_fondo": number,"p_vendedor_id": string }; Returns: string
                            },
+"accesos_negocio":
+{ Args: { "p_actor": string,"p_id": string }; Returns: Json
+                           },
+"anotar_fallo":
+{ Args: { "p_clave": string,"p_correo"?: string,"p_tipo": string }; Returns: number
+                           },
 "anular_movimiento":
 { Args: { "p_id": string }; Returns: undefined
                            },
@@ -336,6 +342,15 @@ isOneToOne: false
 "crear_vendedor":
 { Args: { "p_actor": string,"p_nombre": string,"p_sucursal_id": string }; Returns: string
                            },
+"desactivar_negocio":
+{ Args: { "p_actor": string,"p_id": string,"p_motivo": string }; Returns: undefined
+                           },
+"desbloquear":
+{ Args: { "p_actor": string,"p_id": string }; Returns: undefined
+                           },
+"eliminar_negocio":
+{ Args: { "p_actor": string,"p_id": string,"p_motivo": string,"p_nombre": string }; Returns: number
+                           },
 "es_superadmin":
 { Args: { "p_usuario_id": string }; Returns: boolean
                            },
@@ -351,11 +366,20 @@ isOneToOne: false
 "leer_turno":
 { Args: Record<PropertyKey, never>; Returns: Json
                            },
+"listar_bloqueos":
+{ Args: { "p_actor": string }; Returns: Json
+                           },
 "listar_negocios":
 { Args: { "p_actor": string }; Returns: Json
                            },
+"negocios_desactivados":
+{ Args: Record<PropertyKey, never>; Returns: (string)[]
+                           },
 "quitar_vendedor":
 { Args: { "p_actor": string,"p_id": string }; Returns: undefined
+                           },
+"reactivar_negocio":
+{ Args: { "p_actor": string,"p_id": string,"p_motivo": string }; Returns: undefined
                            },
 "registrar_movimiento":
 { Args: { "p_id": string,"p_monto": number,"p_motivo": string,"p_tipo": string }; Returns: undefined
@@ -368,6 +392,9 @@ isOneToOne: false
                            },
 "revocar_lector":
 { Args: { "p_actor": string,"p_id": string }; Returns: undefined
+                           },
+"segundos_bloqueo":
+{ Args: { "p_clave": string }; Returns: number
                            },
 "usuario_por_correo":
 { Args: { "p_correo": string }; Returns: string

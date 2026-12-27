@@ -1,5 +1,5 @@
 import { createClient } from "@supabase/supabase-js";
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { vincularCaja } from "@/composicion/ingesta";
 import { clienteServidor } from "@/composicion/servidor";
 import { mostrarCodigo } from "@/compartido/vinculacion/codigo";
@@ -14,11 +14,13 @@ let b: Escenario;
 beforeAll(async () => {
   [a, b] = await Promise.all([crearNegocio("A"), crearNegocio("B")]);
 });
+// Los códigos malos de una prueba no deben bloquear a la siguiente.
+beforeEach(() => { sql("delete from interno.bloqueos where tipo = 'codigo'"); });
 afterAll(async () => {
   await Promise.all([a, b].filter(Boolean).map(borrarNegocio));
 });
 
-const generar = crearGenerarCodigoCaja(crearVinculacionSupabase(clienteServidor));
+const generar = crearGenerarCodigoCaja(process.env.SUPABASE_SECRET_KEY!, crearVinculacionSupabase(clienteServidor));
 let numero = 0;
 const nuevo = async (nombre = `Caja nueva ${++numero}`) =>
   generar({ negocioId: a.negocio, sucursalId: a.sucursal, nombre });
@@ -87,9 +89,12 @@ describe("vinculación de una caja", () => {
     expect(await negocioDeSucursalPropia(a.caja.cliente, a.caja.id, a.sucursal)).toBeNull();
   });
 
-  it("limita los intentos por IP", async () => {
+  it("bloquea la conexión al quinto código incorrecto, también con uno válido", async () => {
+    const codigo = await nuevo();
     let ultimo = 0;
-    for (let i = 0; i < 21 && ultimo !== 429; i++) ultimo = (await canjear("no")).estado;
+    for (let i = 0; i < 5; i++) ultimo = (await canjear("no")).estado;
+    expect((await canjear(codigo)).cuerpo.error).toBe("bloqueado");
+    sql("delete from interno.bloqueos where tipo = 'codigo'");
     sql("delete from interno.limites_solicitudes where clave like 'vincular:%'");
     expect(ultimo).toBe(429);
   });

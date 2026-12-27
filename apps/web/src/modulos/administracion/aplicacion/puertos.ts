@@ -11,6 +11,24 @@ export type NegocioAdmin = {
   ultimaSenalEn: string | null;
 };
 
+/** `correo` es nulo si se probó uno sin cuenta, o si es un código de caja. */
+export type BloqueoActivo = { id: string; tipo: "ingreso" | "codigo"; correo: string | null; hasta: string };
+
+/** Lo guardado: el código en sí no está en la base, solo su hash. */
+export type AccesosGuardados = {
+  id: string;
+  nombre: string;
+  conCelular: boolean;
+  cajas: string[];
+  codigos: { id: string; nombre: string; hash: string }[];
+};
+
+/** `conexion` y `acceso` son nulos si se crearon de una forma que no se puede volver a mostrar. */
+export type AccesosSucursal = Omit<AccesosGuardados, "codigos"> & {
+  conexion: { credencial: string; urlAviso: string; urlSenal: string } | null;
+  codigos: { id: string; nombre: string; acceso: { codigo: string; enlace: string; qr: string } | null }[];
+};
+
 /** `actorId` es quien realiza la acción. La base comprueba su permiso. */
 export interface RepositorioAdministracion {
   esSuperadmin(usuarioId: string): Promise<boolean>;
@@ -23,6 +41,13 @@ export interface RepositorioAdministracion {
   crearVendedor(actorId: string, datos: { sucursalId: string; nombre: string }): Promise<void>;
   quitarVendedor(actorId: string, id: string): Promise<void>;
   cerrarTurnoSinConteo(actorId: string, datos: { id: string; motivo: string }): Promise<void>;
+  desactivarNegocio(actorId: string, datos: { negocioId: string; motivo: string }): Promise<void>;
+  reactivarNegocio(actorId: string, datos: { negocioId: string; motivo: string }): Promise<void>;
+  /** Borra todo, también las cuentas que solo servían para ese negocio. Devuelve cuántas fueron. */
+  eliminarNegocio(actorId: string, datos: { negocioId: string; nombre: string; motivo: string }): Promise<number>;
+  leerAccesos(actorId: string, negocioId: string): Promise<AccesosGuardados[]>;
+  listarBloqueos(actorId: string): Promise<BloqueoActivo[]>;
+  desbloquear(actorId: string, id: string): Promise<void>;
   autorizarNuevaClave(actorId: string, datos: { negocioId: string; duenoId: string }): Promise<void>;
 }
 

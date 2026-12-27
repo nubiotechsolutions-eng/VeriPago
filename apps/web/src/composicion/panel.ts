@@ -1,14 +1,13 @@
 "use server";
 
-import QRCode from "qrcode";
 import { z } from "zod";
-import { enlaceCaja } from "../compartido/vinculacion/codigo";
 import type { CodigoCaja, CredencialLector } from "../modulos/negocios";
 import { credencialVigente, siguienteCredencial } from "../modulos/dispositivos/aplicacion/credencial";
 import { crearDispositivosSupabase } from "../modulos/dispositivos/infraestructura/dispositivos-supabase";
 import { negocioDeSucursalPropia } from "../modulos/negocios/infraestructura/panel-supabase";
 import { crearGenerarCodigoCaja } from "../modulos/terminales/aplicacion/vincular-caja";
 import { crearVinculacionSupabase } from "../modulos/terminales/infraestructura/terminales-supabase";
+import { conexion, mostrarAcceso } from "./accesos";
 import { accionProtegida, administracion } from "./administracion";
 import { clienteServidor, entorno } from "./servidor";
 import { leerSesion } from "./sesion";
@@ -27,11 +26,10 @@ export async function crearCodigoCaja(sucursalId: string, nombre: string): Promi
     if (!(await crearDispositivosSupabase(clienteServidor).permitir(`codigo:${usuarioId}`, 10, 60))) {
       return { error: "Creaste muchos códigos. Espera un minuto." };
     }
-    const codigo = await crearGenerarCodigoCaja(crearVinculacionSupabase(clienteServidor))({
+    const codigo = await crearGenerarCodigoCaja(entorno.SUPABASE_SECRET_KEY, crearVinculacionSupabase(clienteServidor))({
       ...datos.data, negocioId,
     });
-    const enlace = enlaceCaja(entorno.NEXT_PUBLIC_APP_URL, codigo);
-    return { codigo, enlace, qr: await QRCode.toDataURL(enlace, { width: 480, margin: 2 }) };
+    return mostrarAcceso(codigo);
   });
 }
 
@@ -47,11 +45,6 @@ export async function crearSucursal(negocioId: string, nombreSucursal: string, d
     await administracion.crearSucursal(actor, datos.data);
     return null;
   });
-}
-
-function conexion(credencial: string): CredencialLector {
-  const base = new URL(entorno.NEXT_PUBLIC_APP_URL).origin;
-  return { credencial, urlAviso: `${base}/api/v1/macrodroid`, urlSenal: `${base}/api/v1/senal` };
 }
 
 export async function vincularLector(sucursalId: string): Promise<CredencialLector | { error: string }> {

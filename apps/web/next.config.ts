@@ -16,7 +16,11 @@ const encabezados = [
 
 const config: NextConfig = {
   poweredByHeader: false,
-  headers: async () => [{ source: "/:path*", headers: encabezados }],
+  headers: async () => [
+    { source: "/:path*", headers: encabezados },
+    // Cambian poco: se guardan un día en el equipo en vez de pedirlas en cada visita.
+    { source: "/:archivo(.+\\.(?:webp|png))", headers: [{ key: "Cache-Control", value: "public, max-age=86400, stale-while-revalidate=604800" }] },
+  ],
 };
 
 export default config;

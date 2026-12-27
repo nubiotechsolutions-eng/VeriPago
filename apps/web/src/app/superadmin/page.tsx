@@ -1,6 +1,6 @@
 import { BotonSalir } from "@/composicion/acceso-navegador";
 import { abrirSuperadmin } from "@/composicion/negocios";
-import { crearNegocio, renovarClave } from "@/composicion/superadmin";
+import { crearCodigoNegocio, crearNegocio, desactivarNegocio, desbloquear, eliminarNegocio, reactivarNegocio, renovarClave, verAccesos } from "@/composicion/superadmin";
 import { NOMBRE_PRODUCTO } from "@/compartido/config/producto";
 import { Marco } from "@/compartido/ui/marco";
 import { Superadmin } from "@/modulos/administracion";
@@ -14,7 +14,10 @@ export default async function PaginaSuperadmin() {
       secciones={[{ texto: "Negocios", icono: "sucursal", destino: "/superadmin", actual: true }]}
       barra={<><span className="text-slate-600 lg:mr-auto">Superadmin</span><BotonSalir /></>}
     >
-      <Superadmin {...datos} acciones={{ crear: crearNegocio, renovarClave }} />
+      <Superadmin {...datos} acciones={{
+        crear: crearNegocio, renovarClave, verAccesos, desbloquear, crearCodigo: crearCodigoNegocio,
+        desactivar: desactivarNegocio, reactivar: reactivarNegocio, eliminar: eliminarNegocio,
+      }} />
     </Marco>
   );
 }

@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import { expect, test, type Browser, type Page } from "@playwright/test";
 import { borrarNegocio, crearNegocio, textoPago, type Escenario } from "../pruebas/integracion/escenario";
 
@@ -56,6 +57,8 @@ const dato = (page: Page, name: string) => page.getByRole("region", { name, exac
 const atendido = (page: Page) => page.getByRole("listitem").filter({ hasText: "Atendido" });
 
 test("del ingreso del dueño al pago atendido, con corte de internet y revocación", async ({ page, browser }) => {
+  // Recorrido largo: en equipos lentos no alcanza el minuto habitual.
+  test.setTimeout(120_000);
   const errores: string[] = [];
   await ingresar(page);
   const caja1 = await vincular(page, browser, "Caja 1");
@@ -125,6 +128,7 @@ test("del ingreso del dueño al pago atendido, con corte de internet y revocaci�
 });
 
 test("la cámara lee un QR", async ({ page }) => {
+  await page.setExtraHTTPHeaders({ "x-real-ip": randomUUID() });
   await page.goto("/caja");
   await page.getByRole("button", { name: "Escanear QR" }).click();
   await expect(page.getByText(/Este código no sirve/)).toBeVisible({ timeout: 20_000 });

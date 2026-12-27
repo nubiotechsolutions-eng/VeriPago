@@ -2,7 +2,7 @@
 
 import { useEffect, useState, type FormEvent } from "react";
 import { leerCodigo, mostrarCodigo } from "../../../compartido/vinculacion/codigo";
-import { Entrada } from "../../../compartido/ui/entrada";
+import { Portada } from "../../../compartido/ui/portada";
 import type { FuenteCaja } from "../aplicacion/puertos";
 import { LectorQr } from "./lector-qr";
 
@@ -36,7 +36,7 @@ export function Vincular({ fuente, alTocar, alVincular }: { fuente: FuenteCaja; 
       setError(
         resultado === "codigo_invalido"
           ? "Este código no sirve, ya se usó o venció. Pide uno nuevo al dueño."
-          : "Demasiados intentos. Espera un minuto.",
+          : `Bloqueado por varios intentos fallidos. Vuelve a probar en ${resultado.bloqueadoMinutos} min o pide al administrador que te desbloquee.`,
       );
     } catch {
       setError("No hay conexión. Revisa el internet e intenta otra vez.");
@@ -45,8 +45,7 @@ export function Vincular({ fuente, alTocar, alVincular }: { fuente: FuenteCaja; 
   };
 
   return (
-    <Entrada titulo="Caja del vendedor" texto="Verás los Yapes de hoy apenas lleguen.">
-
+    <Portada actual="/caja" titulo="Caja del vendedor" texto="Usa el código del dueño, una sola vez.">
       <form
         className="mt-6"
         onSubmit={(e: FormEvent) => {
@@ -84,6 +83,6 @@ export function Vincular({ fuente, alTocar, alVincular }: { fuente: FuenteCaja; 
           Escanear QR
         </button>
       )}
-    </Entrada>
+    </Portada>
   );
 }

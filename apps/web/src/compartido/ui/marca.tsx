@@ -5,7 +5,7 @@ import { NOMBRE_PRODUCTO } from "../config/producto";
 export function Marca() {
   return (
     <span className="flex items-center gap-2.5 text-xl font-bold text-tinta">
-      <img src="/icono-marca.png" alt="" width={36} height={36} className="size-9 rounded-lg" />
+      <img src="/icono-marca.webp" alt="" width={36} height={36} className="size-9 rounded-lg" />
       {NOMBRE_PRODUCTO}
     </span>
   );
@@ -13,7 +13,7 @@ export function Marca() {
 
 /** El logo completo, para las pantallas de entrada. */
 export function Logo() {
-  return <img src="/icono-512.png" alt="" width={112} height={112} className="size-28 rounded-3xl shadow-lg shadow-marca/20" />;
+  return <img src="/icono-logo.webp" alt="" width={112} height={112} className="size-28 rounded-3xl shadow-lg shadow-marca/20" />;
 }
 
 /** Tarjeta y ondas del logo. La última onda es verde, salvo sobre fondo azul. */

@@ -6,18 +6,23 @@ import { BOTON, Campo } from "../../../compartido/ui/campo";
 import { Confirmar } from "../../../compartido/ui/confirmar";
 import { Copiable } from "../../../compartido/ui/copiable";
 import { useRetenido } from "../../../compartido/ui/retenido";
-import type { NegocioAdmin } from "../aplicacion/puertos";
+import type { BloqueoActivo, NegocioAdmin } from "../aplicacion/puertos";
+import { Accesos, type AccionesAccesos } from "./accesos";
+import { Bloqueos, type Desbloquear } from "./bloqueos";
+import { Baja, type AccionesBaja } from "./baja";
 
 type Error = { error: string };
-export type AccionesSuperadmin = {
+export type AccionesSuperadmin = AccionesBaja & AccionesAccesos & {
+  desbloquear: Desbloquear;
   crear: (datos: { nombre: string; rubro: string; sucursal: string; correo: string }) => Promise<Error | { claveTemporal: string | null }>;
   renovarClave: (negocioId: string, duenoId: string) => Promise<Error | { claveTemporal: string }>;
 };
 type Entrega = { correo: string; clave: string | null };
 
-export function Superadmin({ negocios, urlIngreso, acciones }: { negocios: NegocioAdmin[]; urlIngreso: string; acciones: AccionesSuperadmin }) {
+export function Superadmin({ negocios, bloqueos, urlIngreso, acciones }: { negocios: NegocioAdmin[]; bloqueos: BloqueoActivo[]; urlIngreso: string; acciones: AccionesSuperadmin }) {
   const [entrega, setEntrega] = useRetenido<Entrega>("alta");
   const [error, setError] = useState("");
+  const [aviso, setAviso] = useState("");
   const [ocupado, setOcupado] = useState(false);
 
   const crear = async (formulario: HTMLFormElement) => {
@@ -42,6 +47,7 @@ export function Superadmin({ negocios, urlIngreso, acciones }: { negocios: Negoc
   return (
     <>
       <h1 className="text-2xl font-bold text-tinta">Negocios</h1>
+      <Bloqueos bloqueos={bloqueos} desbloquear={acciones.desbloquear} />
       <section className="mt-4 rounded-xl border border-borde bg-white p-5">
         <h2 className="text-xl font-bold">Crear negocio</h2>
         <form
@@ -77,11 +83,13 @@ export function Superadmin({ negocios, urlIngreso, acciones }: { negocios: Negoc
         </section>
       )}
 
+      {aviso && <p role="status" className="mt-4 rounded-xl bg-exito-suave p-4 font-semibold text-exito">{aviso}</p>}
+
       <ul className="mt-4 space-y-3">
         {negocios.map((n) => (
-          <li key={n.id} className="rounded-xl border border-borde bg-white p-5">
+          <li key={n.id} className={`rounded-xl border p-5 ${n.estado === "suspendido" ? "border-red-300 bg-red-50/40" : "border-borde bg-white"}`}>
             <h2 className="text-lg font-bold">{n.nombre}</h2>
-            <p className="text-slate-600">{[n.rubro, `estado: ${n.estado}`].filter(Boolean).join(" · ")}</p>
+            <p className="text-slate-600">{[n.rubro, `estado: ${n.estado === "suspendido" ? "desactivado" : n.estado}`].filter(Boolean).join(" · ")}</p>
             <p>Sucursales: {n.sucursales} · Celulares: {n.lectores} · Cajas: {n.cajas}</p>
             <p>{n.ultimaSenalEn ? `Última señal: ${mostrarDia(n.ultimaSenalEn)}, ${mostrarHora(n.ultimaSenalEn)}` : "Sin señal todavía"}</p>
             {n.duenos.map((d) => (
@@ -100,6 +108,11 @@ export function Superadmin({ negocios, urlIngreso, acciones }: { negocios: Negoc
                 />
               </div>
             ))}
+            <Accesos key={`${n.estado}-${n.cajas}`} negocioId={n.id} desactivado={n.estado === "suspendido"} acciones={acciones} />
+            <Baja
+              negocio={n} acciones={acciones}
+              alEliminar={(cuentas) => setAviso(`Se eliminó "${n.nombre}" con todos sus datos. Cuentas borradas, incluidas las de sus cajas: ${cuentas}.`)}
+            />
           </li>
         ))}
       </ul>
