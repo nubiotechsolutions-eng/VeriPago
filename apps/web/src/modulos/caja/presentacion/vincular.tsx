@@ -59,10 +59,10 @@ export function Vincular({ fuente, alTocar, alVincular }: { fuente: FuenteCaja; 
           id="codigo" value={codigo} onChange={(e) => setCodigo(e.target.value)} required
           autoComplete="off" autoCapitalize="characters" spellCheck={false} placeholder="ABCDE-FGHJK"
           aria-describedby="error-codigo"
-          className="mt-1 w-full rounded-lg border-2 border-slate-500 bg-white p-3 font-mono text-2xl uppercase tracking-wider"
+          className="mt-1 w-full rounded-lg border-2 border-slate-500 bg-superficie p-3 font-mono text-2xl uppercase tracking-wider"
         />
         <p id="error-codigo" role="alert" className="min-h-7 pt-1 text-red-800">{error}</p>
-        <button disabled={ocupado} className="mt-2 w-full rounded-lg bg-marca p-4 text-lg font-semibold text-white disabled:opacity-60">
+        <button disabled={ocupado} className="mt-2 w-full rounded-lg bg-boton p-4 text-lg font-semibold text-white disabled:opacity-60">
           {ocupado ? "Entrando…" : "Entrar y activar sonido"}
         </button>
       </form>

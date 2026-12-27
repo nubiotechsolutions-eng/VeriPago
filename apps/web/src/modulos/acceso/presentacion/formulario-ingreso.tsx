@@ -49,7 +49,7 @@ export function FormularioIngreso({ ingresar, alEntrar }: Propiedades) {
     setOcupado(false);
   };
 
-  const campo = "w-full rounded-lg border-2 border-slate-400 bg-white py-3 pl-11 text-lg";
+  const campo = "w-full rounded-lg border-2 border-slate-400 bg-superficie py-3 pl-11 text-lg";
   const icono = "pointer-events-none absolute left-3 top-1/2 size-5 -translate-y-1/2 text-slate-600";
   return (
     // "post" evita que la clave llegue a la dirección si aún no cargó la página.
@@ -80,7 +80,7 @@ export function FormularioIngreso({ ingresar, alEntrar }: Propiedades) {
       </details>
       <p role="alert" className="min-h-6 text-red-800">{error}</p>
       {espera > 0 && <p className="text-slate-600">Podrás intentar en {Math.floor(espera / 60)}:{String(espera % 60).padStart(2, "0")}.</p>}
-      <button disabled={ocupado || !listo} className="w-full rounded-lg bg-marca p-4 text-lg font-semibold text-white hover:bg-marca-fuerte disabled:opacity-60">
+      <button disabled={ocupado || !listo} className="w-full rounded-lg bg-boton p-4 text-lg font-semibold text-white hover:bg-boton-fuerte disabled:opacity-60">
         {ocupado ? "Ingresando…" : "Ingresar a mi negocio"}
       </button>
     </form>

@@ -1,5 +1,6 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
+import { BotonTema } from "./boton-tema";
 import { Icono, type NombreIcono } from "./iconos";
 import { Marca } from "./marca";
 
@@ -11,7 +12,7 @@ export function Marco({ secciones, barra, children }: { secciones: Seccion[]; ba
   const visibles = secciones.filter((s) => s.destino ?? s.alPulsar);
   return (
     <div className="min-h-dvh lg:grid lg:grid-cols-[215px_minmax(0,1fr)]">
-      <aside className="hidden border-r border-borde bg-white lg:block">
+      <aside className="hidden border-r border-borde bg-superficie lg:block">
         <div className="sticky top-0">
           <div className="flex h-[70px] items-center border-b border-borde px-5"><Marca /></div>
           <nav aria-label="Secciones" className="space-y-1 py-4 pr-3">
@@ -20,12 +21,13 @@ export function Marco({ secciones, barra, children }: { secciones: Seccion[]; ba
         </div>
       </aside>
       <div className="min-w-0">
-        <header className="sticky top-0 z-20 flex min-h-[70px] flex-wrap items-center gap-x-3 gap-y-2 border-b border-borde bg-white px-4 py-3 lg:px-7">
+        <header className="sticky top-0 z-20 flex min-h-[70px] flex-wrap items-center gap-x-3 gap-y-2 border-b border-borde bg-superficie px-4 py-3 lg:px-7">
           <span className="mr-auto lg:hidden"><Marca /></span>
+          <BotonTema />
           {barra}
         </header>
         {visibles.length > 1 && (
-          <nav aria-label="Secciones" className="flex overflow-x-auto border-b border-borde bg-white px-1 lg:hidden">
+          <nav aria-label="Secciones" className="flex overflow-x-auto border-b border-borde bg-superficie px-1 lg:hidden">
             {visibles.map((s) => <Pestana key={s.texto} seccion={s} />)}
           </nav>
         )}

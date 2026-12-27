@@ -1,6 +1,9 @@
 @import "tailwindcss";
 
 /* Colores tomados del logo. "exito" es su verde, oscurecido para que se lea sobre blanco. */
+/* El modo se guarda en una cookie y el servidor lo escribe en <html>: no hay parpadeo al cargar. */
+@custom-variant oscuro (&:where([data-tema="oscuro"], [data-tema="oscuro"] *));
+
 @theme inline {
   --font-sans: var(--fuente-texto), system-ui, sans-serif;
 }
@@ -9,6 +12,11 @@
   --color-marca: #1a55d6;
   --color-marca-fuerte: #1c36be;
   --color-marca-suave: #eaf2fe;
+  /* Fondos con texto blanco encima: no cambian en modo oscuro. */
+  --color-boton: #1a55d6;
+  --color-boton-fuerte: #1c36be;
+  --color-alerta: #9f1d1d;
+  --color-superficie: #ffffff;
   --color-portada: #1f4fd9;
   --color-celeste: #03cdf5;
   --color-exito: #0b7a45;
@@ -21,6 +29,37 @@
 }
 
 @layer base {
+  /* Los mismos nombres con valores oscuros: ninguna pantalla necesita reglas propias. */
+  [data-tema="oscuro"] {
+    color-scheme: dark;
+    --color-superficie: #131c2e;
+    --color-fondo: #0b1220;
+    --color-borde: #2a3850;
+    --color-tinta: #f1f5fd;
+    --color-marca: #8ab4ff;
+    --color-marca-fuerte: #a9c8ff;
+    --color-marca-suave: #172b4f;
+    --color-exito: #4ade9b;
+    --color-exito-logo: #2fcf87;
+    --color-exito-suave: #0e3527;
+    --color-slate-50: #1b273d;
+    --color-slate-100: #1e2b43;
+    --color-slate-200: #2a3850;
+    --color-slate-400: #64748b;
+    --color-slate-500: #8c9ab0;
+    --color-slate-600: #a9b6c9;
+    --color-slate-700: #cbd5e1;
+    --color-slate-800: #e2e8f0;
+    --color-red-50: #2e161a;
+    --color-red-100: #43191f;
+    --color-red-300: #8b2f38;
+    --color-red-800: #ffa3a3;
+    --color-red-900: #ffbcbc;
+    --color-amber-50: #2c2310;
+    --color-amber-100: #40310f;
+    --color-amber-900: #fcd77f;
+  }
+
   button:not(:disabled) {
     cursor: pointer;
   }

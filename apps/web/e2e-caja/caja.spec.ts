@@ -118,8 +118,8 @@ test("del ingreso del dueño al pago atendido, con corte de internet y revocaci�
 
   // En otra sección, el pago se avisa por encima de todo durante unos 7 segundos.
   const aviso = page.getByRole("region", { name: "Pagos nuevos" });
-  await page.getByRole("link", { name: "Equipo", exact: true }).filter({ visible: true }).click();
-  await expect(page).toHaveURL(/\/panel\/equipo$/);
+  await page.getByRole("link", { name: "Configuración", exact: true }).filter({ visible: true }).click();
+  await expect(page).toHaveURL(/\/panel\/configuracion$/);
   await expect(aviso.getByText("Nuevo Yape")).toHaveCount(0, { timeout: 9_000 });
   await yape(page, "444", "12");
   await expect(aviso).toContainText("S/ 12.00", { timeout: 5_000 });
@@ -128,7 +128,9 @@ test("del ingreso del dueño al pago atendido, con corte de internet y revocaci�
   await expect(aviso.getByText("Nuevo Yape")).toHaveCount(0, { timeout: 5_000 });
   await yape(page, "555", "13");
   await aviso.getByRole("button", { name: "Confirmar" }).click();
-  await expect(aviso.getByText("Nuevo Yape")).toHaveCount(0, { timeout: 2_000 });
+  await expect(aviso.getByText("Nuevo Yape")).toHaveCount(0, { timeout: 5_000 });
+  // Confirmar lo deja atendido de verdad, y la caja también lo ve.
+  await expect(caja1.getByRole("listitem").filter({ hasText: "555" })).toContainText("Administrador", { timeout: 20_000 });
   await yape(page, "666", "14");
   await aviso.getByRole("link", { name: "Ver pagos" }).click();
   await expect(page).toHaveURL(/\/panel\/pagos$/);
@@ -167,6 +169,19 @@ test("la cámara lee un QR", async ({ page }) => {
   await page.getByRole("button", { name: "Escanear QR" }).click();
   await expect(page.getByText(/Este código no sirve/)).toBeVisible({ timeout: 20_000 });
   await expect(page.getByLabel("Código")).toHaveValue("ABCDE-FGHJK");
+});
+
+test("el dueño quita un código que nadie usó", async ({ page }) => {
+  await ingresar(page);
+  await page.getByRole("button", { name: "Agregar vendedor" }).click();
+  await page.getByLabel("Nombre del vendedor o de la caja").fill("Luis");
+  await page.getByRole("button", { name: "Crear código" }).click();
+  await expect(page.getByRole("link", { name: "Enviar por WhatsApp" })).toBeVisible();
+  await page.keyboard.press("Escape");
+  const fila = page.getByRole("listitem").filter({ hasText: "Luis" });
+  await fila.getByRole("button", { name: "Quitar código" }).click();
+  await fila.getByRole("button", { name: "Sí, quitar código" }).click();
+  await expect(fila).toHaveCount(0);
 });
 
 test("con dos locales, el dueño ve uno a la vez y se recuerda el elegido", async ({ page }) => {

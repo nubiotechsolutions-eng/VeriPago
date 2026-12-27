@@ -17,7 +17,6 @@ export function VistaCaja({ caja: c, children }: { caja: CajaPanel; children: Re
         <Dato titulo="Pagos atendidos" valor={String(c.pagos.length)}>Hoy</Dato>
       </div>
       <div className="mt-4"><TablaPagos titulo="Pagos que atendió hoy" filas={c.pagos} vacio="Esta caja todavía no atendió pagos hoy." /></div>
-      <h2 className="mt-6 text-lg font-bold text-tinta">Turnos de los últimos 7 días</h2>
       {children}
     </>
   );

@@ -41,7 +41,8 @@ export async function leerPanel(cliente: Cliente, usuarioId: string): Promise<Ne
         pagos: pagos.data!.filter((p) => p.sucursal_id === s.id).map((p) => ({
           id: p.id, pagador: p.pagador, montoCentimos: p.monto_centimos, codigo: p.codigo,
           recibidoEn: p.recibido_en, atendido: p.estado === "atendido",
-          atendidoPor: cajas.data!.find((c) => c.id === p.atendido_por)?.nombre ?? null,
+          // Atendido sin caja: lo confirmó el administrador.
+          atendidoPor: cajas.data!.find((c) => c.id === p.atendido_por)?.nombre ?? (p.estado === "atendido" ? "Administrador" : null),
         })),
       };
     }),

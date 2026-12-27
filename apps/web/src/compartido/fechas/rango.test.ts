@@ -4,7 +4,7 @@ import { atajos, leerRango, limites } from "./rango";
 
 const HOY = "2027-01-01";
 describe("leerRango", () => {
-  it("sin fechas usa los últimos 7 días", () => expect(leerRango(undefined, "x", HOY)).toEqual({ desde: "2026-12-26", hasta: HOY }));
+  it("sin fechas usa hoy", () => expect(leerRango(undefined, "x", HOY)).toEqual({ desde: HOY, hasta: HOY }));
   it("ordena las fechas invertidas", () => expect(leerRango("2026-12-10", "2026-12-01", HOY)).toEqual({ desde: "2026-12-01", hasta: "2026-12-10" }));
   it("con una sola fecha usa ese día", () => expect(leerRango("2026-12-10", "", HOY)).toEqual({ desde: "2026-12-10", hasta: "2026-12-10" }));
   it("rechaza días que no existen", () => expect(leerRango("2026-02-31", "2026-02-31", HOY).hasta).toBe(HOY));

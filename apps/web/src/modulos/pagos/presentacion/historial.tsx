@@ -1,5 +1,6 @@
 import { formatearSoles } from "../../../compartido/dinero/dinero";
 import { mostrarDia } from "../../../compartido/fechas/fechas";
+import type { ConfirmarPago } from "../../../compartido/ui/confirmar-pago";
 import { FiltroFechas, SELECTOR, SelectorSucursal } from "../../../compartido/ui/filtro-fechas";
 import { TablaPagos } from "../../../compartido/ui/tabla-pagos";
 import { Dato, TARJETA } from "../../../compartido/ui/tarjeta";
@@ -7,10 +8,10 @@ import { escribirFiltros, POR_PAGINA, type FiltrosPagos, type Historial } from "
 
 const RUTA = "/panel/pagos";
 
-export function HistorialPagos({ historial: h, filtros: f, hoy, sucursales }: { historial: Historial; filtros: FiltrosPagos; hoy: string; sucursales: { id: string; nombre: string }[] }) {
+export function HistorialPagos({ historial: h, filtros: f, hoy, sucursales, confirmar }: { confirmar: ConfirmarPago; historial: Historial; filtros: FiltrosPagos; hoy: string; sucursales: { id: string; nombre: string }[] }) {
   const paginas = Math.max(1, Math.ceil(h.cantidad / POR_PAGINA));
   const otros = Object.fromEntries(Object.entries({ sucursal: f.sucursal, estado: f.estado, buscar: f.buscar }).filter(([, v]) => v !== ""));
-  const enlace = "rounded-lg border border-slate-400 bg-white px-4 py-2 font-semibold text-tinta hover:bg-slate-50";
+  const enlace = "rounded-lg border border-slate-400 bg-superficie px-4 py-2 font-semibold text-tinta hover:bg-slate-50";
   return (
     <>
       <div className="flex flex-wrap items-center justify-between gap-3">
@@ -40,7 +41,7 @@ export function HistorialPagos({ historial: h, filtros: f, hoy, sucursales }: { 
       <div className={`mt-4 grid items-start gap-4 lg:gap-5 ${h.porDia.length > 1 ? "xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]" : ""}`}>
         <div className="min-w-0">
           <TablaPagos
-            titulo="Lista de pagos" vacio="No hay pagos con estos filtros." completa
+            titulo="Lista de pagos" vacio="No hay pagos con estos filtros." completa confirmar={confirmar}
             filas={h.pagos}
           />
           {paginas > 1 && (

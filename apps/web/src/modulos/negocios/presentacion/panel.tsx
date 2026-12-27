@@ -2,6 +2,7 @@ import Link from "next/link";
 import { formatearSoles } from "../../../compartido/dinero/dinero";
 import { mostrarHora } from "../../../compartido/fechas/fechas";
 import { estadoLector } from "../../../compartido/lector/senal";
+import type { ConfirmarPago } from "../../../compartido/ui/confirmar-pago";
 import { GraficoHoras } from "../../../compartido/ui/grafico-horas";
 import { Dato, TONO } from "../../../compartido/ui/tarjeta";
 import { totalCentimos, type NegocioPanel, type SucursalPanel } from "../dominio/panel";
@@ -11,6 +12,8 @@ import { VistaLocal } from "./vista-local";
 
 export type AccionesPanel = {
   crearCodigoCaja: CrearCodigoCaja;
+  confirmarPago: ConfirmarPago;
+  anularCodigo: (id: string) => Promise<{ error: string } | null>;
   revocarCaja: (id: string) => Promise<{ error: string } | null>;
 };
 type Props = { negocios: NegocioPanel[]; local: string | undefined; ahora: string; acciones: AccionesPanel };
@@ -46,12 +49,12 @@ function Sucursal({ sucursal: s, ahora, acciones }: { sucursal: SucursalPanel; a
       </div>
       {s.pagos.length > 0 && (
         <div className="grid items-start gap-4 lg:gap-5 xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
-          <PagosSucursal pagos={s.pagos} />
+          <PagosSucursal pagos={s.pagos} confirmar={acciones.confirmarPago} />
           <GraficoHoras pagos={s.pagos} />
         </div>
       )}
 
-      <Vendedores sucursalId={s.id} cajas={s.cajas} codigos={s.codigos} crear={acciones.crearCodigoCaja} quitar={acciones.revocarCaja} />
+      <Vendedores sucursalId={s.id} cajas={s.cajas} codigos={s.codigos} crear={acciones.crearCodigoCaja} quitar={acciones.revocarCaja} anular={acciones.anularCodigo} />
     </article>
   );
 }

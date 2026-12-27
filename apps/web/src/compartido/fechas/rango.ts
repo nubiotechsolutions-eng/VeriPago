@@ -13,7 +13,7 @@ const esDia = (texto: unknown): texto is string => {
 
 /** Lo que llega de la dirección puede ser cualquier cosa: siempre devuelve un rango válido. */
 export function leerRango(desde: unknown, hasta: unknown, hoy: string): Rango {
-  let a = esDia(desde) ? desde : esDia(hasta) ? hasta : sumarDias(hoy, -6);
+  let a = esDia(desde) ? desde : esDia(hasta) ? hasta : hoy;
   let b = esDia(hasta) ? hasta : esDia(desde) ? desde : hoy;
   if (a > b) [a, b] = [b, a];
   const minimo = sumarDias(b, 1 - MAXIMO_DIAS);

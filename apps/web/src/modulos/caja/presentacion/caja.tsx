@@ -22,7 +22,7 @@ import { Vincular } from "./vincular";
 /** Siempre presente: a la vista muestra el cierre; si no, solo sus avisos. */
 export type Cierre = (p: { activo: boolean; pendientes: number; alIr: () => void }) => ReactNode;
 
-export function Caja({ fuente, cierre }: { fuente: FuenteCaja; cierre: Cierre }) {
+export function Caja({ fuente, cierre }: { fuente: FuenteCaja; cierre?: Cierre }) {
   const [enCierre, setEnCierre] = useState(false);
   const [sonido, setSonido] = useState(false);
   const [anuncio, setAnuncio] = useState("");
@@ -52,12 +52,12 @@ export function Caja({ fuente, cierre }: { fuente: FuenteCaja; cierre: Cierre })
   const estado = estadoConexion(caja.datos, caja.enLinea);
   // Lo que exige verificar ocupa todo el ancho; lo normal es una etiqueta discreta.
   const forma = estado.nivel === "mal"
-    ? "order-last w-full rounded-lg bg-red-800 p-3 text-white"
+    ? "order-last w-full rounded-lg bg-alerta p-3 text-white"
     : `order-last w-full rounded-full px-3 py-1.5 text-sm sm:order-none sm:w-auto ${TONO[estado.nivel]}`;
   // Cambiar de sección no recarga: el sonido y los avisos siguen activos.
   const secciones: Seccion[] = [
     { texto: "Pagos en vivo", icono: "pagos", actual: !enCierre, alPulsar: () => setEnCierre(false) },
-    { texto: "Cierre de caja", icono: "cierres", actual: enCierre, alPulsar: () => setEnCierre(true) },
+    { texto: "Cierre de caja", icono: "cierres", ...(cierre && { actual: enCierre, alPulsar: () => setEnCierre(true) }) },
   ];
   const pendientes = caja.datos?.pagos.filter((p) => p.estado === "recibido").length ?? 0;
   return (
@@ -83,7 +83,7 @@ export function Caja({ fuente, cierre }: { fuente: FuenteCaja; cierre: Cierre })
           Activar sonido y voz
         </button>
       )}
-      {caja.datos && cierre({ activo: enCierre, pendientes, alIr: () => setEnCierre(true) })}
+      {caja.datos && cierre?.({ activo: enCierre, pendientes, alIr: () => setEnCierre(true) })}
       {caja.datos && !enCierre && <Pagos fuente={fuente} datos={caja.datos} vigente={caja.enLinea} actualizar={caja.actualizarYa} />}
     </Marco>
   );
@@ -159,7 +159,7 @@ function Pagos({ fuente, datos, vigente, actualizar }: { fuente: FuenteCaja; dat
           }))}
           accion={(fila) => {
             const pago = resto.find((p) => p.id === fila.id);
-            return pago && boton(pago, "min-h-11 w-full rounded-lg border-2 border-marca bg-white px-2 py-1 font-semibold text-marca hover:bg-marca-suave disabled:opacity-60 md:text-sm");
+            return pago && boton(pago, "min-h-11 w-full rounded-lg border-2 border-marca bg-superficie px-2 py-1 font-semibold text-marca hover:bg-marca-suave disabled:opacity-60 md:text-sm");
           }}
         />
         <GraficoHoras pagos={datos.pagos} />

@@ -21,10 +21,10 @@ export function Modal({ titulo, cerrar, children }: { titulo: string; cerrar: ()
   }, []);
 
   return (
-    <div className="fixed inset-0 z-40 flex items-end justify-center bg-tinta/60 sm:items-center sm:p-4" onPointerDown={(x) => x.target === x.currentTarget && cerrar()}>
+    <div className="fixed inset-0 z-40 flex items-end justify-center bg-black/60 sm:items-center sm:p-4" onPointerDown={(x) => x.target === x.currentTarget && cerrar()}>
       <div
         ref={caja} role="dialog" aria-modal="true" aria-labelledby={id} tabIndex={-1}
-        className="max-h-[92dvh] w-full overflow-y-auto rounded-t-2xl bg-white p-5 shadow-2xl outline-none sm:max-w-md sm:rounded-2xl"
+        className="max-h-[92dvh] w-full overflow-y-auto rounded-t-2xl bg-superficie p-5 shadow-2xl outline-none sm:max-w-md sm:rounded-2xl"
         onKeyDown={(x) => {
           if (x.key === "Escape") cerrar();
           if (x.key !== "Tab") return;

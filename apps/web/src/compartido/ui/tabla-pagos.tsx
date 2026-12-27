@@ -4,6 +4,7 @@ import { useState, type ReactNode } from "react";
 import { formatearSoles } from "../dinero/dinero";
 import { mostrarDia, mostrarHora } from "../fechas/fechas";
 import { Icono } from "./iconos";
+import { BotonConfirmar, type ConfirmarPago } from "./confirmar-pago";
 import { TARJETA } from "./tarjeta";
 
 export type FilaPago = {
@@ -21,11 +22,13 @@ export type FilaPago = {
 
 const ATENDIDOS_A_LA_VISTA = 5;
 const COLUMNAS = "md:grid md:grid-cols-[7.5rem_5.5rem_3.5rem_minmax(0,1fr)_5.5rem_7rem] md:items-center md:gap-3 md:text-[15px]";
-const CON_SUCURSAL = "md:grid md:grid-cols-[7.5rem_6rem_3.5rem_minmax(0,1fr)_minmax(0,1fr)_5.5rem_6rem] md:items-center md:gap-3 md:text-[15px]";
+const CON_SUCURSAL = "md:grid md:grid-cols-[7.5rem_6rem_3.5rem_minmax(0,1fr)_minmax(0,1fr)_5.5rem_7rem] md:items-center md:gap-3 md:text-[15px]";
 
 /** Tabla en PC y tarjetas en celular, con el mismo contenido. Los pagos sin atender nunca se ocultan. */
-export function TablaPagos({ titulo, filas, vacio, herramienta, accion, completa = false }: {
+export function TablaPagos({ titulo, filas, vacio, herramienta, accion, confirmar, completa = false }: {
   titulo: string; filas: FilaPago[]; vacio: string; herramienta?: ReactNode; accion?: (fila: FilaPago) => ReactNode;
+  /** Para el administrador: un botón en cada pago sin atender. */
+  confirmar?: ConfirmarPago;
   /** Historial: muestra la fecha y no resume los atendidos. */
   completa?: boolean;
 }) {
@@ -46,7 +49,7 @@ export function TablaPagos({ titulo, filas, vacio, herramienta, accion, completa
             <span>Estado</span><span>Monto</span><span>Código</span><span>Pagador</span>{conSucursal && <span>Sucursal</span>}<span>{completa ? "Fecha" : "Hora"}</span><span>Atendido por</span>
           </div>
           <ul className="divide-y divide-borde border-t border-borde md:border-t-0">
-            {visibles.map((f) => <Fila key={f.id} fila={f} accion={accion} conFecha={completa} />)}
+            {visibles.map((f) => <Fila key={f.id} fila={f} accion={accion ?? (confirmar && ((x) => <BotonConfirmar id={x.id} confirmar={confirmar} />))} conFecha={completa} />)}
           </ul>
           {(filas.length > visibles.length || todos) && (
             <p className="border-t border-borde px-4 py-3 text-sm text-slate-600">

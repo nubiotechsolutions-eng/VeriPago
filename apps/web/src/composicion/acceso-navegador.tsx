@@ -55,7 +55,7 @@ export function BotonSalir() {
   const [ocupado, setOcupado] = useState(false);
   return (
     <button
-      type="button" disabled={ocupado} className="rounded-lg border border-slate-400 bg-white px-3 py-2 font-semibold text-tinta hover:bg-slate-50 disabled:opacity-60"
+      type="button" disabled={ocupado} className="rounded-lg border border-slate-400 bg-superficie px-3 py-2 font-semibold text-tinta hover:bg-slate-50 disabled:opacity-60"
       onClick={async () => {
         setOcupado(true);
         olvidarRetenidos();

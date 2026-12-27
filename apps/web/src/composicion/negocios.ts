@@ -1,5 +1,6 @@
 import { notFound, redirect } from "next/navigation";
 import { z } from "zod";
+import { CON_TURNOS } from "../compartido/config/producto";
 import { diaDeLima, sumarDias } from "../compartido/fechas/fechas";
 import { leerRango } from "../compartido/fechas/rango";
 import { aCsv, leerFiltros, POR_PAGINA } from "../modulos/pagos";
@@ -92,7 +93,7 @@ export async function abrirCajaDelPanel(id: string) {
   const { cliente, acceso, sucursales, hoy } = await abrirSeccion();
   const caja = z.uuid().safeParse(id).success ? await leerCaja(cliente, sucursales, id) : null;
   if (!caja) notFound();
-  return { acceso, caja, turnos: await leerCierres(cliente, { desde: sumarDias(hoy, -6), hasta: hoy }, caja.sucursalId, id) };
+  return { acceso, caja, turnos: CON_TURNOS ? await leerCierres(cliente, { desde: sumarDias(hoy, -6), hasta: hoy }, caja.sucursalId, id) : [] };
 }
 
 export async function abrirEquipo() {

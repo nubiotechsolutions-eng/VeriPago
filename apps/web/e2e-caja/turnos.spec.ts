@@ -1,3 +1,4 @@
+import { CON_TURNOS } from "../src/compartido/config/producto";
 import { readFile } from "node:fs/promises";
 import { expect, test, type Page } from "@playwright/test";
 import { borrarNegocio, crearNegocio, sql, textoPago, type Escenario } from "../pruebas/integracion/escenario";
@@ -10,6 +11,8 @@ const dato = (page: Page, name: string) => page.getByRole("region", { name, exac
 const seccion = (page: Page, name: string) => page.getByRole("navigation", { name: "Secciones" }).getByText(name, { exact: true }).click();
 const sinDesborde = async (page: Page) =>
   expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBe(0);
+
+test.skip(!CON_TURNOS, "Los turnos están apagados");
 
 test("del vendedor nuevo al cierre con diferencia, y el historial de ayer", async ({ page, browser }) => {
   // Recorre cuatro pantallas y dos sesiones: necesita más que el minuto habitual.

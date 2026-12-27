@@ -14,13 +14,13 @@ import { nombreLibre, type CodigoPendiente } from "../dominio/panel";
 
 export type CrearCodigoCaja = (sucursalId: string, nombre: string) => Promise<{ error: string } | null>;
 type Accion = (id: string) => Promise<{ error: string } | null>;
-type Props = { sucursalId: string; cajas: { id: string; nombre: string }[]; codigos: CodigoPendiente[]; crear: CrearCodigoCaja; quitar: Accion };
+type Props = { sucursalId: string; cajas: { id: string; nombre: string }[]; codigos: CodigoPendiente[]; crear: CrearCodigoCaja; quitar: Accion; anular: Accion };
 
 const SECUNDARIO = "rounded-lg border-2 border-marca px-4 py-1.5 font-semibold text-marca hover:bg-marca-suave";
 const ETIQUETA = "rounded-full px-2.5 py-0.5 text-sm font-semibold";
 
 /** Una sola lista: quien ya está vinculado y quien todavía tiene su código por usar. */
-export function Vendedores({ sucursalId, cajas, codigos, crear, quitar }: Props) {
+export function Vendedores({ sucursalId, cajas, codigos, crear, quitar, anular }: Props) {
   // "" abre el formulario; un nombre, su código.
   const [viendo, setViendo] = useState<string | null>(null);
   const cerrar = () => setViendo(null);
@@ -38,7 +38,10 @@ export function Vendedores({ sucursalId, cajas, codigos, crear, quitar }: Props)
               <span className="block break-words font-semibold">{c.nombre}</span>
               <span className={`${ETIQUETA} bg-amber-100 text-amber-900`}>Falta vincular</span>
             </span>
-            <button type="button" aria-label={`Ver código: ${c.nombre}`} onClick={() => setViendo(c.nombre)} className={SECUNDARIO}>Ver código</button>
+            <span className="flex flex-wrap items-center gap-3">
+              <button type="button" aria-label={`Ver código: ${c.nombre}`} onClick={() => setViendo(c.nombre)} className={SECUNDARIO}>Ver código</button>
+              <Confirmar texto="Quitar código" pregunta={`El código de ${c.nombre} dejará de servir.`} accion={anular.bind(null, c.id)} />
+            </span>
           </li>
         ))}
         {cajas.map((c) => (
@@ -87,7 +90,7 @@ function Formulario({ sugerido, crear, alCrear }: { sugerido: string; crear: (no
     }}>
       <label className="block font-semibold">
         Nombre del vendedor o de la caja
-        <input name="nombre" defaultValue={sugerido} onFocus={(x) => x.target.select()} required maxLength={80} autoComplete="off" className="mt-1 block w-full rounded-lg border-2 border-slate-400 bg-white p-3 text-lg font-normal" />
+        <input name="nombre" defaultValue={sugerido} onFocus={(x) => x.target.select()} required maxLength={80} autoComplete="off" className="mt-1 block w-full rounded-lg border-2 border-slate-400 bg-superficie p-3 text-lg font-normal" />
       </label>
       <p className="mt-2 text-slate-600">Uno por cada celular o computadora. Verá los pagos de este local.</p>
       {error && <p role="alert" className="mt-2 text-red-800">{error}</p>}

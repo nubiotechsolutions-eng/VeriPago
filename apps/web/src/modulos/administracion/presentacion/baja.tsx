@@ -85,7 +85,7 @@ export function Baja({ negocio, acciones, alEliminar }: { negocio: NegocioAdmin;
       )}
       <button
         disabled={ocupado || !motivo.trim() || (paso === "eliminar" && nombre.trim() !== negocio.nombre.trim())}
-        className={`rounded-lg px-4 py-3 font-semibold text-white disabled:opacity-60 ${peligro ? "bg-red-800" : "bg-marca"}`}
+        className={`rounded-lg px-4 py-3 font-semibold text-white disabled:opacity-60 ${peligro ? "bg-alerta" : "bg-boton"}`}
       >
         {ocupado ? "Un momento…" : TEXTO[paso].confirmar}
       </button>

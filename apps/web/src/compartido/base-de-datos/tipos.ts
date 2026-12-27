@@ -167,14 +167,14 @@ isOneToOne: false
                   ]
                 },"pagos": {
                   Row: {
-                    "atendido_en": string | null,"atendido_por": string | null,"codigo": string | null,"dispositivo_id": string,"estado": string,"evento_id": string,"id": string,"monto_centimos": number,"negocio_id": string,"notificado_en": string | null,"origen": string,"pagador": string,"recibido_en": string,"sucursal_id": string,"turno_id": string | null
+                    "atendido_en": string | null,"atendido_por": string | null,"atendido_por_dueno": boolean,"codigo": string | null,"dispositivo_id": string,"estado": string,"evento_id": string,"id": string,"monto_centimos": number,"negocio_id": string,"notificado_en": string | null,"origen": string,"pagador": string,"recibido_en": string,"sucursal_id": string,"turno_id": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "atendido_en"?: string | null,"atendido_por"?: string | null,"codigo"?: string | null,"dispositivo_id": string,"estado"?: string,"evento_id": string,"id"?: string,"monto_centimos": number,"negocio_id": string,"notificado_en"?: string | null,"origen": string,"pagador": string,"recibido_en"?: string,"sucursal_id": string,"turno_id"?: string | null
+                    "atendido_en"?: string | null,"atendido_por"?: string | null,"atendido_por_dueno"?: boolean,"codigo"?: string | null,"dispositivo_id": string,"estado"?: string,"evento_id": string,"id"?: string,"monto_centimos": number,"negocio_id": string,"notificado_en"?: string | null,"origen": string,"pagador": string,"recibido_en"?: string,"sucursal_id": string,"turno_id"?: string | null
                   }
                   Update: {
-                    "atendido_en"?: string | null,"atendido_por"?: string | null,"codigo"?: string | null,"dispositivo_id"?: string,"estado"?: string,"evento_id"?: string,"id"?: string,"monto_centimos"?: number,"negocio_id"?: string,"notificado_en"?: string | null,"origen"?: string,"pagador"?: string,"recibido_en"?: string,"sucursal_id"?: string,"turno_id"?: string | null
+                    "atendido_en"?: string | null,"atendido_por"?: string | null,"atendido_por_dueno"?: boolean,"codigo"?: string | null,"dispositivo_id"?: string,"estado"?: string,"evento_id"?: string,"id"?: string,"monto_centimos"?: number,"negocio_id"?: string,"notificado_en"?: string | null,"origen"?: string,"pagador"?: string,"recibido_en"?: string,"sucursal_id"?: string,"turno_id"?: string | null
                   }
                   Relationships: [
                     {
@@ -312,6 +312,9 @@ isOneToOne: false
 "anotar_fallo":
 { Args: { "p_clave": string,"p_correo"?: string,"p_tipo": string }; Returns: number
                            },
+"anular_codigo":
+{ Args: { "p_actor": string,"p_id": string }; Returns: undefined
+                           },
 "anular_movimiento":
 { Args: { "p_id": string }; Returns: undefined
                            },
@@ -329,6 +332,9 @@ isOneToOne: false
                            },
 "cerrar_turno_sin_conteo":
 { Args: { "p_actor": string,"p_id": string,"p_observacion": string }; Returns: undefined
+                           },
+"confirmar_pago":
+{ Args: { "p_actor": string,"p_id": string }; Returns: boolean
                            },
 "consumir_solicitud":
 { Args: { "p_clave": string,"p_limite": number,"p_ventana_segundos": number }; Returns: boolean
