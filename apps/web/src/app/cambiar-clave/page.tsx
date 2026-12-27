@@ -2,6 +2,7 @@ import { redirect } from "next/navigation";
 import { BotonSalir, CambiarClaveConectado } from "@/composicion/acceso-navegador";
 import { leerSesion } from "@/composicion/sesion";
 import { NOMBRE_PRODUCTO } from "@/compartido/config/producto";
+import { Entrada } from "@/compartido/ui/entrada";
 
 export const metadata = { title: `Cambiar contraseña · ${NOMBRE_PRODUCTO}` };
 
@@ -10,11 +11,9 @@ export default async function PaginaCambiarClave() {
   if (!usuarioId) redirect("/ingresar");
   if (!debeCambiarClave) redirect("/panel");
   return (
-    <main className="mx-auto max-w-md p-6 pt-[10vh]">
-      <h1 className="text-3xl font-bold">Crea tu contraseña</h1>
-      <p className="mt-2">La que recibiste es temporal. Elige una que solo conozcas tú.</p>
+    <Entrada titulo="Crea tu contraseña" texto="La que recibiste es temporal. Elige una que solo conozcas tú.">
       <CambiarClaveConectado correo={correo} />
-      <BotonSalir />
-    </main>
+      <div className="mt-3"><BotonSalir /></div>
+    </Entrada>
   );
 }

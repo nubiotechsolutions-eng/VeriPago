@@ -58,6 +58,9 @@ export async function borrarNegocio(e: Escenario) {
   sql(`begin;
     delete from public.auditoria where negocio_id = '${e.negocio}';
     delete from public.pagos where negocio_id = '${e.negocio}';
+    delete from public.movimientos_efectivo where negocio_id = '${e.negocio}';
+    delete from public.turnos where negocio_id = '${e.negocio}';
+    delete from public.vendedores where negocio_id = '${e.negocio}';
     delete from public.avisos_no_reconocidos where negocio_id = '${e.negocio}';
     delete from public.codigos_vinculacion where negocio_id = '${e.negocio}';
     delete from public.dispositivos where negocio_id = '${e.negocio}';

@@ -52,6 +52,9 @@ async function vincular(panel: Page, browser: Browser, nombre: string) {
   return caja;
 }
 
+const dato = (page: Page, name: string) => page.getByRole("region", { name, exact: true });
+const atendido = (page: Page) => page.getByRole("listitem").filter({ hasText: "Atendido" });
+
 test("del ingreso del dueño al pago atendido, con corte de internet y revocación", async ({ page, browser }) => {
   const errores: string[] = [];
   await ingresar(page);
@@ -68,9 +71,10 @@ test("del ingreso del dueño al pago atendido, con corte de internet y revocaci�
 
   await yape(page, "007");
   for (const caja of [caja1, caja2]) {
-    await expect(caja.getByText("Avisos de pago de hoy: 1 · S/ 25.00")).toBeVisible();
-    await expect(caja.getByRole("listitem").getByText("S/ 25.00")).toBeVisible();
-    await expect(caja.getByText("007")).toBeVisible();
+    await expect(dato(caja, "Total recibido hoy")).toContainText("S/ 25.00");
+    await expect(dato(caja, "Avisos de pago")).toContainText("1 sin atender");
+    await expect(dato(caja, "Último pago sin atender")).toContainText("S/ 25.00");
+    await expect(dato(caja, "Último pago sin atender")).toContainText("007");
     await expect(caja.getByRole("status")).toHaveText("Conectado al celular del dueño");
   }
 
@@ -80,9 +84,9 @@ test("del ingreso del dueño al pago atendido, con corte de internet y revocaci�
   for (const b of botones) await expect(b).toBeEnabled();
   // Clic directo: uno normal puede llegar tarde, cuando la otra caja ya ganó y el botón no existe.
   await Promise.all(botones.map((b) => b.evaluate((el: HTMLElement) => el.click())));
-  for (const caja of [caja1, caja2]) await expect(caja.getByText(/^Atendido por Caja [12]$/)).toBeVisible();
-  const ganadora = await caja1.getByText(/^Atendido por/).innerText();
-  await expect(caja2.getByText(ganadora)).toBeVisible();
+  for (const caja of [caja1, caja2]) await expect(atendido(caja).getByText(/Caja [12]$/)).toBeVisible();
+  const ganadora = (await atendido(caja1).innerText()).match(/Caja [12]/)![0];
+  await expect(atendido(caja2)).toContainText(ganadora);
 
   // Sin internet: rojo, lista marcada como vieja y sin poder atender.
   await yape(page, "111");
@@ -98,11 +102,12 @@ test("del ingreso del dueño al pago atendido, con corte de internet y revocaci�
 
   // El panel del dueño ve lo mismo.
   await page.reload();
-  await expect(page.getByText("S/ 75.00")).toBeVisible();
-  await expect(page.getByText("3 pagos · 2 sin atender")).toBeVisible();
+  await expect(dato(page, "Total recibido hoy")).toContainText("S/ 75.00");
+  await expect(dato(page, "Avisos de pago")).toContainText("2 sin atender");
+  await expect(atendido(page)).toContainText(ganadora);
 
   await abrirConfiguracion(page);
-  const fila = page.getByRole("listitem").filter({ hasText: "Caja 2" });
+  const fila = page.getByRole("listitem").filter({ hasText: "Caja 2" }).filter({ has: page.getByRole("button") });
   await fila.getByRole("button", { name: "Quitar caja" }).click();
   await fila.getByRole("button", { name: "Sí, quitar caja" }).click();
   await expect(fila).toHaveCount(0);

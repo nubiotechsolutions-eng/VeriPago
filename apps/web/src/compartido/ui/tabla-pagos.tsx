@@ -1,0 +1,87 @@
+"use client";
+
+import { useState, type ReactNode } from "react";
+import { formatearSoles } from "../dinero/dinero";
+import { mostrarDia, mostrarHora } from "../fechas/fechas";
+import { Icono } from "./iconos";
+import { TARJETA } from "./tarjeta";
+
+export type FilaPago = {
+  id: string;
+  pagador: string;
+  montoCentimos: number;
+  codigo: string | null;
+  recibidoEn: string;
+  atendido: boolean;
+  atendidoPor: string | null;
+  destacado?: boolean;
+  retraso?: boolean;
+  detalle?: string | undefined;
+};
+
+const ATENDIDOS_A_LA_VISTA = 5;
+const COLUMNAS = "md:grid md:grid-cols-[7.5rem_5.5rem_3.5rem_minmax(0,1fr)_5.5rem_7rem] md:items-center md:gap-3 md:text-[15px]";
+
+/** Tabla en PC y tarjetas en celular, con el mismo contenido. Los pagos sin atender nunca se ocultan. */
+export function TablaPagos({ titulo, filas, vacio, herramienta, accion, completa = false }: {
+  titulo: string; filas: FilaPago[]; vacio: string; herramienta?: ReactNode; accion?: (fila: FilaPago) => ReactNode;
+  /** Historial: muestra la fecha y no resume los atendidos. */
+  completa?: boolean;
+}) {
+  const [todos, setTodos] = useState(false);
+  let atendidos = 0;
+  const visibles = filas.filter((f) => completa || todos || !f.atendido || ++atendidos <= ATENDIDOS_A_LA_VISTA);
+
+  return (
+    <section className={`${TARJETA} min-w-0 overflow-hidden`}>
+      <div className="flex flex-wrap items-center justify-between gap-3 p-4">
+        <h3 className="font-bold text-tinta">{titulo}</h3>
+        {herramienta}
+      </div>
+      {filas.length === 0 ? <p className="border-t border-borde p-8 text-center text-slate-600">{vacio}</p> : (
+        <>
+          <div aria-hidden className={`hidden border-y border-borde bg-fondo px-4 py-2 font-semibold text-tinta ${COLUMNAS}`}>
+            <span>Estado</span><span>Monto</span><span>Código</span><span>Pagador</span><span>{completa ? "Fecha" : "Hora"}</span><span>Atendido por</span>
+          </div>
+          <ul className="divide-y divide-borde border-t border-borde md:border-t-0">
+            {visibles.map((f) => <Fila key={f.id} fila={f} accion={accion} conFecha={completa} />)}
+          </ul>
+          {(filas.length > visibles.length || todos) && (
+            <p className="border-t border-borde px-4 py-3 text-sm text-slate-600">
+              Mostrando {visibles.length} de {filas.length} ·{" "}
+              <button type="button" onClick={() => setTodos(!todos)} className="p-1 font-semibold text-marca hover:underline">{todos ? "Ver menos" : "Ver todos"}</button>
+            </p>
+          )}
+        </>
+      )}
+    </section>
+  );
+}
+
+function Fila({ fila: f, accion, conFecha }: { fila: FilaPago; accion: ((fila: FilaPago) => ReactNode) | undefined; conFecha: boolean }) {
+  const grande = f.atendido ? "text-xl" : "text-3xl";
+  return (
+    <li className={`grid grid-cols-2 gap-x-3 gap-y-1 px-4 py-3 ${COLUMNAS} ${f.destacado ? "bg-exito-suave" : ""}`}>
+      <span className="order-3 md:order-none">
+        <span className={`inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-sm ${f.atendido ? "bg-exito-suave text-exito" : "bg-amber-100 text-amber-900"}`}>
+          <Icono nombre={f.atendido ? "listo" : "espera"} className="size-4" />{f.atendido ? "Atendido" : "Sin atender"}
+        </span>
+      </span>
+      <span className={`order-1 font-bold tabular-nums text-tinta md:order-none md:text-base ${grande}`}>{formatearSoles(f.montoCentimos)}</span>
+      <span className={`order-2 text-right font-bold tabular-nums slashed-zero text-tinta md:order-none md:text-left md:text-base ${grande}`}>
+        <span className="mr-1 text-sm font-normal text-slate-600 md:hidden">Cód.</span>{f.codigo ?? "—"}
+      </span>
+      <span className="order-5 min-w-0 break-words md:order-none">
+        {f.pagador}
+        {f.detalle && <span className="block text-sm text-slate-600">{f.detalle}</span>}
+        {f.retraso && <span className="block text-sm font-semibold text-amber-900">Llegó con retraso</span>}
+      </span>
+      <span className="order-4 text-right text-slate-600 md:order-none md:text-left">{conFecha && <span className="block">{mostrarDia(f.recibidoEn)}</span>}{mostrarHora(f.recibidoEn)}</span>
+      {!f.atendido && accion ? <span className="order-6 col-span-2 md:order-none md:col-span-1">{accion(f)}</span> : (
+        <span className="order-6 min-w-0 break-words text-right text-slate-600 md:order-none md:text-left">
+          {f.atendidoPor ? <><span className="md:sr-only">Por </span>{f.atendidoPor}</> : <span className="hidden md:inline">—</span>}
+        </span>
+      )}
+    </li>
+  );
+}

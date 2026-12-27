@@ -1,1 +1,32 @@
 @import "tailwindcss";
+
+/* Colores tomados del logo. "exito" es su verde, oscurecido para que se lea sobre blanco. */
+@theme inline {
+  --font-sans: var(--fuente-texto), system-ui, sans-serif;
+}
+
+@theme {
+  --color-marca: #1a55d6;
+  --color-marca-fuerte: #1c36be;
+  --color-marca-suave: #eaf2fe;
+  --color-portada: #1f4fd9;
+  --color-celeste: #03cdf5;
+  --color-exito: #0b7a45;
+  --color-exito-logo: #12a866;
+  --color-exito-vivo: #15d777;
+  --color-exito-suave: #dcfaea;
+  --color-tinta: #0f1b3d;
+  --color-fondo: #f6f9fe;
+  --color-borde: #dde5f2;
+}
+
+@layer base {
+  button:not(:disabled) {
+    cursor: pointer;
+  }
+
+  :focus-visible {
+    outline: 3px solid var(--color-celeste);
+    outline-offset: 2px;
+  }
+}

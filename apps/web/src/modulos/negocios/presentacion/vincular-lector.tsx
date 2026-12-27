@@ -28,7 +28,7 @@ export function VincularLector({ sucursalId, reemplaza, vincular, ver }: { sucur
 
   if (datos) {
     return (
-      <div className="mt-3 rounded-lg bg-stone-100 p-4">
+      <div className="mt-3 rounded-lg bg-slate-100 p-4">
         <p className="font-semibold">Copia estos datos en MacroDroid, en el celular que recibe los Yapes.</p>
         <p>La misma credencial sirve para los avisos y la señal, y no vence ni cambia. Puedes volver a verla cuando quieras. No la compartas.</p>
         <Copiable etiqueta="Dirección para los avisos (POST)" valor={datos.urlAviso} />
@@ -39,7 +39,7 @@ export function VincularLector({ sucursalId, reemplaza, vincular, ver }: { sucur
     );
   }
   if (!abierto) {
-    const enlace = "block p-2 pl-0 font-semibold underline disabled:opacity-60";
+    const enlace = "block p-2 pl-0 font-semibold text-marca underline disabled:opacity-60";
     return (
       <>
         {reemplaza && <button type="button" disabled={ocupado} onClick={() => void pedir(ver)} className={enlace}>Ver datos de conexión</button>}
@@ -49,7 +49,7 @@ export function VincularLector({ sucursalId, reemplaza, vincular, ver }: { sucur
     );
   }
   return (
-    <div className="mt-2 rounded-lg bg-stone-100 p-4">
+    <div className="mt-2 rounded-lg bg-slate-100 p-4">
       <p>{reemplaza ? "Se creará una credencial nueva: el celular actual dejará de enviar avisos y tendrás que actualizar MacroDroid." : "Se creará el acceso para el celular que recibe los Yapes de esta sucursal."}</p>
       <button type="button" disabled={ocupado} onClick={() => void pedir(vincular)} className={`${BOTON} mt-3`}>Continuar</button>
       <button type="button" onClick={() => setAbierto(false)} className="p-3 underline">Cancelar</button>

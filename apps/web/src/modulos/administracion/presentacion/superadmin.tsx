@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { mostrarHora } from "../../../compartido/fechas/fechas";
+import { mostrarDia, mostrarHora } from "../../../compartido/fechas/fechas";
 import { BOTON, Campo } from "../../../compartido/ui/campo";
 import { Confirmar } from "../../../compartido/ui/confirmar";
 import { Copiable } from "../../../compartido/ui/copiable";
@@ -41,8 +41,8 @@ export function Superadmin({ negocios, urlIngreso, acciones }: { negocios: Negoc
 
   return (
     <>
-      <h1 className="mt-6 text-3xl font-bold">Negocios</h1>
-      <section className="mt-4 rounded-xl border border-stone-300 bg-white p-5">
+      <h1 className="text-2xl font-bold text-tinta">Negocios</h1>
+      <section className="mt-4 rounded-xl border border-borde bg-white p-5">
         <h2 className="text-xl font-bold">Crear negocio</h2>
         <form
           className="mt-3 grid gap-4 sm:grid-cols-2"
@@ -61,7 +61,7 @@ export function Superadmin({ negocios, urlIngreso, acciones }: { negocios: Negoc
       </section>
 
       {entrega && (
-        <section role="status" className="mt-4 rounded-xl border-2 border-green-900 bg-green-50 p-5">
+        <section role="status" className="mt-4 rounded-xl border-2 border-marca bg-marca-suave p-5">
           <h2 className="text-xl font-bold">Datos para el dueño</h2>
           {entrega.clave ? (
             <>
@@ -79,13 +79,13 @@ export function Superadmin({ negocios, urlIngreso, acciones }: { negocios: Negoc
 
       <ul className="mt-4 space-y-3">
         {negocios.map((n) => (
-          <li key={n.id} className="rounded-xl border border-stone-300 bg-white p-5">
+          <li key={n.id} className="rounded-xl border border-borde bg-white p-5">
             <h2 className="text-lg font-bold">{n.nombre}</h2>
-            <p className="text-stone-600">{[n.rubro, `estado: ${n.estado}`].filter(Boolean).join(" · ")}</p>
+            <p className="text-slate-600">{[n.rubro, `estado: ${n.estado}`].filter(Boolean).join(" · ")}</p>
             <p>Sucursales: {n.sucursales} · Celulares: {n.lectores} · Cajas: {n.cajas}</p>
-            <p>{n.ultimaSenalEn ? `Última señal: ${new Date(n.ultimaSenalEn).toLocaleDateString("es-PE", { timeZone: "America/Lima" })}, ${mostrarHora(n.ultimaSenalEn)}` : "Sin señal todavía"}</p>
+            <p>{n.ultimaSenalEn ? `Última señal: ${mostrarDia(n.ultimaSenalEn)}, ${mostrarHora(n.ultimaSenalEn)}` : "Sin señal todavía"}</p>
             {n.duenos.map((d) => (
-              <div key={d.id} className="mt-2 flex flex-wrap items-center justify-between border-t border-stone-200 pt-2">
+              <div key={d.id} className="mt-2 flex flex-wrap items-center justify-between border-t border-slate-200 pt-2">
                 <span className="break-all">{d.correo}</span>
                 <Confirmar
                   texto="Dar contraseña temporal"

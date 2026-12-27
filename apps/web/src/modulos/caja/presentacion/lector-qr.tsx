@@ -59,9 +59,9 @@ export function LectorQr({ alLeer, alCerrar }: { alLeer: (codigo: string) => voi
       {error ? (
         <p role="alert" className="text-red-800">{error}</p>
       ) : (
-        <video ref={video} muted playsInline aria-label="Vista de la cámara" className="aspect-square w-full rounded-lg bg-stone-900 object-cover" />
+        <video ref={video} muted playsInline aria-label="Vista de la cámara" className="aspect-square w-full rounded-lg bg-slate-900 object-cover" />
       )}
-      <button type="button" onClick={alCerrar} className="mt-3 w-full rounded-lg border-2 border-stone-400 p-3 font-semibold">
+      <button type="button" onClick={alCerrar} className="mt-3 w-full rounded-lg border-2 border-slate-400 p-3 font-semibold">
         Cerrar cámara
       </button>
     </div>

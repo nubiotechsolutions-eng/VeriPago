@@ -16,8 +16,9 @@ export async function leerPanel(cliente: Cliente, usuarioId: string): Promise<Ne
     cliente.from("negocios").select("id, nombre").in("id", ids).order("nombre"),
     cliente.from("sucursales").select("id, negocio_id, nombre").in("negocio_id", ids).order("nombre"),
     cliente.from("dispositivos").select("id, sucursal_id, ultima_senal_en").in("negocio_id", ids).is("revocado_en", null),
-    cliente.from("terminales").select("id, sucursal_id, nombre").in("negocio_id", ids).is("revocado_en", null).order("nombre"),
-    cliente.from("pagos").select("id, sucursal_id, pagador, monto_centimos, codigo, recibido_en, estado").in("negocio_id", ids)
+    // Incluye las quitadas: sus nombres siguen en los pagos que atendieron.
+    cliente.from("terminales").select("id, sucursal_id, nombre, revocado_en").in("negocio_id", ids).order("nombre"),
+    cliente.from("pagos").select("id, sucursal_id, pagador, monto_centimos, codigo, recibido_en, estado, atendido_por").in("negocio_id", ids)
       .gte("recibido_en", inicioDeHoy(new Date()).toISOString()).order("recibido_en", { ascending: false }).limit(1000),
   ]);
   for (const { error } of [negocios, sucursales, lectores, cajas, pagos]) {
@@ -33,10 +34,11 @@ export async function leerPanel(cliente: Cliente, usuarioId: string): Promise<Ne
         negocioId: n.id,
         nombre: s.nombre,
         lector: lector ? { id: lector.id, ultimaSenalEn: lector.ultima_senal_en } : null,
-        cajas: cajas.data!.filter((c) => c.sucursal_id === s.id).map((c) => ({ id: c.id, nombre: c.nombre })),
+        cajas: cajas.data!.filter((c) => c.sucursal_id === s.id && c.revocado_en === null).map((c) => ({ id: c.id, nombre: c.nombre })),
         pagos: pagos.data!.filter((p) => p.sucursal_id === s.id).map((p) => ({
           id: p.id, pagador: p.pagador, montoCentimos: p.monto_centimos, codigo: p.codigo,
           recibidoEn: p.recibido_en, atendido: p.estado === "atendido",
+          atendidoPor: cajas.data!.find((c) => c.id === p.atendido_por)?.nombre ?? null,
         })),
       };
     }),
@@ -50,4 +52,20 @@ export async function negocioDeSucursalPropia(cliente: Cliente, usuarioId: strin
   const dueno = await cliente.from("miembros").select("id").eq("negocio_id", sucursal.data.negocio_id)
     .eq("usuario_id", usuarioId).eq("rol", "dueno").eq("activo", true).maybeSingle();
   return dueno.error || !dueno.data ? null : sucursal.data.negocio_id;
+}
+
+/** Para los filtros. Con varios negocios, el nombre incluye el del negocio. */
+export async function leerSucursalesPropias(cliente: Cliente, usuarioId: string): Promise<{ id: string; nombre: string }[]> {
+  const propios = await cliente.from("miembros").select("negocio_id").eq("usuario_id", usuarioId).eq("rol", "dueno").eq("activo", true);
+  if (propios.error) throw new Error(`No se pudieron leer las sucursales (${propios.error.code})`);
+  const ids = propios.data.map((m) => m.negocio_id);
+  if (ids.length === 0) return [];
+  const [negocios, sucursales] = await Promise.all([
+    cliente.from("negocios").select("id, nombre").in("id", ids),
+    cliente.from("sucursales").select("id, negocio_id, nombre").in("negocio_id", ids).order("nombre"),
+  ]);
+  for (const { error } of [negocios, sucursales]) if (error) throw new Error(`No se pudieron leer las sucursales (${error.code})`);
+  return sucursales.data!.map((s) => ({
+    id: s.id, nombre: ids.length > 1 ? `${negocios.data!.find((n) => n.id === s.negocio_id)?.nombre} · ${s.nombre}` : s.nombre,
+  }));
 }

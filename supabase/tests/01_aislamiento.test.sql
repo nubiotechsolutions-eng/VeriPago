@@ -76,7 +76,7 @@ cross join lateral unnest(
 -- Obliga a sumar a esta prueba toda tabla nueva de public.
 select set_eq(
   $$select relname::text from pg_class where relnamespace = 'public'::regnamespace and relkind in ('r', 'p')$$,
-  array['negocios', 'sucursales', 'miembros', 'miembro_sucursales', 'dispositivos', 'terminales', 'pagos', 'avisos_no_reconocidos', 'codigos_vinculacion', 'superadmins', 'auditoria'],
+  array['negocios', 'sucursales', 'miembros', 'miembro_sucursales', 'dispositivos', 'terminales', 'pagos', 'avisos_no_reconocidos', 'codigos_vinculacion', 'superadmins', 'auditoria', 'vendedores', 'turnos', 'movimientos_efectivo'],
   'todas las tablas están cubiertas'
 );
 
@@ -97,7 +97,9 @@ select ok(not has_any_column_privilege('authenticated', 'public.codigos_vinculac
 select ok(
   not has_function_privilege('authenticated', p.oid, 'execute') and not has_function_privilege('anon', p.oid, 'execute'),
   'el navegador no ejecuta ' || p.proname
-) from pg_proc p where p.pronamespace = 'public'::regnamespace and p.proname <> 'leer_caja';
+) from pg_proc p where p.pronamespace = 'public'::regnamespace and p.proname not in ('leer_caja', 'leer_turno', 'abrir_turno', 'registrar_movimiento', 'anular_movimiento', 'cerrar_turno', 'buscar_pagos');
+select ok(not has_function_privilege('anon', p.oid, 'execute'), 'un visitante no ejecuta ' || p.proname)
+from pg_proc p where p.pronamespace = 'public'::regnamespace;
 select ok(not has_function_privilege('anon', 'public.leer_caja()', 'execute'), 'un visitante no lee la caja');
 
 select pg_temp.como('a1');

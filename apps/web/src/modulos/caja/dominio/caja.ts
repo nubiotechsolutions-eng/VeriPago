@@ -1,3 +1,5 @@
+import { estadoLector } from "../../../compartido/lector/senal";
+
 export type PagoCaja = {
   id: string;
   pagador: string;
@@ -21,8 +23,6 @@ export type DatosCaja = {
 export type EstadoConexion = { nivel: "bien" | "mal" | "gris"; texto: string };
 
 const MINUTO = 60_000;
-/** Provisional, igual que el prototipo. Se fija en la Fase 5 con equipos reales. */
-const MINUTOS_SIN_SENAL = 12;
 const MINUTOS_RETRASO = 2;
 const MINUTOS_AVISO_ILEGIBLE = 30;
 
@@ -38,8 +38,8 @@ export function estadoConexion(datos: DatosCaja | null, enLinea: boolean): Estad
   const { ultimaSenalEn } = datos.lector;
   if (!ultimaSenalEn) return { nivel: "gris", texto: "Aún no hay señal del celular del dueño." };
 
-  const minutos = Math.floor(transcurrido(ultimaSenalEn, datos.ahora) / MINUTO);
-  return minutos > MINUTOS_SIN_SENAL
+  const { nivel, minutos } = estadoLector(datos.lector, datos.ahora);
+  return nivel === "mal"
     ? { nivel: "mal", texto: `Sin señal del celular del dueño hace ${minutos} min. Verifica con él cada pago.` }
     : { nivel: "bien", texto: "Conectado al celular del dueño" };
 }
@@ -49,6 +49,12 @@ export const llegoConRetraso = (pago: PagoCaja) =>
 
 export const esReciente = (pago: PagoCaja, ahora: string) =>
   pago.estado === "recibido" && transcurrido(pago.recibidoEn, ahora) < MINUTO;
+
+/** El pago sin atender más nuevo se muestra aparte, en grande. */
+export function separarDestacado(pagos: readonly PagoCaja[]): { destacado: PagoCaja | null; resto: PagoCaja[] } {
+  const [primero, ...resto] = ordenar(pagos);
+  return primero?.estado === "recibido" ? { destacado: primero, resto } : { destacado: null, resto: ordenar(pagos) };
+}
 
 /** Hora del último aviso ilegible, si es reciente y no se descartó en pantalla. */
 export function avisoIlegible(datos: DatosCaja, descartado: string | null): string | null {

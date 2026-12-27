@@ -11,11 +11,11 @@ export function NuevaSucursal({ negocioId, crear }: { negocioId: string; crear: 
   const [ocupado, setOcupado] = useState(false);
 
   if (!abierto) {
-    return <button type="button" onClick={() => setAbierto(true)} className="mt-4 p-2 pl-0 font-semibold underline">Agregar sucursal</button>;
+    return <button type="button" onClick={() => setAbierto(true)} className="mt-4 p-2 pl-0 font-semibold text-marca underline">Agregar sucursal</button>;
   }
   return (
     <form
-      className="mt-4 space-y-3 rounded-xl border border-stone-300 bg-white p-5"
+      className="mt-4 space-y-3 rounded-xl border border-borde bg-white p-5"
       onSubmit={async (e) => {
         e.preventDefault();
         const datos = new FormData(e.currentTarget);
@@ -30,7 +30,7 @@ export function NuevaSucursal({ negocioId, crear }: { negocioId: string; crear: 
     >
       <Campo etiqueta="Nombre de la sucursal" name="nombre" required maxLength={120} />
       <Campo etiqueta="Dirección" name="direccion" maxLength={200} placeholder="Opcional" />
-      <p className="text-stone-600">Cada sucursal usa su propio Yape y su propio celular.</p>
+      <p className="text-slate-600">Cada sucursal usa su propio Yape y su propio celular.</p>
       {error && <p role="alert" className="text-red-800">{error}</p>}
       <button disabled={ocupado} className={BOTON}>Crear sucursal</button>
       <button type="button" onClick={() => setAbierto(false)} className="p-3 underline">Cancelar</button>

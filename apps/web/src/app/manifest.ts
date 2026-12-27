@@ -9,8 +9,8 @@ export default function manifest(): MetadataRoute.Manifest {
     lang: "es-PE",
     start_url: "/caja",
     display: "standalone",
-    background_color: "#f5f5f4",
-    theme_color: "#14532d",
+    background_color: "#f6f9fe",
+    theme_color: "#1a55d6",
     icons: [192, 512].map((n) => ({ src: `/icono-${n}.png`, sizes: `${n}x${n}`, type: "image/png" })),
   };
 }

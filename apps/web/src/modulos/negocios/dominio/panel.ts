@@ -1,4 +1,4 @@
-export type PagoPanel = { id: string; pagador: string; montoCentimos: number; codigo: string | null; recibidoEn: string; atendido: boolean };
+export type PagoPanel = { id: string; pagador: string; montoCentimos: number; codigo: string | null; recibidoEn: string; atendido: boolean; atendidoPor: string | null };
 export type SucursalPanel = {
   id: string;
   negocioId: string;

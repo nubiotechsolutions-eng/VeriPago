@@ -48,6 +48,15 @@ export function crearAdministracionSupabase(cliente: Cliente): RepositorioAdmini
     async revocarCaja(actor, id) {
       exigir(await cliente.rpc("revocar_caja", { p_actor: actor, p_id: id }));
     },
+    async crearVendedor(actor, d) {
+      exigir(await cliente.rpc("crear_vendedor", { p_actor: actor, p_sucursal_id: d.sucursalId, p_nombre: d.nombre }));
+    },
+    async quitarVendedor(actor, id) {
+      exigir(await cliente.rpc("quitar_vendedor", { p_actor: actor, p_id: id }));
+    },
+    async cerrarTurnoSinConteo(actor, d) {
+      exigir(await cliente.rpc("cerrar_turno_sin_conteo", { p_actor: actor, p_id: d.id, p_observacion: d.motivo }));
+    },
     async autorizarNuevaClave(actor, d) {
       exigir(await cliente.rpc("autorizar_nueva_clave", { p_actor: actor, p_negocio_id: d.negocioId, p_dueno_id: d.duenoId }));
     },

@@ -7,6 +7,18 @@ export function solesACentimos(soles: string): number {
   return centimos;
 }
 
+const MAXIMO = 99_999_999;
+
+/** Lee lo que escribe una persona: "10", "10.5", "10,50" o "1,250.00". Nulo si no es un monto. */
+export function leerSoles(texto: string): number | null {
+  const limpio = texto.trim();
+  const conMiles = /^\d{1,3}(,\d{3})+(\.\d{1,2})?$/.test(limpio);
+  const normal = conMiles ? limpio.replaceAll(",", "") : limpio.replace(",", ".");
+  if (!/^\d{1,9}(\.\d{1,2})?$/.test(normal)) return null;
+  const centimos = solesACentimos(normal);
+  return centimos <= MAXIMO ? centimos : null;
+}
+
 export function formatearSoles(centimos: number): string {
   exigirCentimos(centimos);
   const signo = centimos < 0 ? "-" : "";

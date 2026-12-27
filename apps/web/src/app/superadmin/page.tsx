@@ -2,6 +2,7 @@ import { BotonSalir } from "@/composicion/acceso-navegador";
 import { abrirSuperadmin } from "@/composicion/negocios";
 import { crearNegocio, renovarClave } from "@/composicion/superadmin";
 import { NOMBRE_PRODUCTO } from "@/compartido/config/producto";
+import { Marco } from "@/compartido/ui/marco";
 import { Superadmin } from "@/modulos/administracion";
 
 export const metadata = { title: `Superadmin · ${NOMBRE_PRODUCTO}` };
@@ -9,12 +10,11 @@ export const metadata = { title: `Superadmin · ${NOMBRE_PRODUCTO}` };
 export default async function PaginaSuperadmin() {
   const datos = await abrirSuperadmin();
   return (
-    <main className="mx-auto max-w-3xl p-5">
-      <header className="flex items-center justify-between">
-        <span className="font-semibold text-green-900">{NOMBRE_PRODUCTO} · Superadmin</span>
-        <BotonSalir />
-      </header>
+    <Marco
+      secciones={[{ texto: "Negocios", icono: "sucursal", destino: "/superadmin", actual: true }]}
+      barra={<><span className="text-slate-600 lg:mr-auto">Superadmin</span><BotonSalir /></>}
+    >
       <Superadmin {...datos} acciones={{ crear: crearNegocio, renovarClave }} />
-    </main>
+    </Marco>
   );
 }

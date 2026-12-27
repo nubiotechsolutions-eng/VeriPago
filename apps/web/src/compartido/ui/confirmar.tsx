@@ -9,7 +9,7 @@ export function Confirmar({ texto, pregunta, accion }: { texto: string; pregunta
   const [error, setError] = useState("");
 
   if (!abierto) {
-    return <button type="button" onClick={() => setAbierto(true)} className="p-2 font-semibold text-red-800 underline">{texto}</button>;
+    return <button type="button" onClick={() => setAbierto(true)} className="p-2 pl-0 font-semibold text-red-800 underline">{texto}</button>;
   }
   return (
     <span role="group" aria-label={pregunta} className="block rounded-lg bg-red-50 p-3">

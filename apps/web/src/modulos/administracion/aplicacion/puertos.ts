@@ -20,6 +20,9 @@ export interface RepositorioAdministracion {
   vincularLector(actorId: string, datos: { sucursalId: string; nombre: string; hash: string }): Promise<void>;
   revocarLector(actorId: string, id: string): Promise<void>;
   revocarCaja(actorId: string, id: string): Promise<void>;
+  crearVendedor(actorId: string, datos: { sucursalId: string; nombre: string }): Promise<void>;
+  quitarVendedor(actorId: string, id: string): Promise<void>;
+  cerrarTurnoSinConteo(actorId: string, datos: { id: string; motivo: string }): Promise<void>;
   autorizarNuevaClave(actorId: string, datos: { negocioId: string; duenoId: string }): Promise<void>;
 }
 

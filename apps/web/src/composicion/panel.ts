@@ -93,3 +93,29 @@ export async function revocarCaja(id: string) {
     return null;
   });
 }
+
+export async function crearVendedor(sucursalId: string, nombreVendedor: string) {
+  const datos = esquema.safeParse({ sucursalId, nombre: nombreVendedor });
+  if (!datos.success) return { error: "Revisa el nombre del vendedor." };
+  return accionProtegida(async (actor) => {
+    await administracion.crearVendedor(actor, datos.data);
+    return null;
+  });
+}
+
+export async function quitarVendedor(id: string) {
+  if (!uuid.safeParse(id).success) return { error: "Vendedor inválido." };
+  return accionProtegida(async (actor) => {
+    await administracion.quitarVendedor(actor, id);
+    return null;
+  });
+}
+
+export async function cerrarTurnoSinConteo(id: string, motivo: string) {
+  const datos = z.object({ id: uuid, motivo: z.string().trim().min(1).max(500) }).safeParse({ id, motivo });
+  if (!datos.success) return { error: "Escribe el motivo." };
+  return accionProtegida(async (actor) => {
+    await administracion.cerrarTurnoSinConteo(actor, datos.data);
+    return null;
+  });
+}
