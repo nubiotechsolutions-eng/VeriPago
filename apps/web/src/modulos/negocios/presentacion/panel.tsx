@@ -4,10 +4,11 @@ import { estadoLector } from "../../../compartido/lector/senal";
 import { Confirmar } from "../../../compartido/ui/confirmar";
 import { GraficoHoras } from "../../../compartido/ui/grafico-horas";
 import { Dato, TARJETA, TONO } from "../../../compartido/ui/tarjeta";
-import { nombreLibre, totalCentimos, type NegocioPanel, type SucursalPanel } from "../dominio/panel";
+import { elegirLocal, nombreLibre, totalCentimos, type NegocioPanel, type SucursalPanel } from "../dominio/panel";
 import { Configuracion } from "./configuracion";
 import { NuevaSucursal, type CrearSucursal } from "./nueva-sucursal";
 import { PagosSucursal } from "./pagos-sucursal";
+import { SelectorLocal } from "./selector-local";
 import { VincularCaja, type CrearCodigoCaja } from "./vincular-caja";
 import { VincularLector, type VincularLectorAccion } from "./vincular-lector";
 
@@ -20,17 +21,43 @@ export type AccionesPanel = {
   revocarCaja: (id: string) => Promise<{ error: string } | null>;
 };
 
-export function Panel({ negocios, ahora, acciones }: { negocios: NegocioPanel[]; ahora: string; acciones: AccionesPanel }) {
-  if (negocios.length === 0) {
+type Props = { negocios: NegocioPanel[]; local: string | undefined; ahora: string; acciones: AccionesPanel };
+
+export function Panel({ negocios, local, ahora, acciones }: Props) {
+  const primero = negocios[0];
+  if (!primero) {
     return <p className="mt-6 text-lg">Tu cuenta todavía no administra ningún negocio. Escribe a quien te dio el acceso.</p>;
   }
-  return negocios.map((n) => (
-    <section key={n.id} className="mb-10">
-      <h1 className="text-2xl font-bold text-tinta">{n.nombre}</h1>
-      {n.sucursales.map((s) => <Sucursal key={s.id} sucursal={s} ahora={ahora} acciones={acciones} />)}
-      <NuevaSucursal negocioId={n.id} crear={acciones.crearSucursal} />
-    </section>
-  ));
+  const { locales, actual } = elegirLocal(negocios, local);
+  const n = actual?.negocio ?? primero;
+  const nombre = (l: (typeof locales)[number]) => (negocios.length > 1 ? `${l.negocio.nombre} · ${l.sucursal.nombre}` : l.sucursal.nombre);
+  // Lo que no se ve en pantalla no debe fallar en silencio.
+  const porRevisar = locales.filter((l) => l !== actual && estadoLector(l.sucursal.lector, ahora).nivel === "mal");
+  // Un negocio sin sucursales no sale en el selector: se le ofrece crear la primera.
+  const vacios = negocios.filter((x) => x !== n && x.sucursales.length === 0);
+  return (
+    <>
+      {actual && locales.length > 1 && (
+        <SelectorLocal actual={actual.sucursal.id} locales={locales.map((l) => ({
+          id: l.sucursal.id, texto: `${nombre(l)} — ${formatearSoles(totalCentimos(l.sucursal.pagos))} hoy`,
+        }))} />
+      )}
+      {porRevisar.length > 0 && (
+        <p role="alert" className={`mb-4 rounded-lg px-3 py-2 font-semibold ${TONO.mal}`}>Celular sin señal en: {porRevisar.map(nombre).join(", ")}. Elige ese local para revisarlo.</p>
+      )}
+      <section key={actual?.sucursal.id ?? n.id} className="mb-10">
+        <h1 className="text-2xl font-bold text-tinta">{n.nombre}</h1>
+        {actual && <Sucursal sucursal={actual.sucursal} ahora={ahora} acciones={acciones} />}
+        <NuevaSucursal negocioId={n.id} crear={acciones.crearSucursal} />
+      </section>
+      {vacios.map((x) => (
+        <section key={x.id} className="mb-10">
+          <h2 className="text-2xl font-bold text-tinta">{x.nombre}</h2>
+          <NuevaSucursal negocioId={x.id} crear={acciones.crearSucursal} />
+        </section>
+      ))}
+    </>
+  );
 }
 
 function Sucursal({ sucursal: s, ahora, acciones }: { sucursal: SucursalPanel; ahora: string; acciones: AccionesPanel }) {

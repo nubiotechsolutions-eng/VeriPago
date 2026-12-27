@@ -4,7 +4,7 @@ import { leerRango } from "../compartido/fechas/rango";
 import { aCsv, leerFiltros, POR_PAGINA } from "../modulos/pagos";
 import { buscarPagos } from "../modulos/pagos/infraestructura/historial-supabase";
 import { leerCierres, leerVendedores, MAXIMO_TURNOS } from "../modulos/turnos/infraestructura/cierres-supabase";
-import { leerDesactivados, leerPanel, leerSucursalesPropias } from "../modulos/negocios/infraestructura/panel-supabase";
+import { leerDesactivados, leerPanel, leerSucursalesPropias, leerUltimosPagos } from "../modulos/negocios/infraestructura/panel-supabase";
 import { crearVinculacionSupabase } from "../modulos/terminales/infraestructura/terminales-supabase";
 import { mostrarPendiente } from "./accesos";
 import { administracion } from "./administracion";
@@ -17,6 +17,14 @@ async function exigirSesion() {
   if (!sesion.usuarioId) redirect("/ingresar");
   if (sesion.debeCambiarClave) redirect("/cambiar-clave");
   return { ...sesion, usuarioId: sesion.usuarioId };
+}
+
+/** Para avisar de un pago en cualquier sección del panel. Nulo si no hay una sesión lista. */
+export async function abrirAvisos() {
+  const { cliente, usuarioId, debeCambiarClave } = await leerSesion();
+  if (!usuarioId || debeCambiarClave) return null;
+  const sucursales = await leerSucursalesPropias(cliente, usuarioId);
+  return { sucursales: sucursales.map((s) => s.id), ultimos: await leerUltimosPagos(cliente, sucursales), ahora: new Date().toISOString() };
 }
 
 export async function abrirPanel() {

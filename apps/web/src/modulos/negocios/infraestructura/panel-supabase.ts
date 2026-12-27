@@ -78,3 +78,14 @@ export async function leerSucursalesPropias(cliente: Cliente, usuarioId: string)
     id: s.id, nombre: ids.length > 1 ? `${negocios.data!.find((n) => n.id === s.negocio_id)?.nombre} · ${s.nombre}` : s.nombre,
   }));
 }
+
+export async function leerUltimosPagos(cliente: Cliente, sucursales: { id: string; nombre: string }[]) {
+  if (sucursales.length === 0) return [];
+  const { data, error } = await cliente.from("pagos").select("id, sucursal_id, pagador, monto_centimos, codigo, recibido_en")
+    .in("sucursal_id", sucursales.map((s) => s.id)).order("recibido_en", { ascending: false }).limit(20);
+  if (error) throw new Error(`No se pudieron leer los últimos pagos (${error.code})`);
+  return data.map((p) => ({
+    id: p.id, pagador: p.pagador, montoCentimos: p.monto_centimos, codigo: p.codigo, recibidoEn: p.recibido_en,
+    sucursal: sucursales.find((s) => s.id === p.sucursal_id)?.nombre ?? "",
+  }));
+}

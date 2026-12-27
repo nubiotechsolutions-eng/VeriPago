@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { expect, test, type Browser, type Page } from "@playwright/test";
-import { borrarNegocio, crearNegocio, textoPago, type Escenario } from "../pruebas/integracion/escenario";
+import { borrarNegocio, crearNegocio, sql, textoPago, type Escenario } from "../pruebas/integracion/escenario";
 
 let e: Escenario;
 test.beforeEach(async () => {
@@ -118,6 +118,25 @@ test("del ingreso del dueño al pago atendido, con corte de internet y revocaci�
   await expect(dato(page, "Avisos de pago")).toContainText("3 sin atender");
   await expect(atendido(page)).toContainText(ganadora);
 
+  // En otra sección, el pago se avisa por encima de todo durante unos 7 segundos.
+  const aviso = page.getByRole("region", { name: "Pagos nuevos" });
+  await page.getByRole("link", { name: "Equipo", exact: true }).filter({ visible: true }).click();
+  await expect(page).toHaveURL(/\/panel\/equipo$/);
+  await expect(aviso.getByText("Nuevo Yape")).toHaveCount(0, { timeout: 9_000 });
+  await yape(page, "444", "12");
+  await expect(aviso).toContainText("S/ 12.00", { timeout: 5_000 });
+  await page.waitForTimeout(5_000);
+  await expect(aviso).toContainText("S/ 12.00");
+  await expect(aviso.getByText("Nuevo Yape")).toHaveCount(0, { timeout: 5_000 });
+  await yape(page, "555", "13");
+  await aviso.getByRole("button", { name: "Ya lo vi" }).click();
+  await expect(aviso.getByText("Nuevo Yape")).toHaveCount(0, { timeout: 2_000 });
+  await yape(page, "666", "14");
+  await aviso.getByRole("link", { name: "Ver pagos" }).click();
+  await expect(page).toHaveURL(/\/panel\/pagos$/);
+  await expect(page.getByText("S/ 14.00").filter({ visible: true }).first()).toBeVisible();
+  await page.goto("/panel");
+
   await abrirConfiguracion(page);
   const fila = page.getByRole("listitem").filter({ hasText: "Caja 2" }).filter({ has: page.getByRole("button") });
   await fila.getByRole("button", { name: "Quitar caja" }).click();
@@ -142,4 +161,21 @@ test("la cámara lee un QR", async ({ page }) => {
   await page.getByRole("button", { name: "Escanear QR" }).click();
   await expect(page.getByText(/Este código no sirve/)).toBeVisible({ timeout: 20_000 });
   await expect(page.getByLabel("Código")).toHaveValue("ABCDE-FGHJK");
+});
+
+test("con dos locales, el dueño ve uno a la vez y se recuerda el elegido", async ({ page }) => {
+  sql(`insert into public.sucursales (negocio_id, nombre) values ('${e.negocio}', 'Tienda Norte')`);
+  await ingresar(page);
+  const selector = page.getByRole("combobox", { name: "Local que estás viendo" });
+  const titulo = (name: string) => page.getByRole("heading", { name, exact: true });
+  await expect(titulo("S")).toBeVisible();
+  await expect(titulo("Tienda Norte")).toHaveCount(0);
+  await selector.selectOption({ label: "Tienda Norte — S/ 0.00 hoy" });
+  await expect(titulo("Tienda Norte")).toBeVisible();
+  await expect(titulo("S")).toHaveCount(0);
+  await page.reload();
+  await expect(titulo("Tienda Norte")).toBeVisible();
+  // El pago del local que no se está viendo también se avisa.
+  await yape(page, "777", "15");
+  await expect(page.getByRole("region", { name: "Pagos nuevos" })).toContainText("S/ 15.00", { timeout: 20_000 });
 });

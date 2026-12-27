@@ -20,3 +20,11 @@ export function nombreLibre(cajas: readonly { nombre: string }[]): string {
 }
 
 export const totalCentimos = (pagos: readonly PagoPanel[]) => pagos.reduce((suma, p) => suma + p.montoCentimos, 0);
+
+export const COOKIE_LOCAL = "veripago_local";
+
+/** Un local a la vez. Si el recordado ya no existe o no es propio, el primero. */
+export function elegirLocal(negocios: readonly NegocioPanel[], recordado: string | undefined) {
+  const locales = negocios.flatMap((negocio) => negocio.sucursales.map((sucursal) => ({ negocio, sucursal })));
+  return { locales, actual: locales.find((l) => l.sucursal.id === recordado) ?? locales[0] };
+}

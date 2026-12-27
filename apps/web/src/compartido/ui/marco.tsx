@@ -1,3 +1,4 @@
+import Link from "next/link";
 import type { ReactNode } from "react";
 import { Icono, type NombreIcono } from "./iconos";
 import { Marca } from "./marca";
@@ -61,5 +62,5 @@ function Pulsable({ seccion: s, className, children }: { seccion: Seccion; class
   const comun = { className, "aria-current": s.actual ? ("page" as const) : undefined };
   return s.alPulsar
     ? <button type="button" onClick={s.alPulsar} {...comun}>{children}</button>
-    : <a href={s.destino} {...comun}>{children}</a>;
+    : <Link href={s.destino!} {...comun}>{children}</Link>;
 }
