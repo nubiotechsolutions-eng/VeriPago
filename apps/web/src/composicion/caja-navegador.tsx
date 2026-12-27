@@ -5,6 +5,7 @@ import type { Database } from "../compartido/base-de-datos/tipos";
 import { CON_TURNOS } from "../compartido/config/producto";
 import { Caja } from "../modulos/caja";
 import { crearCajaSupabase } from "../modulos/caja/infraestructura/caja-supabase";
+import { lectorFoto } from "../modulos/caja/infraestructura/lector-foto";
 import { TurnoCaja } from "../modulos/turnos";
 import { crearTurnoSupabase } from "../modulos/turnos/infraestructura/turno-supabase";
 
@@ -20,4 +21,4 @@ const obtener = () =>
 const fuente = crearCajaSupabase(obtener);
 const turno = crearTurnoSupabase(obtener);
 
-export const CajaConectada = () => <Caja fuente={fuente} {...(CON_TURNOS && { cierre: (p) => <TurnoCaja fuente={turno} {...p} /> })} />;
+export const CajaConectada = () => <Caja fuente={fuente} lector={lectorFoto} {...(CON_TURNOS && { cierre: (p) => <TurnoCaja fuente={turno} {...p} /> })} />;

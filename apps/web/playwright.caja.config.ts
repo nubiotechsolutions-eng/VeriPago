@@ -38,7 +38,8 @@ const chrome = { channel: "chrome", permissions: ["camera"], launchOptions: {
 export default defineConfig({
   testDir: "./e2e-caja",
   forbidOnly: Boolean(process.env.CI),
-  reporter: "list",
+  // En GitHub, cada falla se anota con su detalle.
+  reporter: process.env.CI ? [["list"], ["github"]] : "list",
   timeout: 60_000,
   expect: { timeout: 10_000 },
   use: { baseURL: url, trace: "retain-on-failure" },

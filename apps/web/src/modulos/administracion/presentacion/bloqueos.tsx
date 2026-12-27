@@ -16,7 +16,7 @@ export function Bloqueos({ bloqueos, desbloquear }: { bloqueos: BloqueoActivo[];
         {bloqueos.map((b) => (
           <li key={b.id} className="mt-2 flex flex-wrap items-center justify-between gap-x-4 border-t border-amber-300 pt-2">
             <span className="break-all">
-              <strong>{b.tipo === "codigo" ? "Código de caja" : (b.correo ?? "Correo sin cuenta")}</strong> · hasta las {mostrarHora(b.hasta)}
+              <strong>{b.tipo === "codigo" ? "Código de vendedor" : (b.correo ?? "Correo sin cuenta")}</strong> · hasta las {mostrarHora(b.hasta)}
             </span>
             <Confirmar texto="Desbloquear" pregunta="Podrá intentar otra vez ahora." accion={() => desbloquear(b.id)} />
           </li>

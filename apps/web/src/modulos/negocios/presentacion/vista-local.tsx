@@ -7,7 +7,7 @@ import { SelectorLocal } from "./selector-local";
 
 type Props = { negocios: NegocioPanel[]; local: string | undefined; ahora: string; children: (negocio: NegocioPanel, sucursal: SucursalPanel | undefined) => ReactNode };
 
-/** Común a Inicio y Configuración: un local a la vez, el mismo en las dos. */
+/** Inicio muestra un local a la vez. */
 export function VistaLocal({ negocios, local, ahora, children }: Props) {
   const primero = negocios[0];
   if (!primero) {

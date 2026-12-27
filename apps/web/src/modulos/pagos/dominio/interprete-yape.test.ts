@@ -29,12 +29,18 @@ describe("formato confirmado de Yape", () => {
   });
 });
 
+describe("céntimos y miles, sin confirmar con un pago real", () => {
+  it.each([["1.50", 150], ["0.50", 50], ["12.5", 1250], ["1,250", 125_000], ["1250", 125_000], ["1,250.90", 125_090]])("S/ %s", (monto, montoCentimos) => {
+    expect(leer(`Persona Eje* te envió un pago por S/ ${monto}. El cód. de seguridad es: 264`)).toMatchObject({ tipo: "pago", montoCentimos, codigo: "264" });
+  });
+});
+
 // No son formatos reales de Yape. Comprueban que lo desconocido no se adivina.
 describe("textos sin confirmar", () => {
   it.each([
-    ["decimales", "Persona Eje* te envió un pago por S/ 1.50. El cód. de seguridad es: 264"],
-    ["miles", "Persona Eje* te envió un pago por S/ 1,250. El cód. de seguridad es: 264"],
-    ["cuatro cifras", "Persona Eje* te envió un pago por S/ 1250. El cód. de seguridad es: 264"],
+    ["coma decimal", "Persona Eje* te envió un pago por S/ 1,50. El cód. de seguridad es: 264"],
+    ["tres decimales", "Persona Eje* te envió un pago por S/ 1.500. El cód. de seguridad es: 264"],
+    ["miles mal puestos", "Persona Eje* te envió un pago por S/ 1250,000. El cód. de seguridad es: 264"],
     ["monto cero", "Persona Eje* te envió un pago por S/ 0. El cód. de seguridad es: 264"],
     ["sin código", "Persona Eje* te envió un pago por S/ 1."],
     ["texto añadido", "Persona Eje* te envió un pago por S/ 1. El cód. de seguridad es: 264 extra"],

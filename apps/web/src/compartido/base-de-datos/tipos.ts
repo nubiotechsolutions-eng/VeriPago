@@ -369,6 +369,9 @@ isOneToOne: false
 "leer_caja":
 { Args: Record<PropertyKey, never>; Returns: Json
                            },
+"validar_pago":
+{ Args: { "p_codigo": string,"p_intento": string,"p_monto_centimos": number }; Returns: Json
+                           },
 "leer_turno":
 { Args: Record<PropertyKey, never>; Returns: Json
                            },

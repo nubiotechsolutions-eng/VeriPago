@@ -1,5 +1,7 @@
 node_modules/
 .next/
+# Se copia desde los paquetes al compilar
+apps/web/public/lector/
 out/
 coverage/
 test-results/

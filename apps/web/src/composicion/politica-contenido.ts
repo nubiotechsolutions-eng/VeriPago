@@ -15,6 +15,8 @@ export function politicaContenido({ nonce, urlSupabase, urlApp, desarrollo }: Op
     `script-src 'self' 'nonce-${nonce}' 'strict-dynamic'${desarrollo ? " 'unsafe-eval'" : ""}`,
     `style-src 'self' ${desarrollo ? "'unsafe-inline'" : `'nonce-${nonce}'`}`,
     "img-src 'self' blob: data:",
+    // El lector de texto de las fotos corre aparte, con archivos propios.
+    "worker-src 'self'",
     "font-src 'self'",
     `connect-src 'self' ${supabase} ${supabaseEnVivo}`,
     "object-src 'none'",

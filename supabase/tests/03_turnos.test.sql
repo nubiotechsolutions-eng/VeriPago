@@ -65,7 +65,7 @@ select public.registrar_movimiento(pg_temp.n('14'), 'venta', 77700, null);
 select public.anular_movimiento(pg_temp.n('14'));
 select throws_ok($$select public.registrar_movimiento(gen_random_uuid(), 'gasto', 100, ' ')$$, '23514', null, 'un gasto exige motivo');
 select throws_ok($$select public.registrar_movimiento(gen_random_uuid(), 'venta', 0, null)$$, '23514', null, 'monto mayor que cero');
-update public.pagos set estado = 'atendido' where id = pg_temp.n('f1');
+select is(public.validar_pago(gen_random_uuid(), 2500, '007') ->> 'estado', 'confirmado', 'valida un pago');
 select is(public.leer_turno() #>> '{turno,digitalesCentimos}', '2500', 'el pago atendido entra al turno');
 select is(jsonb_array_length(public.leer_turno() #> '{turno,movimientos}'), 5, 'reintentar no repite y lo anulado se ve');
 select ok(not (public.leer_turno() -> 'turno')::text ~ 'esperado', 'lo esperado no se muestra antes de contar');
@@ -84,7 +84,7 @@ select is(public.cerrar_turno(pg_temp.turno(), 12000, ' '),
 select is(public.cerrar_turno(pg_temp.turno(), 12400, 'Faltó un vuelto') -> 'cerrado', 'true'::jsonb, 'con observación cierra');
 select is(public.cerrar_turno(pg_temp.turno(), 1, 'otra') -> 'contadoCentimos', '12400'::jsonb, 'repetir no cambia un turno cerrado');
 select throws_ok('select public.registrar_movimiento(gen_random_uuid(), ''venta'', 100, null)', '55000', null, 'cerrado no recibe movimientos');
-update public.pagos set estado = 'atendido' where id = pg_temp.n('f2');
+select is(public.validar_pago(gen_random_uuid(), 1000, '111') ->> 'estado', 'confirmado', 'y otro sin turno');
 reset role;
 select results_eq(
   $$select vendedor, primer_conteo_centimos, contado_centimos, diferencia_centimos, ventas_centimos, digitales_centimos from public.turnos where id = pg_temp.turno()$$,

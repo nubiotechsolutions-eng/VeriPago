@@ -9,7 +9,7 @@ const mismoModulo = (types) => ({
 const CAPAS = ["dominio", "aplicacion", "infraestructura", "presentacion"];
 
 const config = [
-  { ignores: [".next/**", "next-env.d.ts", "playwright-report/**", "test-results/**", "pruebas/arquitectura/ejemplos/**"] },
+  { ignores: [".next/**", "public/lector/**", "next-env.d.ts", "playwright-report/**", "test-results/**", "pruebas/arquitectura/ejemplos/**"] },
   ...next,
   ...nextTypescript,
   {

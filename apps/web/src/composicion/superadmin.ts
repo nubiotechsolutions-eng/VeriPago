@@ -80,7 +80,7 @@ export async function verAccesos(negocioId: string) {
 export async function crearCodigoNegocio(negocioId: string, sucursalId: string, nombre: string) {
   const datos = z.object({ negocioId: z.uuid(), sucursalId: z.uuid(), nombre: z.string().trim().min(1).max(80) })
     .safeParse({ negocioId, sucursalId, nombre });
-  if (!datos.success) return { error: "Revisa el nombre de la caja." };
+  if (!datos.success) return { error: "Revisa el nombre del vendedor." };
   return accionProtegida(async (actor) => {
     const propias = await administracion.leerAccesos(actor, datos.data.negocioId);
     if (!propias.some((s) => s.id === datos.data.sucursalId)) return { error: "Esa sucursal no es de este negocio." };

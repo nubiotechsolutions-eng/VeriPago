@@ -10,7 +10,7 @@ test.afterEach(async () => { await Promise.all([a, b].filter(Boolean).map(borrar
 const sinSeguir = { maxRedirects: 0 };
 
 test("sin sesión no se abre ningún panel ni se registra nada", async ({ request }) => {
-  for (const ruta of ["/panel", "/panel/pagos", "/panel/pagos/csv", "/panel/cierres", "/panel/equipo", "/superadmin", "/cambiar-clave"]) {
+  for (const ruta of ["/panel", "/panel/pagos", "/panel/pagos/csv", "/panel/cierres", "/panel/equipo", "/panel/sucursales", "/panel/vendedores", "/superadmin", "/cambiar-clave"]) {
     const r = await request.get(ruta, sinSeguir);
     expect([ruta, r.status(), new URL(r.headers()["location"] ?? "/", "http://x").pathname]).toEqual([ruta, 307, "/ingresar"]);
   }

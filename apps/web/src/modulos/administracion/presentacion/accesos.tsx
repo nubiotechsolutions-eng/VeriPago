@@ -54,8 +54,8 @@ export function Accesos({ negocioId, desactivado, acciones }: { negocioId: strin
             <p>{s.conCelular ? "Se vinculó con un sistema anterior y su credencial no se puede mostrar. Sigue funcionando." : "Todavía no hay un celular vinculado."}</p>
           )}
 
-          <h4 className="mt-4 font-semibold">Cajas vinculadas</h4>
-          <p>{s.cajas.length > 0 ? `${s.cajas.join(", ")}. Siguen vinculadas hasta que se quiten: no necesitan otro código.` : "Ninguna."}</p>
+          <h4 className="mt-4 font-semibold">Vendedores vinculados</h4>
+          <p>{s.cajas.length > 0 ? `${s.cajas.join(", ")}. Siguen vinculados hasta que se quiten: no necesitan otro código.` : "Ninguno."}</p>
 
           <h4 className="mt-4 font-semibold">Códigos sin usar</h4>
           {s.codigos.length === 0 && <p>Ninguno.</p>}
@@ -68,7 +68,7 @@ export function Accesos({ negocioId, desactivado, acciones }: { negocioId: strin
                     <p className="font-mono text-2xl font-bold tracking-widest">{mostrarCodigo(c.acceso.codigo)}</p>
                     {/* eslint-disable-next-line @next/next/no-img-element -- imagen generada en el momento */}
                     <img src={c.acceso.qr} alt={`Código QR de ${c.nombre}`} width={180} height={180} className="my-2" />
-                    <Copiable etiqueta="Enlace para abrir la caja" valor={c.acceso.enlace} />
+                    <Copiable etiqueta="Enlace para el vendedor" valor={c.acceso.enlace} />
                   </>
                 ) : (
                   <p>Se creó antes de esta mejora y no se puede mostrar. Crea otro con el mismo nombre: reemplaza a este.</p>
@@ -87,7 +87,7 @@ export function Accesos({ negocioId, desactivado, acciones }: { negocioId: strin
               }}
             >
               <label className="grow font-semibold">
-                Nombre de la caja nueva
+                Nombre del vendedor nuevo
                 <input name="nombre" required maxLength={80} autoComplete="off" className="mt-1 block w-full rounded-lg border-2 border-slate-500 bg-superficie p-2 font-normal" />
               </label>
               <button disabled={ocupado} className={BOTON}>Crear código</button>

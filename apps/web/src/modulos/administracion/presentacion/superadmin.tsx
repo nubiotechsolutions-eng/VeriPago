@@ -90,7 +90,7 @@ export function Superadmin({ negocios, bloqueos, urlIngreso, acciones }: { negoc
           <li key={n.id} className={`rounded-xl border p-5 ${n.estado === "suspendido" ? "border-red-300 bg-red-50/40" : "border-borde bg-superficie"}`}>
             <h2 className="text-lg font-bold">{n.nombre}</h2>
             <p className="text-slate-600">{[n.rubro, `estado: ${n.estado === "suspendido" ? "desactivado" : n.estado}`].filter(Boolean).join(" · ")}</p>
-            <p>Sucursales: {n.sucursales} · Celulares: {n.lectores} · Cajas: {n.cajas}</p>
+            <p>Sucursales: {n.sucursales} · Celulares: {n.lectores} · Vendedores: {n.cajas}</p>
             <p>{n.ultimaSenalEn ? `Última señal: ${mostrarDia(n.ultimaSenalEn)}, ${mostrarHora(n.ultimaSenalEn)}` : "Sin señal todavía"}</p>
             {n.duenos.map((d) => (
               <div key={d.id} className="mt-2 flex flex-wrap items-center justify-between border-t border-slate-200 pt-2">
@@ -111,7 +111,7 @@ export function Superadmin({ negocios, bloqueos, urlIngreso, acciones }: { negoc
             <Accesos key={`${n.estado}-${n.cajas}`} negocioId={n.id} desactivado={n.estado === "suspendido"} acciones={acciones} />
             <Baja
               negocio={n} acciones={acciones}
-              alEliminar={(cuentas) => setAviso(`Se eliminó "${n.nombre}" con todos sus datos. Cuentas borradas, incluidas las de sus cajas: ${cuentas}.`)}
+              alEliminar={(cuentas) => setAviso(`Se eliminó "${n.nombre}" con todos sus datos. Cuentas borradas, incluidas las de sus vendedores: ${cuentas}.`)}
             />
           </li>
         ))}

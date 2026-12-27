@@ -6,7 +6,7 @@ import { Portada } from "../../../compartido/ui/portada";
 import type { FuenteCaja } from "../aplicacion/puertos";
 import { LectorQr } from "./lector-qr";
 
-export function Vincular({ fuente, alTocar, alVincular }: { fuente: FuenteCaja; alTocar: () => void; alVincular: () => void }) {
+export function Vincular({ fuente, alVincular }: { fuente: FuenteCaja; alVincular: () => void }) {
   const [codigo, setCodigo] = useState("");
   const [error, setError] = useState("");
   const [ocupado, setOcupado] = useState(false);
@@ -45,16 +45,15 @@ export function Vincular({ fuente, alTocar, alVincular }: { fuente: FuenteCaja; 
   };
 
   return (
-    <Portada actual="/caja" titulo="Caja del vendedor" texto="Usa el código del dueño, una sola vez.">
+    <Portada actual="/caja" titulo="Ingreso del vendedor" texto="Usa el código del dueño, una sola vez.">
       <form
         className="mt-6"
         onSubmit={(e: FormEvent) => {
           e.preventDefault();
-          alTocar();
           void vincular(codigo);
         }}
       >
-        <label htmlFor="codigo" className="font-semibold">Código de la caja</label>
+        <label htmlFor="codigo" className="font-semibold">Código del vendedor</label>
         <input
           id="codigo" value={codigo} onChange={(e) => setCodigo(e.target.value)} required
           autoComplete="off" autoCapitalize="characters" spellCheck={false} placeholder="ABCDE-FGHJK"
@@ -63,7 +62,7 @@ export function Vincular({ fuente, alTocar, alVincular }: { fuente: FuenteCaja; 
         />
         <p id="error-codigo" role="alert" className="min-h-7 pt-1 text-red-800">{error}</p>
         <button disabled={ocupado} className="mt-2 w-full rounded-lg bg-boton p-4 text-lg font-semibold text-white disabled:opacity-60">
-          {ocupado ? "Entrando…" : "Entrar y activar sonido"}
+          {ocupado ? "Entrando…" : "Entrar"}
         </button>
       </form>
       {camara ? (
@@ -76,10 +75,7 @@ export function Vincular({ fuente, alTocar, alVincular }: { fuente: FuenteCaja; 
           }}
         />
       ) : (
-        <button type="button" onClick={() => {
-            alTocar();
-            setCamara(true);
-          }} className="mt-3 w-full p-3 text-lg font-semibold text-marca underline">
+        <button type="button" onClick={() => setCamara(true)} className="mt-3 w-full p-3 text-lg font-semibold text-marca underline">
           Escanear QR
         </button>
       )}

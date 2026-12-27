@@ -8,8 +8,9 @@ const SECCIONES: Seccion[] = [
   { texto: "Inicio", icono: "inicio", destino: "/panel" },
   { texto: "Pagos", icono: "pagos", destino: "/panel/pagos" },
   { texto: "Cierres de caja", icono: "cierres", ...(CON_TURNOS && { destino: "/panel/cierres" }) },
-  { texto: "Equipo", icono: "equipo", ...(CON_TURNOS && { destino: "/panel/equipo" }) },
-  { texto: "Configuración", icono: "ajustes", destino: "/panel/configuracion" },
+  { texto: "Vendedores", icono: "equipo", destino: "/panel/vendedores" },
+  ...(CON_TURNOS ? [{ texto: "Equipo", icono: "equipo", destino: "/panel/equipo" } as const] : []),
+  { texto: "Sucursales", icono: "sucursal", destino: "/panel/sucursales" },
   { texto: "Mi plan", icono: "plan" },
 ];
 

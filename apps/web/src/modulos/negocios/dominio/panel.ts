@@ -13,13 +13,6 @@ export type SucursalPanel = {
 export type CajaPanel = { id: string; nombre: string; sucursal: string; sucursalId: string; pagos: PagoPanel[] };
 export type NegocioPanel = { id: string; nombre: string; sucursales: SucursalPanel[] };
 
-export function nombreLibre(cajas: readonly { nombre: string }[]): string {
-  const usados = new Set(cajas.map((c) => c.nombre.trim().toLowerCase()));
-  let n = 1;
-  while (usados.has(`caja ${n}`)) n++;
-  return `Caja ${n}`;
-}
-
 export const totalCentimos = (pagos: readonly PagoPanel[]) => pagos.reduce((suma, p) => suma + p.montoCentimos, 0);
 
 export const COOKIE_LOCAL = "veripago_local";

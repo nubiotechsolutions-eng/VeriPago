@@ -34,9 +34,9 @@ test("del vendedor nuevo al cierre con diferencia, y el historial de ayer", asyn
   await expect(page.getByRole("heading", { name: e.nombre })).toBeVisible();
 
   await page.getByRole("button", { name: "Agregar vendedor" }).click();
-  await page.getByLabel("Nombre del vendedor o de la caja").fill("Mostrador");
+  await page.getByLabel("Nombre del vendedor").fill("Mostrador");
   await page.getByRole("button", { name: "Crear código" }).click();
-  const destino = (await page.getByRole("link", { name: "Abrir la caja en este equipo" }).getAttribute("href"))!;
+  const destino = (await page.getByRole("link", { name: "Abrirlo en este equipo" }).getAttribute("href"))!;
   await page.keyboard.press("Escape");
   await expect(page.getByRole("dialog")).toHaveCount(0);
 
@@ -54,7 +54,7 @@ test("del vendedor nuevo al cierre con diferencia, y el historial de ayer", asyn
   vigilar(caja);
   await caja.goto(destino);
   await expect(caja.getByLabel("Código")).toHaveValue(/^\w{5}-\w{5}$/);
-  await caja.getByRole("button", { name: "Entrar y activar sonido" }).click();
+  await caja.getByRole("button", { name: "Entrar" }).click();
   await caja.getByRole("button", { name: "Abrir turno" }).click();
   await caja.getByLabel("¿Quién atiende?").selectOption({ label: "Ana Ramos" });
   await caja.getByLabel("Efectivo con el que empiezas (S/)").fill("50");

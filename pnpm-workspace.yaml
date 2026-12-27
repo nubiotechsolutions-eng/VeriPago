@@ -1,2 +1,5 @@
 packages:
   - apps/web
+# Su instalador solo muestra publicidad.
+allowBuilds:
+  tesseract.js: false

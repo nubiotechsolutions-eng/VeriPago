@@ -39,7 +39,7 @@ select pg_temp.como('a3');
 set local role authenticated;
 select public.abrir_turno(pg_temp.ana(), 5000);
 select public.registrar_movimiento(gen_random_uuid(), 'venta', 100, null);
-update public.pagos set estado = 'atendido' where estado = 'recibido';
+select is(public.validar_pago(gen_random_uuid(), 100, '007') ->> 'estado', 'confirmado', 'la caja valida un pago');
 reset role;
 
 -- Permisos.

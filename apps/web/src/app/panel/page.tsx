@@ -1,7 +1,7 @@
 import { cookies } from "next/headers";
 import { abrirPanel } from "@/composicion/negocios";
 import { EstadoEnVivo } from "@/composicion/pagos-en-vivo";
-import { anularCodigo, confirmarPago, crearCodigoCaja, revocarCaja } from "@/composicion/panel";
+import { confirmarPago } from "@/composicion/panel";
 import { NOMBRE_PRODUCTO } from "@/compartido/config/producto";
 import { COOKIE_LOCAL, Panel } from "@/modulos/negocios";
 import { MarcoPanel } from "./marco-panel";
@@ -13,7 +13,7 @@ export default async function PaginaPanel() {
   return (
     <MarcoPanel actual="/panel" acceso={acceso}>
       <EstadoEnVivo />
-      <Panel negocios={negocios} local={(await cookies()).get(COOKIE_LOCAL)?.value} ahora={ahora} acciones={{ anularCodigo, confirmarPago, crearCodigoCaja, revocarCaja }} />
+      <Panel negocios={negocios} local={(await cookies()).get(COOKIE_LOCAL)?.value} ahora={ahora} confirmar={confirmarPago} />
     </MarcoPanel>
   );
 }

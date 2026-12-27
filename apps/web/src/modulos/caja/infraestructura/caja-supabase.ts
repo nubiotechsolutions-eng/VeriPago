@@ -10,20 +10,25 @@ const esquemaDatos = z.object({
   sucursalId: z.string(),
   negocio: z.string(),
   sucursal: z.string(),
-  lector: z.object({ ultimaSenalEn: fecha.nullable(), noReconocidoEn: fecha.nullable() }).nullable(),
+  lector: z.object({ ultimaSenalEn: fecha.nullable() }).nullable(),
   pagos: z.array(
     z.object({
       id: z.string(),
       pagador: z.string(),
       montoCentimos: z.int(),
       codigo: z.string().nullable(),
-      estado: z.enum(["recibido", "atendido"]),
-      notificadoEn: fecha.nullable(),
       recibidoEn: fecha,
       atendidoPor: z.string().nullable(),
     }),
   ),
 });
+const esquemaValidacion = z.discriminatedUnion("estado", [
+  z.object({ estado: z.literal("confirmado"), pagador: z.string(), montoCentimos: z.int(), recibidoEn: fecha }),
+  z.object({ estado: z.literal("usado"), atendidoEn: fecha, atendidoPor: z.string() }),
+  z.object({ estado: z.literal("antiguo"), recibidoEn: fecha }),
+  z.object({ estado: z.literal("bloqueado"), minutos: z.int() }),
+  z.object({ estado: z.enum(["no_llega", "sin_senal", "ilegible"]) }),
+]);
 const esquemaSesion = z.object({ accessToken: z.string(), refreshToken: z.string() });
 
 /** Recibe una función para no crear el cliente mientras Next.js prepara la página. */
@@ -43,16 +48,12 @@ export function crearCajaSupabase(obtener: () => SupabaseClient<Database>): Fuen
       return desactivados.data?.length ? "desactivada" : null;
     },
 
-    async atender(pagoId) {
+    async validar(intento, { montoCentimos, codigo }) {
       const { data, error } = await obtener()
-        .from("pagos")
-        .update({ estado: "atendido" })
-        .eq("id", pagoId)
-        .eq("estado", "recibido")
-        .select("id")
+        .rpc("validar_pago", { p_intento: intento, p_monto_centimos: montoCentimos, p_codigo: codigo })
         .abortSignal(AbortSignal.timeout(ESPERA));
-      if (error) throw new Error(`No se pudo atender el pago (${error.code})`);
-      return data.length === 1;
+      if (error) throw new Error(`No se pudo validar el pago (${error.code})`);
+      return esquemaValidacion.parse(data);
     },
 
     escuchar(sucursalId, alNovedad, alCambiar) {

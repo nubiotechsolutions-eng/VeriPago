@@ -106,17 +106,22 @@ it("POST /api/v1/senal actualiza el dispositivo, con o sin cuerpo", async () => 
 });
 
 describe("aislamiento por la API de Supabase", () => {
-  it("cada caja y cada dueño ven solo su negocio", async () => {
+  it("cada dueño ve solo su negocio, y una caja solo lo que ella valida", async () => {
     await macro(a.credencial, textoPago("130"));
     await macro(b.credencial, textoPago("131"));
     for (const [propio, ajeno] of [[a, b], [b, a]] as const) {
-      for (const { cliente } of [propio.dueno, propio.caja]) {
-        const { data } = await cliente.from("pagos").select("negocio_id");
-        expect(new Set(data!.map((p) => p.negocio_id))).toEqual(new Set([propio.negocio]));
-        const filtrado = await cliente.from("pagos").select("id").eq("negocio_id", ajeno.negocio);
-        expect(filtrado.data).toEqual([]);
-      }
+      const { cliente } = propio.dueno;
+      const { data } = await cliente.from("pagos").select("negocio_id");
+      expect(new Set(data!.map((p) => p.negocio_id))).toEqual(new Set([propio.negocio]));
+      const filtrado = await cliente.from("pagos").select("id").eq("negocio_id", ajeno.negocio);
+      expect(filtrado.data).toEqual([]);
     }
+    const caja = a.caja.cliente;
+    expect((await caja.from("pagos").select("id")).data).toEqual([]);
+    const validar = async (codigo: string) =>
+      (await caja.rpc("validar_pago", { p_intento: randomUUID(), p_monto_centimos: 100, p_codigo: codigo })).data?.estado;
+    expect([await validar("131"), await validar("130"), await validar("130")]).toEqual([expect.stringMatching(/sin_senal|no_llega|ilegible/), "confirmado", "usado"]);
+    expect((await caja.from("pagos").select("codigo")).data).toEqual([{ codigo: "130" }]);
   });
 
   it("no se puede escribir, usar funciones del servidor ni leer hashes", async () => {

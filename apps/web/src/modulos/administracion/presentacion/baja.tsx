@@ -15,15 +15,15 @@ type Paso = "desactivar" | "reactivar" | "eliminar";
 const TEXTO: Record<Paso, { boton: string; explicacion: string; confirmar: string }> = {
   desactivar: {
     boton: "Desactivar negocio", confirmar: "Sí, desactivar",
-    explicacion: "El dueño y las cajas dejarán de entrar. No se borra nada y los Yapes que lleguen se siguen guardando. Puedes reactivarlo cuando quieras.",
+    explicacion: "El dueño y los vendedores dejarán de entrar. No se borra nada y los Yapes que lleguen se siguen guardando. Puedes reactivarlo cuando quieras.",
   },
   reactivar: {
     boton: "Reactivar negocio", confirmar: "Sí, reactivar",
-    explicacion: "El dueño y las cajas volverán a entrar como antes, sin vincular nada otra vez.",
+    explicacion: "El dueño y los vendedores volverán a entrar como antes, sin vincular nada otra vez.",
   },
   eliminar: {
     boton: "Eliminar para siempre", confirmar: "Eliminar todo",
-    explicacion: "Se borrarán sus pagos, cierres, vendedores, cajas, celulares, sucursales y las cuentas de sus usuarios. No se puede deshacer. Un usuario que también tiene otro negocio conserva su cuenta.",
+    explicacion: "Se borrarán sus pagos, cierres, vendedores, celulares, sucursales y las cuentas de sus usuarios. No se puede deshacer. Un usuario que también tiene otro negocio conserva su cuenta.",
   },
 };
 

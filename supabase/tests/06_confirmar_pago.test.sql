@@ -57,10 +57,10 @@ select pg_temp.como('a3');
 set local role authenticated;
 select throws_ok($$update public.pagos set atendido_por_dueno = true$$, '42501', null, 'la caja no escribe la marca del dueño');
 select throws_ok($$select public.confirmar_pago(pg_temp.u('a1'), pg_temp.pago('002'))$$, '42501', null, 'ni llama a la función');
-update public.pagos set estado = 'atendido' where id = pg_temp.pago('001');
-update public.pagos set estado = 'atendido' where id = pg_temp.pago('002');
+select is(public.validar_pago(gen_random_uuid(), 100, '001') ->> 'atendidoPor', 'Administrador', 'lo confirmado por el dueño ya no se usa');
+select is(public.validar_pago(gen_random_uuid(), 200, '002') ->> 'estado', 'confirmado', 'la caja valida el suyo');
 select is((select jsonb_object_agg(p ->> 'codigo', p ->> 'atendidoPor') from jsonb_array_elements(public.leer_caja() -> 'pagos') p),
-  '{"001": "Administrador", "002": "Caja", "003": null}'::jsonb, 'la caja ve quién atendió cada uno');
+  '{"002": "Caja"}'::jsonb, 'la caja solo ve el suyo');
 reset role;
 select is((select array_agg(codigo) from public.pagos where turno_id is not null), array['002'], 'el turno solo suma lo que atendió la caja');
 select pg_temp.como('a1');

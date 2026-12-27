@@ -5,12 +5,12 @@ import { VistaCaja } from "@/modulos/negocios";
 import { ListaTurnos } from "@/modulos/turnos";
 import { MarcoPanel } from "../../marco-panel";
 
-export const metadata = { title: `Caja · ${NOMBRE_PRODUCTO}` };
+export const metadata = { title: `Vendedor · ${NOMBRE_PRODUCTO}` };
 
 export default async function PaginaCaja({ params }: PageProps<"/panel/caja/[id]">) {
   const { acceso, caja, turnos } = await abrirCajaDelPanel((await params).id);
   return (
-    <MarcoPanel actual="/panel" acceso={acceso}>
+    <MarcoPanel actual="/panel/vendedores" acceso={acceso}>
       <VistaCaja caja={caja}>
         {CON_TURNOS && <h2 className="mt-6 text-lg font-bold text-tinta">Turnos de los últimos 7 días</h2>}
         {CON_TURNOS && (turnos.length > 0

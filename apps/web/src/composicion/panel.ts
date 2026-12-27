@@ -17,12 +17,12 @@ const esquema = z.object({ sucursalId: z.uuid(), nombre: z.string().trim().min(1
 /** Es una puerta pública: comprueba sesión y propiedad cada vez que se llama. */
 export async function crearCodigoCaja(sucursalId: string, nombre: string): Promise<{ error: string } | null> {
   const datos = esquema.safeParse({ sucursalId, nombre });
-  if (!datos.success) return { error: "Revisa el nombre de la caja." };
+  if (!datos.success) return { error: "Revisa el nombre del vendedor." };
 
   return accionProtegida(async (usuarioId) => {
     const { cliente } = await leerSesion();
     const negocioId = await negocioDeSucursalPropia(cliente, usuarioId, datos.data.sucursalId);
-    if (!negocioId) return { error: "No puedes vincular cajas en esta sucursal." };
+    if (!negocioId) return { error: "No puedes agregar vendedores en esta sucursal." };
     if (!(await crearDispositivosSupabase(clienteServidor).permitir(`codigo:${usuarioId}`, 10, 60))) {
       return { error: "Creaste muchos códigos. Espera un minuto." };
     }
@@ -80,7 +80,7 @@ export async function revocarLector(id: string) {
 }
 
 export async function revocarCaja(id: string) {
-  if (!uuid.safeParse(id).success) return { error: "Caja inválida." };
+  if (!uuid.safeParse(id).success) return { error: "Vendedor inválido." };
   return accionProtegida(async (actor) => {
     await administracion.revocarCaja(actor, id);
     return null;

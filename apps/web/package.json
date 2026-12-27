@@ -4,8 +4,8 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "next dev",
-    "build": "next build",
+    "dev": "node scripts/preparar-lector.mjs && next dev",
+    "build": "node scripts/preparar-lector.mjs && next build",
     "start": "next start",
     "tipos": "next typegen && tsc --noEmit",
     "lint": "eslint . --max-warnings 0",
@@ -17,11 +17,13 @@
   "dependencies": {
     "@supabase/ssr": "0.12.7",
     "@supabase/supabase-js": "2.121.0",
+    "@tesseract.js-data/spa": "1.0.0",
     "jsqr": "1.4.0",
     "next": "16.5.3",
     "qrcode": "1.5.4",
     "react": "19.3.1",
     "react-dom": "19.3.1",
+    "tesseract.js": "7.0.0",
     "zod": "4.6.7"
   },
   "devDependencies": {

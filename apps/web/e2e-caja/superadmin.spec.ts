@@ -34,7 +34,7 @@ test("el superadmin da un código, desactiva, reactiva y elimina un negocio", as
 
   // Accesos: el código se puede volver a ver, y sirve para abrir la caja.
   await tarjeta.getByRole("button", { name: "Ver accesos y códigos" }).click();
-  await tarjeta.getByLabel("Nombre de la caja nueva").fill("Mostrador");
+  await tarjeta.getByLabel("Nombre del vendedor nuevo").fill("Mostrador");
   await tarjeta.getByRole("button", { name: "Crear código" }).click();
   const enlace = tarjeta.locator("code").filter({ hasText: "/caja#codigo=" });
   const destino = await enlace.innerText();
@@ -46,7 +46,7 @@ test("el superadmin da un código, desactiva, reactiva y elimina un negocio", as
 
   const caja = await (await browser.newContext()).newPage();
   await caja.goto(destino);
-  await caja.getByRole("button", { name: "Entrar y activar sonido" }).click();
+  await caja.getByRole("button", { name: "Entrar" }).click();
   await expect(caja.getByRole("heading", { name: e.nombre })).toBeVisible();
   const dueno = await (await browser.newContext()).newPage();
   await ingresar(dueno, e.dueno);
@@ -58,7 +58,7 @@ test("el superadmin da un código, desactiva, reactiva y elimina un negocio", as
   await tarjeta.getByRole("button", { name: "Sí, desactivar" }).click();
   await expect(tarjeta.getByText("estado: desactivado")).toBeVisible();
   await caja.reload();
-  await expect(caja.getByRole("heading", { name: "Caja desactivada" })).toBeVisible();
+  await expect(caja.getByRole("heading", { name: "Acceso desactivado" })).toBeVisible();
   for (const ruta of ["/panel", "/panel/pagos"]) {
     await dueno.goto(ruta);
     await expect(dueno.getByText(`${e.nombre}: acceso desactivado`)).toBeVisible();
@@ -75,7 +75,10 @@ test("el superadmin da un código, desactiva, reactiva y elimina un negocio", as
   await tarjeta.getByRole("button", { name: "Sí, reactivar" }).click();
   await expect(tarjeta.getByText("estado: prueba")).toBeVisible();
   await expect(caja.getByRole("heading", { name: e.nombre })).toBeVisible({ timeout: 30_000 });
-  await expect(caja.getByText("007").first()).toBeVisible();
+  await caja.getByLabel("Monto (S/)").fill("25");
+  await caja.getByLabel("Código", { exact: true }).fill("007");
+  await caja.getByRole("button", { name: "Validar pago", exact: true }).last().click();
+  await expect(caja.getByText("Pago confirmado")).toBeVisible();
 
   // Eliminar: exige desactivar antes y escribir el nombre.
   await expect(tarjeta.getByRole("button", { name: "Eliminar para siempre" })).toHaveCount(0);
@@ -97,7 +100,7 @@ test("el superadmin da un código, desactiva, reactiva y elimina un negocio", as
   expect(sql(`select count(*) from public.pagos where negocio_id = '${e.negocio}'`)).toEqual(["0"]);
   expect(sql(`select count(*) from auth.users where id = '${e.dueno.id}'`)).toEqual(["0"]);
   await caja.reload();
-  await expect(caja.getByRole("heading", { name: "Caja del vendedor" })).toBeVisible();
+  await expect(caja.getByRole("heading", { name: "Ingreso del vendedor" })).toBeVisible();
   expect(errores).toEqual([]);
 });
 

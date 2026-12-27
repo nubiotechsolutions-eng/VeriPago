@@ -3,7 +3,7 @@ import { NOMBRE_PRODUCTO } from "@/compartido/config/producto";
 
 export default function manifest(): MetadataRoute.Manifest {
   return {
-    name: `Caja ${NOMBRE_PRODUCTO}`,
+    name: `Vendedor ${NOMBRE_PRODUCTO}`,
     short_name: NOMBRE_PRODUCTO,
     description: "Avisos de pago para el vendedor",
     lang: "es-PE",
