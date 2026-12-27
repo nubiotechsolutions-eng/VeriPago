@@ -5,6 +5,10 @@ import QRCode from "qrcode";
 
 // Usa la base local real. Requiere "pnpm db:start" y "pnpm entorno".
 process.loadEnvFile(".env.local");
+// Crean y borran negocios falsos: nunca contra la base de internet.
+if (!["127.0.0.1", "localhost"].includes(new URL(process.env.NEXT_PUBLIC_SUPABASE_URL!).hostname)) {
+  throw new Error("Estas pruebas solo corren contra la base local. Tu .env.local apunta a internet.");
+}
 const PUERTO = 3200;
 const url = `http://localhost:${PUERTO}`;
 
