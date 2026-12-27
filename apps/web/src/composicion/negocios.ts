@@ -5,9 +5,11 @@ import { aCsv, leerFiltros, POR_PAGINA } from "../modulos/pagos";
 import { buscarPagos } from "../modulos/pagos/infraestructura/historial-supabase";
 import { leerCierres, leerVendedores, MAXIMO_TURNOS } from "../modulos/turnos/infraestructura/cierres-supabase";
 import { leerDesactivados, leerPanel, leerSucursalesPropias } from "../modulos/negocios/infraestructura/panel-supabase";
+import { crearVinculacionSupabase } from "../modulos/terminales/infraestructura/terminales-supabase";
+import { mostrarPendiente } from "./accesos";
 import { administracion } from "./administracion";
 import { permitirPersona } from "./limites";
-import { entorno } from "./servidor";
+import { clienteServidor, entorno } from "./servidor";
 import { leerSesion } from "./sesion";
 
 async function exigirSesion() {
@@ -19,11 +21,19 @@ async function exigirSesion() {
 
 export async function abrirPanel() {
   const { cliente, usuarioId, correo } = await exigirSesion();
-  const [negocios, desactivados, superadmin] = await Promise.all([
+  const [leidos, desactivados, superadmin] = await Promise.all([
     leerPanel(cliente, usuarioId),
     leerDesactivados(cliente),
     administracion.esSuperadmin(usuarioId),
   ]);
+  // Solo de las sucursales que RLS dejó ver a esta persona.
+  const pendientes = await crearVinculacionSupabase(clienteServidor).leerPendientes(leidos.flatMap((n) => n.sucursales.map((s) => s.id)));
+  const negocios = await Promise.all(leidos.map(async (n) => ({
+    ...n,
+    sucursales: await Promise.all(n.sucursales.map(async (s) => ({
+      ...s, codigos: await Promise.all(pendientes.filter((c) => c.sucursalId === s.id).map(mostrarPendiente)),
+    }))),
+  })));
   if (superadmin && negocios.length === 0) redirect("/superadmin");
   return { negocios, acceso: { superadmin, correo, desactivados, sinAcceso: negocios.length === 0 }, ahora: new Date().toISOString() };
 }

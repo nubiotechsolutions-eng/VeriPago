@@ -37,10 +37,17 @@ async function abrirConfiguracion(panel: Page) {
 
 async function vincular(panel: Page, browser: Browser, nombre: string) {
   await abrirConfiguracion(panel);
-  await panel.getByLabel("Nombre de la caja").fill(nombre);
-  await panel.getByRole("button", { name: "Vincular caja" }).click();
+  await panel.getByLabel("Nombre del vendedor o de la caja").fill(nombre);
+  await panel.getByRole("button", { name: "Crear código" }).click();
   const enlace = panel.getByRole("link", { name: "Abrir la caja en este equipo" });
   await expect(enlace).toBeVisible();
+  // Sigue a la vista en otra visita, para dárselo al vendedor cuando haga falta.
+  await panel.reload();
+  await expect(enlace).toBeVisible();
+  await expect(panel.getByRole("link", { name: "Enviar por WhatsApp" })).toHaveAttribute("href", /^https:\/\/wa\.me\/\?text=.*codigo%3D/);
+  expect(await panel.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBe(0);
+  await expect(panel.getByRole("link", { name: "Ir a la caja" })).toHaveAttribute("href", "/caja");
+  await panel.screenshot({ path: test.info().outputPath(`codigo-${nombre}.png`), fullPage: true });
   const destino = (await enlace.getAttribute("href"))!;
 
   const contexto = await browser.newContext();
@@ -103,10 +110,12 @@ test("del ingreso del dueño al pago atendido, con corte de internet y revocaci�
   await expect(caja1.getByText("222")).toBeVisible({ timeout: 20_000 });
   await expect(caja1.getByRole("status")).toHaveText("Conectado al celular del dueño");
 
-  // El panel del dueño ve lo mismo.
-  await page.reload();
+  // El panel del dueño recibe el pago en vivo, sin recargar: consultar por su cuenta tardaría 30 segundos.
+  await expect(page.getByRole("status").filter({ hasText: "Pagos en vivo" })).toBeVisible();
   await expect(dato(page, "Total recibido hoy")).toContainText("S/ 75.00");
-  await expect(dato(page, "Avisos de pago")).toContainText("2 sin atender");
+  await yape(page, "333", "10");
+  await expect(dato(page, "Total recibido hoy")).toContainText("S/ 85.00", { timeout: 5_000 });
+  await expect(dato(page, "Avisos de pago")).toContainText("3 sin atender");
   await expect(atendido(page)).toContainText(ganadora);
 
   await abrirConfiguracion(page);

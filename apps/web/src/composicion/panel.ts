@@ -1,13 +1,13 @@
 "use server";
 
 import { z } from "zod";
-import type { CodigoCaja, CredencialLector } from "../modulos/negocios";
+import type { CredencialLector } from "../modulos/negocios";
 import { credencialVigente, siguienteCredencial } from "../modulos/dispositivos/aplicacion/credencial";
 import { crearDispositivosSupabase } from "../modulos/dispositivos/infraestructura/dispositivos-supabase";
 import { negocioDeSucursalPropia } from "../modulos/negocios/infraestructura/panel-supabase";
 import { crearGenerarCodigoCaja } from "../modulos/terminales/aplicacion/vincular-caja";
 import { crearVinculacionSupabase } from "../modulos/terminales/infraestructura/terminales-supabase";
-import { conexion, mostrarAcceso } from "./accesos";
+import { conexion } from "./accesos";
 import { accionProtegida, administracion } from "./administracion";
 import { clienteServidor, entorno } from "./servidor";
 import { leerSesion } from "./sesion";
@@ -15,7 +15,7 @@ import { leerSesion } from "./sesion";
 const esquema = z.object({ sucursalId: z.uuid(), nombre: z.string().trim().min(1).max(80) });
 
 /** Es una puerta pública: comprueba sesión y propiedad cada vez que se llama. */
-export async function crearCodigoCaja(sucursalId: string, nombre: string): Promise<CodigoCaja | { error: string }> {
+export async function crearCodigoCaja(sucursalId: string, nombre: string): Promise<{ error: string } | null> {
   const datos = esquema.safeParse({ sucursalId, nombre });
   if (!datos.success) return { error: "Revisa el nombre de la caja." };
 
@@ -26,10 +26,10 @@ export async function crearCodigoCaja(sucursalId: string, nombre: string): Promi
     if (!(await crearDispositivosSupabase(clienteServidor).permitir(`codigo:${usuarioId}`, 10, 60))) {
       return { error: "Creaste muchos códigos. Espera un minuto." };
     }
-    const codigo = await crearGenerarCodigoCaja(entorno.SUPABASE_SECRET_KEY, crearVinculacionSupabase(clienteServidor))({
+    await crearGenerarCodigoCaja(entorno.SUPABASE_SECRET_KEY, crearVinculacionSupabase(clienteServidor))({
       ...datos.data, negocioId,
     });
-    return mostrarAcceso(codigo);
+    return null;
   });
 }
 

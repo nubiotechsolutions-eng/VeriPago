@@ -59,8 +59,10 @@ function Sucursal({ sucursal: s, ahora, acciones }: { sucursal: SucursalPanel; a
         </div>
       )}
 
+      <VincularCaja sucursalId={s.id} sugerido={nombreLibre([...s.cajas, ...s.codigos])} codigos={s.codigos} crear={acciones.crearCodigoCaja} />
+
       <div className={`${TARJETA} px-4 py-2`}>
-      <Configuracion incompleta={!s.lector || s.cajas.length === 0}>
+      <Configuracion incompleta={!s.lector}>
       <section className="mt-2">
         <h3 className="font-bold">Celular que recibe los Yapes</h3>
         <p>
@@ -74,8 +76,8 @@ function Sucursal({ sucursal: s, ahora, acciones }: { sucursal: SucursalPanel; a
       </section>
 
       <section className="mt-4 border-t border-slate-200 pt-4">
-        <h3 className="font-bold">Cajas</h3>
-        {s.cajas.length === 0 && <p>Ninguna caja vinculada</p>}
+        <h3 className="font-bold">Vendedores y cajas vinculados</h3>
+        {s.cajas.length === 0 && <p>Ninguno todavía</p>}
         <ul>
           {s.cajas.map((c) => (
             <li key={c.id} className="flex flex-wrap items-center justify-between gap-2">
@@ -84,7 +86,6 @@ function Sucursal({ sucursal: s, ahora, acciones }: { sucursal: SucursalPanel; a
             </li>
           ))}
         </ul>
-        <VincularCaja sucursalId={s.id} sugerido={nombreLibre(s.cajas)} cajas={s.cajas} crear={acciones.crearCodigoCaja} />
       </section>
       </Configuracion>
       </div>

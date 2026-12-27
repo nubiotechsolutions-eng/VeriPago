@@ -1,15 +1,12 @@
 "use client";
 
-import { createBrowserClient } from "@supabase/ssr";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { olvidarRetenidos } from "../compartido/ui/retenido";
 import { CambiarClave, FormularioIngreso, type ResultadoIngreso } from "../modulos/acceso";
+import { crearClienteNavegador } from "./cliente-navegador";
 import { cambiarMiClave } from "./cuenta";
 import { anotarIngresoFallido, esperaIngreso } from "./ingreso";
-
-const crear = () =>
-  createBrowserClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY!);
 
 const ERRORES: Record<string, ResultadoIngreso> = {
   invalid_credentials: "datos_incorrectos",
@@ -24,7 +21,7 @@ async function ingresar(email: string, password: string): Promise<ResultadoIngre
   // Si no se puede consultar el bloqueo, queda el límite por conexión de Supabase.
   const previa = await esperaIngreso(email).catch(() => 0);
   if (previa > 0) return { esperaSegundos: previa };
-  const { error } = await crear().auth.signInWithPassword({ email, password });
+  const { error } = await crearClienteNavegador().auth.signInWithPassword({ email, password });
   if (error && ERRORES[error.code ?? ""] === "datos_incorrectos") {
     const espera = await anotarIngresoFallido(email).catch(() => 0);
     if (espera > 0) return { esperaSegundos: espera };
@@ -62,7 +59,7 @@ export function BotonSalir() {
       onClick={async () => {
         setOcupado(true);
         olvidarRetenidos();
-        await crear().auth.signOut({ scope: "local" });
+        await crearClienteNavegador().auth.signOut({ scope: "local" });
         router.replace("/ingresar");
         router.refresh();
       }}
@@ -70,14 +67,4 @@ export function BotonSalir() {
       Salir
     </button>
   );
-}
-
-/** Mantiene al día el panel sin recargar la página. */
-export function ActualizarPanel() {
-  const router = useRouter();
-  useEffect(() => {
-    const reloj = setInterval(() => !document.hidden && router.refresh(), 10_000);
-    return () => clearInterval(reloj);
-  }, [router]);
-  return null;
 }

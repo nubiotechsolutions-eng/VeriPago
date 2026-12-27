@@ -17,6 +17,18 @@ export function crearVinculacionSupabase(cliente: Cliente): RepositorioVinculaci
       if (error?.code === "23505") throw new NombreRepetido();
       if (error) throw falla("crear el código", error.code);
     },
+    async leerPendientes(sucursalIds) {
+      if (sucursalIds.length === 0) return [];
+      const { data, error } = await cliente
+        .from("codigos_vinculacion")
+        .select("id, sucursal_id, nombre, codigo_hash")
+        .in("sucursal_id", sucursalIds)
+        .is("usado_en", null)
+        .gt("vence_en", new Date().toISOString())
+        .order("creado_en", { ascending: false });
+      if (error) throw falla("leer los códigos", error.code);
+      return data.map((c) => ({ id: c.id, sucursalId: c.sucursal_id, nombre: c.nombre, hash: c.codigo_hash.replace("\\x", "") }));
+    },
     async existeVigente(hash) {
       const { data, error } = await cliente
         .from("codigos_vinculacion")

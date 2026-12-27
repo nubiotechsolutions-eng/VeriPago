@@ -1,12 +1,15 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "../../../compartido/base-de-datos/tipos";
 import { inicioDeHoy } from "../../../compartido/fechas/fechas";
-import type { NegocioPanel } from "../dominio/panel";
+import type { NegocioPanel, SucursalPanel } from "../dominio/panel";
 
 type Cliente = SupabaseClient<Database>;
 
+/** Los códigos se agregan aparte: solo el servidor puede calcularlos. */
+type NegocioLeido = Omit<NegocioPanel, "sucursales"> & { sucursales: Omit<SucursalPanel, "codigos">[] };
+
 /** Usa la sesión de la persona: RLS decide qué negocios aparecen. */
-export async function leerPanel(cliente: Cliente, usuarioId: string): Promise<NegocioPanel[]> {
+export async function leerPanel(cliente: Cliente, usuarioId: string): Promise<NegocioLeido[]> {
   const propios = await cliente.from("miembros").select("negocio_id").eq("usuario_id", usuarioId).eq("rol", "dueno").eq("activo", true);
   if (propios.error) throw new Error(`No se pudo leer el panel (${propios.error.code})`);
   const ids = propios.data.map((m) => m.negocio_id);
