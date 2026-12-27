@@ -127,7 +127,7 @@ test("del ingreso del due√±o al pago atendido, con corte de internet y revocaci√
   await expect(aviso).toContainText("S/ 12.00");
   await expect(aviso.getByText("Nuevo Yape")).toHaveCount(0, { timeout: 5_000 });
   await yape(page, "555", "13");
-  await aviso.getByRole("button", { name: "Ya lo vi" }).click();
+  await aviso.getByRole("button", { name: "Confirmar" }).click();
   await expect(aviso.getByText("Nuevo Yape")).toHaveCount(0, { timeout: 2_000 });
   await yape(page, "666", "14");
   await aviso.getByRole("link", { name: "Ver pagos" }).click();

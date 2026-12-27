@@ -101,7 +101,7 @@ function Aviso({ pago: p, variasSucursales, cerrar }: { pago: PagoReciente; vari
       <p className="break-words text-slate-700">{p.pagador}{p.codigo && ` · Código ${p.codigo}`}</p>
       <div className="mt-3 flex gap-2">
         <Link href="/panel/pagos" onClick={() => cerrar(p.id)} className="grow rounded-lg bg-marca px-4 py-2 text-center font-semibold text-white hover:bg-marca-fuerte">Ver pagos</Link>
-        <button type="button" onClick={() => cerrar(p.id)} className="grow rounded-lg border-2 border-marca px-4 py-2 font-semibold text-marca hover:bg-marca-suave">Ya lo vi</button>
+        <button type="button" onClick={() => cerrar(p.id)} className="grow rounded-lg border-2 border-marca px-4 py-2 font-semibold text-marca hover:bg-marca-suave">Confirmar</button>
       </div>
     </div>
   );
