@@ -15,7 +15,7 @@ async function mostrarAcceso(codigo: string) {
 }
 
 /** Nunca muestra uno que no coincida con el hash guardado. */
-export async function mostrarPendiente(c: { id: string; nombre: string; hash: string }) {
+export async function mostrarCodigoVendedor(c: { id: string; nombre: string; hash: string }) {
   const codigo = recuperarCodigo(entorno.SUPABASE_SECRET_KEY, c);
   return { id: c.id, nombre: c.nombre, acceso: codigo ? await mostrarAcceso(codigo) : null };
 }

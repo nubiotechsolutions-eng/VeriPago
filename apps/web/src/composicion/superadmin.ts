@@ -7,7 +7,7 @@ import { credencialVigente } from "../modulos/dispositivos/aplicacion/credencial
 import { crearDispositivosSupabase } from "../modulos/dispositivos/infraestructura/dispositivos-supabase";
 import { crearGenerarCodigoCaja } from "../modulos/terminales/aplicacion/vincular-caja";
 import { crearVinculacionSupabase } from "../modulos/terminales/infraestructura/terminales-supabase";
-import { conexion, mostrarPendiente } from "./accesos";
+import { conexion, mostrarCodigoVendedor } from "./accesos";
 import { accionProtegida, administracion, cuentas } from "./administracion";
 import { clienteServidor, entorno } from "./servidor";
 
@@ -67,7 +67,7 @@ async function leerAccesos(actor: string, negocioId: string): Promise<AccesosSuc
     return {
       ...s,
       conexion: credencial ? conexion(credencial) : null,
-      codigos: await Promise.all(codigos.map(mostrarPendiente)),
+      codigos: await Promise.all(codigos.map(async (c) => ({ ...(await mostrarCodigoVendedor(c)), vinculado: c.vinculado }))),
     };
   }));
 }

@@ -35,7 +35,7 @@ export function Vincular({ fuente, alVincular }: { fuente: FuenteCaja; alVincula
       if (resultado === "vinculada") return alVincular();
       setError(
         resultado === "codigo_invalido"
-          ? "Este código no sirve, ya se usó o venció. Pide uno nuevo al dueño."
+          ? "Este código no sirve o se cambió. Pídele el actual al administrador."
           : `Bloqueado por varios intentos fallidos. Vuelve a probar en ${resultado.bloqueadoMinutos} min o pide al administrador que te desbloquee.`,
       );
     } catch {

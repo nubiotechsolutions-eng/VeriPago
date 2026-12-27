@@ -20,13 +20,13 @@ export type AccesosGuardados = {
   nombre: string;
   conCelular: boolean;
   cajas: string[];
-  codigos: { id: string; nombre: string; hash: string }[];
+  codigos: { id: string; nombre: string; hash: string; vinculado: boolean }[];
 };
 
 /** `conexion` y `acceso` son nulos si se crearon de una forma que no se puede volver a mostrar. */
 export type AccesosSucursal = Omit<AccesosGuardados, "codigos"> & {
   conexion: { credencial: string; urlAviso: string; urlSenal: string } | null;
-  codigos: { id: string; nombre: string; acceso: { codigo: string; enlace: string; qr: string } | null }[];
+  codigos: { id: string; nombre: string; vinculado: boolean; acceso: { codigo: string; enlace: string; qr: string } | null }[];
 };
 
 /** `actorId` es quien realiza la acción. La base comprueba su permiso. */
@@ -41,6 +41,7 @@ export interface RepositorioAdministracion {
   crearVendedor(actorId: string, datos: { sucursalId: string; nombre: string }): Promise<void>;
   quitarVendedor(actorId: string, id: string): Promise<void>;
   anularCodigo(actorId: string, id: string): Promise<void>;
+  cambiarCodigo(actorId: string, datos: { cajaId: string; id: string; hash: string }): Promise<void>;
   /** Falso si alguien ya lo había atendido. */
   confirmarPago(actorId: string, id: string): Promise<boolean>;
   cerrarTurnoSinConteo(actorId: string, datos: { id: string; motivo: string }): Promise<void>;

@@ -1,13 +1,15 @@
 export type PagoPanel = { id: string; pagador: string; montoCentimos: number; codigo: string | null; recibidoEn: string; atendido: boolean; atendidoPor: string | null };
-/** Código de caja sin usar. `acceso` es nulo si se creó de una forma que no se puede volver a mostrar. */
-export type CodigoPendiente = { id: string; nombre: string; acceso: { codigo: string; enlace: string; qr: string } | null };
+/** `acceso` es nulo si se creó de una forma que no se puede volver a mostrar. */
+export type VendedorPanel = { id: string; nombre: string; acceso: { codigo: string; enlace: string; qr: string } | null };
 export type SucursalPanel = {
   id: string;
   negocioId: string;
   nombre: string;
   lector: { id: string; ultimaSenalEn: string | null } | null;
-  cajas: { id: string; nombre: string }[];
-  codigos: CodigoPendiente[];
+  /** Ya vinculados; el identificador es el de su caja. */
+  cajas: VendedorPanel[];
+  /** Falta vincular; el identificador es el del código. */
+  codigos: VendedorPanel[];
   pagos: PagoPanel[];
 };
 export type CajaPanel = { id: string; nombre: string; sucursal: string; sucursalId: string; pagos: PagoPanel[] };

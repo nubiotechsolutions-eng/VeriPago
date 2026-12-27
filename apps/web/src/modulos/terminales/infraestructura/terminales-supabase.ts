@@ -10,31 +10,29 @@ const falla = (paso: string, codigo?: string) => new Error(`Falla al ${paso} (${
 export function crearVinculacionSupabase(cliente: Cliente): RepositorioVinculacion {
   return {
     async crearCodigo({ id, hash, negocioId, sucursalId, nombre }) {
-      // No vence: se anula al usarlo o al pedir otro para la misma caja.
+      // No vence ni se gasta: se anula al cambiarlo o al quitar al vendedor.
       const { error } = await cliente
         .from("codigos_vinculacion")
         .insert({ id, codigo_hash: `\\x${hash}`, tipo: "terminal", negocio_id: negocioId, sucursal_id: sucursalId, nombre, vence_en: "infinity" });
       if (error?.code === "23505") throw new NombreRepetido();
       if (error) throw falla("crear el código", error.code);
     },
-    async leerPendientes(sucursalIds) {
+    async leerCodigos(sucursalIds) {
       if (sucursalIds.length === 0) return [];
       const { data, error } = await cliente
         .from("codigos_vinculacion")
-        .select("id, sucursal_id, nombre, codigo_hash")
+        .select("id, sucursal_id, nombre, codigo_hash, terminal_id")
         .in("sucursal_id", sucursalIds)
-        .is("usado_en", null)
         .gt("vence_en", new Date().toISOString())
         .order("creado_en", { ascending: false });
       if (error) throw falla("leer los códigos", error.code);
-      return data.map((c) => ({ id: c.id, sucursalId: c.sucursal_id, nombre: c.nombre, hash: c.codigo_hash.replace("\\x", "") }));
+      return data.map((c) => ({ id: c.id, sucursalId: c.sucursal_id, nombre: c.nombre, hash: c.codigo_hash.replace("\\x", ""), terminalId: c.terminal_id }));
     },
     async existeVigente(hash) {
       const { data, error } = await cliente
         .from("codigos_vinculacion")
         .select("id")
         .eq("codigo_hash", `\\x${hash}`)
-        .is("usado_en", null)
         .gt("vence_en", new Date().toISOString())
         .maybeSingle();
       if (error) throw falla("buscar el código", error.code);

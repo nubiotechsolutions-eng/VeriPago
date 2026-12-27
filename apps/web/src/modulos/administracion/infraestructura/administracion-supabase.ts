@@ -25,7 +25,7 @@ const esquemaLista = z.array(
 const esquemaAccesos = z.array(
   z.object({
     id: z.string(), nombre: z.string(), conCelular: z.boolean(), cajas: z.array(z.string()),
-    codigos: z.array(z.object({ id: z.string(), nombre: z.string(), hash: z.string() })),
+    codigos: z.array(z.object({ id: z.string(), nombre: z.string(), hash: z.string(), vinculado: z.boolean() })),
   }),
 );
 
@@ -67,6 +67,9 @@ export function crearAdministracionSupabase(cliente: Cliente): RepositorioAdmini
     },
     async anularCodigo(actor, id) {
       exigir(await cliente.rpc("anular_codigo", { p_actor: actor, p_id: id }));
+    },
+    async cambiarCodigo(actor, d) {
+      exigir(await cliente.rpc("cambiar_codigo", { p_actor: actor, p_terminal_id: d.cajaId, p_nuevo_id: d.id, p_hash: `\\x${d.hash}` }));
     },
     confirmarPago: async (actor, id) => exigir(await cliente.rpc("confirmar_pago", { p_actor: actor, p_id: id })) === true,
     async cerrarTurnoSinConteo(actor, d) {

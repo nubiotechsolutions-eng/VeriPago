@@ -22,11 +22,16 @@ export function crearVincularCaja(repositorio: RepositorioVinculacion, sesiones:
   };
 }
 
+export function nuevoCodigo(secreto: string) {
+  const id = randomUUID();
+  const codigo = calcularCodigo(secreto, id);
+  return { id, codigo, hash: resumirCodigo(codigo) };
+}
+
 export function crearGenerarCodigoCaja(secreto: string, repositorio: Pick<RepositorioVinculacion, "crearCodigo">) {
   return async (destino: { negocioId: string; sucursalId: string; nombre: string }) => {
-    const id = randomUUID();
-    const codigo = calcularCodigo(secreto, id);
-    await repositorio.crearCodigo({ ...destino, id, hash: resumirCodigo(codigo) });
+    const { id, codigo, hash } = nuevoCodigo(secreto);
+    await repositorio.crearCodigo({ ...destino, id, hash });
     return codigo;
   };
 }

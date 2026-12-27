@@ -51,7 +51,7 @@ select throws_ok($$select public.accesos_negocio(pg_temp.u('a1'), pg_temp.n('0a'
 select is(
   (select x - 'id' #- '{codigos,0,id}' from jsonb_array_elements(public.accesos_negocio(pg_temp.u('f1'), pg_temp.n('0a'))) x),
   jsonb_build_object('nombre', 'A1', 'conCelular', true, 'cajas', '["Caja"]'::jsonb,
-    'codigos', jsonb_build_array(jsonb_build_object('nombre', 'Otra', 'hash', encode(sha256('codigo'), 'hex')))),
+    'codigos', jsonb_build_array(jsonb_build_object('nombre', 'Otra', 'vinculado', false, 'hash', encode(sha256('codigo'), 'hex')))),
   'el superadmin ve cajas vigentes y códigos sin usar');
 select throws_ok($$select public.desactivar_negocio(pg_temp.u('f1'), pg_temp.n('0a'), '  ')$$, '22023', null, 'pide motivo');
 select throws_ok($$select public.eliminar_negocio(pg_temp.u('f1'), pg_temp.n('0a'), 'Bodega A', 'm')$$, '55000', null, 'no elimina un negocio activo');

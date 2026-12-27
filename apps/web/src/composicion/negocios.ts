@@ -8,7 +8,7 @@ import { buscarPagos, nombrarSucursales } from "../modulos/pagos/infraestructura
 import { leerCierres, leerVendedores, MAXIMO_TURNOS } from "../modulos/turnos/infraestructura/cierres-supabase";
 import { leerCaja, leerDesactivados, leerPanel, leerSucursalesPropias, leerUltimosPagos } from "../modulos/negocios/infraestructura/panel-supabase";
 import { crearVinculacionSupabase } from "../modulos/terminales/infraestructura/terminales-supabase";
-import { mostrarPendiente } from "./accesos";
+import { mostrarCodigoVendedor } from "./accesos";
 import { administracion } from "./administracion";
 import { permitirPersona } from "./limites";
 import { clienteServidor, entorno } from "./servidor";
@@ -37,12 +37,20 @@ export async function abrirPanel() {
     administracion.esSuperadmin(usuarioId),
   ]);
   // Solo de las sucursales que RLS dejó ver a esta persona.
-  const pendientes = await crearVinculacionSupabase(clienteServidor).leerPendientes(leidos.flatMap((n) => n.sucursales.map((s) => s.id)));
+  const codigos = await crearVinculacionSupabase(clienteServidor).leerCodigos(leidos.flatMap((n) => n.sucursales.map((s) => s.id)));
   const negocios = await Promise.all(leidos.map(async (n) => ({
     ...n,
-    sucursales: await Promise.all(n.sucursales.map(async (s) => ({
-      ...s, codigos: await Promise.all(pendientes.filter((c) => c.sucursalId === s.id).map(mostrarPendiente)),
-    }))),
+    sucursales: await Promise.all(n.sucursales.map(async (s) => {
+      const [propios, porUsar] = [codigos.filter((c) => c.terminalId !== null), codigos.filter((c) => c.terminalId === null && c.sucursalId === s.id)];
+      return {
+        ...s,
+        cajas: await Promise.all(s.cajas.map(async (c) => {
+          const codigo = propios.find((x) => x.terminalId === c.id);
+          return { ...c, acceso: codigo ? (await mostrarCodigoVendedor(codigo)).acceso : null };
+        })),
+        codigos: await Promise.all(porUsar.map(mostrarCodigoVendedor)),
+      };
+    })),
   })));
   if (superadmin && negocios.length === 0) redirect("/superadmin");
   return { negocios, acceso: { superadmin, correo, desactivados, sinAcceso: negocios.length === 0 }, ahora: new Date().toISOString() };

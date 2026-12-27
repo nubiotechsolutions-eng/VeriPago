@@ -33,11 +33,10 @@ const sueltas = () =>
   Number(sql("select count(*) from auth.users where email like '%@cajas.invalid' and id not in (select auth_user_id from public.terminales where auth_user_id is not null)")[0]);
 
 describe("vinculación de una caja", () => {
-  it("abre una sesión que solo ve su sucursal, y el código no sirve otra vez", async () => {
+  it("abre una sesión que solo ve su sucursal, y otro equipo con el mismo código la reemplaza", async () => {
     const codigo = await nuevo();
     const primera = await canjear(mostrarCodigo(codigo).toLowerCase());
     expect(primera.estado).toBe(200);
-    expect(await canjear(codigo)).toEqual({ estado: 400, cuerpo: { error: "codigo_invalido" } });
 
     const caja = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY!, {
       auth: { persistSession: false, autoRefreshToken: false },
@@ -46,13 +45,18 @@ describe("vinculación de una caja", () => {
     const { data } = await caja.rpc("leer_caja");
     expect(data).toMatchObject({ sucursalId: a.sucursal, negocio: a.nombre, pagos: [] });
     expect((await caja.from("sucursales").select("id")).data).toEqual([{ id: a.sucursal }]);
+
+    const antes = sueltas();
+    expect((await canjear(codigo)).estado).toBe(200);
+    expect((await caja.rpc("leer_caja")).data).toBeNull();
+    await expect.poll(sueltas).toBe(antes);
   });
 
-  it("si dos pantallas usan el código a la vez, solo entra una y no quedan cuentas sueltas", async () => {
+  it("si varias pantallas usan el código a la vez, queda un vendedor y ninguna cuenta suelta", async () => {
     const antes = sueltas();
     const codigo = await nuevo("Carrera");
     const estados = (await Promise.all([1, 2, 3, 4].map(() => canjear(codigo)))).map((r) => r.estado).sort();
-    expect(estados).toEqual([200, 400, 400, 400]);
+    expect(estados).toEqual([200, 200, 200, 200]);
     await expect.poll(sueltas).toBe(antes);
     expect(sql("select count(*) from public.terminales where nombre = 'Carrera'")).toEqual(["1"]);
   });

@@ -5,7 +5,7 @@ import type { CredencialLector } from "../modulos/negocios";
 import { credencialVigente, siguienteCredencial } from "../modulos/dispositivos/aplicacion/credencial";
 import { crearDispositivosSupabase } from "../modulos/dispositivos/infraestructura/dispositivos-supabase";
 import { negocioDeSucursalPropia } from "../modulos/negocios/infraestructura/panel-supabase";
-import { crearGenerarCodigoCaja } from "../modulos/terminales/aplicacion/vincular-caja";
+import { crearGenerarCodigoCaja, nuevoCodigo } from "../modulos/terminales/aplicacion/vincular-caja";
 import { crearVinculacionSupabase } from "../modulos/terminales/infraestructura/terminales-supabase";
 import { conexion } from "./accesos";
 import { accionProtegida, administracion } from "./administracion";
@@ -83,6 +83,19 @@ export async function revocarCaja(id: string) {
   if (!uuid.safeParse(id).success) return { error: "Vendedor inválido." };
   return accionProtegida(async (actor) => {
     await administracion.revocarCaja(actor, id);
+    return null;
+  });
+}
+
+/** El equipo vinculado sigue; el código anterior deja de servir. */
+export async function cambiarCodigo(cajaId: string) {
+  if (!uuid.safeParse(cajaId).success) return { error: "Vendedor inválido." };
+  return accionProtegida(async (actor) => {
+    if (!(await crearDispositivosSupabase(clienteServidor).permitir(`codigo:${actor}`, 10, 60))) {
+      return { error: "Creaste muchos códigos. Espera un minuto." };
+    }
+    const { id, hash } = nuevoCodigo(entorno.SUPABASE_SECRET_KEY);
+    await administracion.cambiarCodigo(actor, { cajaId, id, hash });
     return null;
   });
 }

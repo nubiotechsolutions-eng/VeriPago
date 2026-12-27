@@ -47,14 +47,14 @@ isOneToOne: false
                   ]
                 },"codigos_vinculacion": {
                   Row: {
-                    "codigo_hash": string,"creado_en": string,"id": string,"negocio_id": string,"nombre": string,"sucursal_id": string,"tipo": string,"usado_en": string | null,"vence_en": string
+                    "codigo_hash": string,"creado_en": string,"id": string,"negocio_id": string,"nombre": string,"sucursal_id": string,"terminal_id": string | null,"tipo": string,"usado_en": string | null,"vence_en": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "codigo_hash": string,"creado_en"?: string,"id"?: string,"negocio_id": string,"nombre": string,"sucursal_id": string,"tipo": string,"usado_en"?: string | null,"vence_en"?: string
+                    "codigo_hash": string,"creado_en"?: string,"id"?: string,"negocio_id": string,"nombre": string,"sucursal_id": string,"terminal_id"?: string | null,"tipo": string,"usado_en"?: string | null,"vence_en"?: string
                   }
                   Update: {
-                    "codigo_hash"?: string,"creado_en"?: string,"id"?: string,"negocio_id"?: string,"nombre"?: string,"sucursal_id"?: string,"tipo"?: string,"usado_en"?: string | null,"vence_en"?: string
+                    "codigo_hash"?: string,"creado_en"?: string,"id"?: string,"negocio_id"?: string,"nombre"?: string,"sucursal_id"?: string,"terminal_id"?: string | null,"tipo"?: string,"usado_en"?: string | null,"vence_en"?: string
                   }
                   Relationships: [
                     {
@@ -314,6 +314,9 @@ isOneToOne: false
                            },
 "anular_codigo":
 { Args: { "p_actor": string,"p_id": string }; Returns: undefined
+                           },
+"cambiar_codigo":
+{ Args: { "p_actor": string,"p_hash": string,"p_nuevo_id": string,"p_terminal_id": string }; Returns: undefined
                            },
 "anular_movimiento":
 { Args: { "p_id": string }; Returns: undefined

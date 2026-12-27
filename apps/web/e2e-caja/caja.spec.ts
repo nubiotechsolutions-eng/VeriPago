@@ -59,6 +59,10 @@ async function vincular(panel: Page, browser: Browser, nombre: string) {
   await expect(ventana.getByText("Ya está vinculado")).toBeVisible({ timeout: 20_000 });
   await ventana.getByRole("button", { name: "Cerrar", exact: true }).click();
   await expect(ventana).toHaveCount(0);
+  // Vinculado, el dueño sigue viendo el mismo código.
+  await panel.getByRole("button", { name: `Ver código: ${nombre}` }).click();
+  await expect(enlace).toHaveAttribute("href", destino);
+  await panel.keyboard.press("Escape");
   return caja;
 }
 

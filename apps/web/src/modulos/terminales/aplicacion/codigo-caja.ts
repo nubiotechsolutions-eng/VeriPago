@@ -5,7 +5,7 @@ export const resumirCodigo = (codigo: string) => createHash("sha256").update(cod
 
 /**
  * Se calcula con el secreto del servidor y el identificador del código: se puede
- * volver a ver mientras no se use, y en la base solo está su hash.
+ * volver a ver siempre, y en la base solo está su hash.
  */
 export const calcularCodigo = (secreto: string, id: string) =>
   codigoDesdeBytes(createHmac("sha256", secreto).update(`veripago:caja:v1:${id}`).digest());

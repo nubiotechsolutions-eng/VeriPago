@@ -55,14 +55,14 @@ export function Accesos({ negocioId, desactivado, acciones }: { negocioId: strin
           )}
 
           <h4 className="mt-4 font-semibold">Vendedores vinculados</h4>
-          <p>{s.cajas.length > 0 ? `${s.cajas.join(", ")}. Siguen vinculados hasta que se quiten: no necesitan otro código.` : "Ninguno."}</p>
+          <p>{s.cajas.length > 0 ? `${s.cajas.join(", ")}.` : "Ninguno."}</p>
 
-          <h4 className="mt-4 font-semibold">Códigos sin usar</h4>
+          <h4 className="mt-4 font-semibold">Códigos de los vendedores</h4>
           {s.codigos.length === 0 && <p>Ninguno.</p>}
           <ul>
             {s.codigos.map((c) => (
               <li key={c.id} className="mt-2 rounded-lg border border-borde bg-superficie p-3">
-                <p className="font-semibold">{c.nombre}</p>
+                <p className="font-semibold">{c.nombre} · {c.vinculado ? "Vinculado" : "Falta vincular"}</p>
                 {c.acceso ? (
                   <>
                     <p className="font-mono text-2xl font-bold tracking-widest">{mostrarCodigo(c.acceso.codigo)}</p>
@@ -71,7 +71,7 @@ export function Accesos({ negocioId, desactivado, acciones }: { negocioId: strin
                     <Copiable etiqueta="Enlace para el vendedor" valor={c.acceso.enlace} />
                   </>
                 ) : (
-                  <p>Se creó antes de esta mejora y no se puede mostrar. Crea otro con el mismo nombre: reemplaza a este.</p>
+                  <p>Se creó antes de esta mejora y no se puede mostrar. El administrador puede darle otro con Cambiar código.</p>
                 )}
               </li>
             ))}

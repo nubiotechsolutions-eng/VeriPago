@@ -6,7 +6,7 @@ import type { CajaPanel, NegocioPanel, SucursalPanel } from "../dominio/panel";
 type Cliente = SupabaseClient<Database>;
 
 /** Los códigos se agregan aparte: solo el servidor puede calcularlos. */
-type NegocioLeido = Omit<NegocioPanel, "sucursales"> & { sucursales: Omit<SucursalPanel, "codigos">[] };
+type NegocioLeido = Omit<NegocioPanel, "sucursales"> & { sucursales: (Omit<SucursalPanel, "codigos" | "cajas"> & { cajas: { id: string; nombre: string }[] })[] };
 
 /** Usa la sesión de la persona: RLS decide qué negocios aparecen. */
 export async function leerPanel(cliente: Cliente, usuarioId: string): Promise<NegocioLeido[]> {
