@@ -1,4 +1,4 @@
-import { writeFileSync } from "node:fs";
+import { mkdirSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { defineConfig, devices } from "@playwright/test";
 import QRCode from "qrcode";
@@ -11,6 +11,8 @@ const url = `http://localhost:${PUERTO}`;
 /** Video de un QR con un código bien formado que no existe, para la cámara simulada. */
 function crearVideoQr(): string {
   const archivo = path.join(import.meta.dirname, ".next", "camara-prueba.y4m");
+  // En una copia recién descargada la carpeta aún no existe.
+  mkdirSync(path.dirname(archivo), { recursive: true });
   const { modules } = QRCode.create(`${url}/caja#codigo=ABCDEFGHJK`);
   const [ancho, alto, celda] = [640, 480, 10];
   const luz = Buffer.alloc(ancho * alto, 235);
