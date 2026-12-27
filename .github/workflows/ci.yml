@@ -2,7 +2,8 @@ name: CI
 
 on:
   push:
-    branches: [main]
+    # Las ramas de trabajo también: se prueba antes de publicar.
+    branches: [main, "fase-*"]
   pull_request:
 
 permissions:
