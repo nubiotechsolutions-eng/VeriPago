@@ -71,6 +71,9 @@ export function crearAdministracionSupabase(cliente: Cliente): RepositorioAdmini
     async cambiarCodigo(actor, d) {
       exigir(await cliente.rpc("cambiar_codigo", { p_actor: actor, p_terminal_id: d.cajaId, p_nuevo_id: d.id, p_hash: `\\x${d.hash}` }));
     },
+    async guardarNombreYape(actor, d) {
+      exigir(await cliente.rpc("guardar_nombre_yape", { p_actor: actor, p_sucursal_id: d.sucursalId, p_nombre: d.nombre }));
+    },
     confirmarPago: async (actor, id) => exigir(await cliente.rpc("confirmar_pago", { p_actor: actor, p_id: id })) === true,
     async cerrarTurnoSinConteo(actor, d) {
       exigir(await cliente.rpc("cerrar_turno_sin_conteo", { p_actor: actor, p_id: d.id, p_observacion: d.motivo }));

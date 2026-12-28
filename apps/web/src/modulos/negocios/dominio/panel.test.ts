@@ -2,7 +2,7 @@ import { expect, test } from "vitest";
 import { elegirLocal, type NegocioPanel } from "./panel";
 
 const negocio = (id: string, sucursales: string[]): NegocioPanel => ({
-  id, nombre: id, sucursales: sucursales.map((s) => ({ id: s, negocioId: id, nombre: s, lector: null, cajas: [], codigos: [], pagos: [] })),
+  id, nombre: id, sucursales: sucursales.map((s) => ({ id: s, negocioId: id, nombre: s, lector: null, nombreYape: null, cajas: [], codigos: [], pagos: [] })),
 });
 const negocios = [negocio("A", ["a1", "a2"]), negocio("B", ["b1"])];
 

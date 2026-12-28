@@ -1,6 +1,7 @@
 import type { Worker } from "tesseract.js";
 import type { LectorFoto } from "../aplicacion/puertos";
-import { buscarSeguridad, leerCodigo, leerCodigoSuelto, leerMonto, leerMontoComprobante, type DatosComprobante, type Palabra } from "../dominio/comprobante";
+import { buscarSeguridad, leerCodigo, leerCodigoSuelto, leerMonto, leerMontoComprobante, type DatosComprobante, type DatosFoto, type Palabra } from "../dominio/comprobante";
+import { leerReceptor } from "../dominio/receptor";
 import { separarTrazos, trazosDelCodigo, trazosDelMonto, type Trazo } from "../dominio/trazos";
 
 const CARPETA = "/lector/7";
@@ -75,7 +76,7 @@ function girar(origen: HTMLCanvasElement, grados: number) {
 
 const sinTildes = (texto: string) => texto.normalize("NFD").replace(/\p{M}/gu, "");
 
-type Lectura = { texto: DatosComprobante; cerca: DatosComprobante[] };
+type Lectura = { receptor: string | null; texto: DatosComprobante; cerca: DatosComprobante[] };
 
 async function leerVista(trabajador: Worker, vista: HTMLCanvasElement): Promise<Lectura> {
   await trabajador.setParameters({ tessedit_pageseg_mode: TEXTO_DISPERSO as never, tessedit_char_whitelist: "" });
@@ -84,7 +85,8 @@ async function leerVista(trabajador: Worker, vista: HTMLCanvasElement): Promise<
     b.paragraphs.flatMap((x) => x.lines.flatMap((l) => l.words.map((w) => ({ texto: sinTildes(w.text), ...w.bbox })))),
   );
   const texto = { montoCentimos: leerMontoComprobante(data.text), codigo: leerCodigo(palabras) };
-  if (!data.imageGrey) return { texto, cerca: [] };
+  const receptor = leerReceptor(data.text);
+  if (!data.imageGrey) return { receptor, texto, cerca: [] };
 
   const recta = new Image();
   recta.src = data.imageGrey;
@@ -126,7 +128,7 @@ async function leerVista(trabajador: Worker, vista: HTMLCanvasElement): Promise<
     }
     cerca.push(leido);
   }
-  return { texto, cerca };
+  return { receptor, texto, cerca };
 }
 
 /** Se acepta un dato con dos lecturas iguales, y al menos una de cerca. */
@@ -136,7 +138,11 @@ function acordar<C extends keyof DatosComprobante>(lecturas: Lectura[], campo: C
   const cuantos = (v: DatosComprobante[C]) => votos.filter((x) => x === v).length;
   const [mejor, segundo] = [...new Set(cerca)].sort((a, b) => cuantos(b) - cuantos(a));
   if (mejor === undefined || cuantos(mejor) < 2) return null;
-  return segundo !== undefined && cuantos(segundo) === cuantos(mejor) ? null : mejor;
+  if (segundo !== undefined && cuantos(segundo) === cuantos(mejor)) return null;
+  // Si el texto completo nunca coincide y ve otra cantidad de cifras, sobra o falta una.
+  const textos = lecturas.map((l) => l.texto[campo]).filter((v) => v !== null);
+  const dudoso = !textos.includes(mejor) && textos.some((t) => String(t).length !== String(mejor).length);
+  return dudoso ? null : mejor;
 }
 
 export const lectorFoto: LectorFoto = {
@@ -152,12 +158,13 @@ export const lectorFoto: LectorFoto = {
       const cruda = escalar(foto);
       foto.close();
       const pareja = normalizar(cruda);
-      const total: DatosComprobante = { montoCentimos: null, codigo: null };
+      const total: DatosFoto = { montoCentimos: null, codigo: null, receptor: null };
       const lecturas: Lectura[] = [];
       const inicio = Date.now();
       // Una foto tomada de costado no siempre se endereza sola: se prueba también girada.
       for (const vista of [() => cruda, () => pareja, () => girar(pareja, 6), () => girar(pareja, -6)]) {
         lecturas.push(await leerVista(trabajador, vista()));
+        total.receptor ??= lecturas.at(-1)!.receptor;
         total.codigo = acordar(lecturas, "codigo");
         total.montoCentimos = acordar(lecturas, "montoCentimos");
         if ((total.codigo && total.montoCentimos) || Date.now() - inicio > BASTA) break;

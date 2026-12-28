@@ -47,6 +47,16 @@ export async function crearSucursal(negocioId: string, nombreSucursal: string, d
   });
 }
 
+/** Como sale en Yape. Vacío deja de compararlo. */
+export async function guardarNombreYape(sucursalId: string, nombreYape: string) {
+  const datos = z.object({ sucursalId: uuid, nombre: z.string().trim().max(80) }).safeParse({ sucursalId, nombre: nombreYape });
+  if (!datos.success) return { error: "Revisa el nombre." };
+  return accionProtegida(async (actor) => {
+    await administracion.guardarNombreYape(actor, datos.data);
+    return null;
+  });
+}
+
 export async function vincularLector(sucursalId: string): Promise<CredencialLector | { error: string }> {
   if (!uuid.safeParse(sucursalId).success) return { error: "Sucursal inválida." };
   return accionProtegida(async (actor) => {

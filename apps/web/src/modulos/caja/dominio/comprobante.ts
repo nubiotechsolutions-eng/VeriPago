@@ -1,6 +1,7 @@
 import { leerSoles } from "../../../compartido/dinero/dinero";
 
 export type DatosComprobante = { montoCentimos: number | null; codigo: string | null };
+export type DatosFoto = DatosComprobante & { receptor: string | null };
 
 const CON_SIGNO = /(?:^|[^\p{L}\d])S\s?\/\s?\.?\s?(\d[\d.,]*)/giu;
 // A veces "S/" se lee "s", "sl" o "s|". Con "s125" no se sabe si el 1 es la barra: no se adivina.

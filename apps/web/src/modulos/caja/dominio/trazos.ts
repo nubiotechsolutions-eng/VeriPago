@@ -59,7 +59,8 @@ export function trazosDelCodigo(trazos: Trazo[]): Trazo[] {
 export function trazosDelMonto(trazos: Trazo[], anchoImagen: number): Trazo[] {
   const [s, barra] = trazos;
   if (!s || !barra) return [];
-  const pegada = ancho(s) > alto(s) * 0.85;
+  // Una S gruesa sola es casi tan ancha como alta; con la barra pegada, siempre más ancha.
+  const pegada = ancho(s) > alto(s) * 1.05;
   if (!pegada && !esBarra(barra, anchoImagen)) return [];
   const resto = trazos.slice(pegada ? 1 : 2);
   const mayor = Math.max(0, ...resto.map(alto));
@@ -78,5 +79,5 @@ function esBarra(t: Trazo, anchoImagen: number): boolean {
     return xs.reduce((s, x) => s + x, 0) / xs.length;
   };
   const cuarto = alto(t) / 4;
-  return media(t.y0, t.y0 + cuarto) - media(t.y1 - cuarto, t.y1) > alto(t) * 0.15;
+  return ancho(t) < alto(t) * 0.7 && media(t.y0, t.y0 + cuarto) - media(t.y1 - cuarto, t.y1) > alto(t) * 0.08;
 }

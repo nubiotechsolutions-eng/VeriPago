@@ -33,6 +33,8 @@ describe("trazos de la foto", () => {
     expect(trazosDelMonto([s, barra, uno, cinco, trazo(120, 130, 5, 35)], ANCHO)).toEqual([uno, cinco]);
     // S y barra pegadas en un solo trazo.
     expect(trazosDelMonto([trazo(0, 24, 5, 25), uno], ANCHO)).toEqual([uno]);
+    // Una S gruesa con su barra suelta: la barra no es un 1.
+    expect(trazosDelMonto([trazo(0, 19, 5, 25), barra, uno], ANCHO)).toEqual([uno]);
     // Sin barra reconocible no se adivina.
     expect(trazosDelMonto([s, uno, cinco], ANCHO)).toEqual([]);
   });

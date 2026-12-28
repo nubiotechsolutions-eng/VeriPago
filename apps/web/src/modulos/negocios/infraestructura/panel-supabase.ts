@@ -17,7 +17,7 @@ export async function leerPanel(cliente: Cliente, usuarioId: string): Promise<Ne
 
   const [negocios, sucursales, lectores, cajas, pagos] = await Promise.all([
     cliente.from("negocios").select("id, nombre").in("id", ids).order("nombre"),
-    cliente.from("sucursales").select("id, negocio_id, nombre").in("negocio_id", ids).order("nombre"),
+    cliente.from("sucursales").select("id, negocio_id, nombre, nombre_yape").in("negocio_id", ids).order("nombre"),
     cliente.from("dispositivos").select("id, sucursal_id, ultima_senal_en").in("negocio_id", ids).is("revocado_en", null),
     // Incluye las quitadas: sus nombres siguen en los pagos que atendieron.
     cliente.from("terminales").select("id, sucursal_id, nombre, revocado_en").in("negocio_id", ids).order("nombre"),
@@ -36,6 +36,7 @@ export async function leerPanel(cliente: Cliente, usuarioId: string): Promise<Ne
         id: s.id,
         negocioId: n.id,
         nombre: s.nombre,
+        nombreYape: s.nombre_yape,
         lector: lector ? { id: lector.id, ultimaSenalEn: lector.ultima_senal_en } : null,
         cajas: cajas.data!.filter((c) => c.sucursal_id === s.id && c.revocado_en === null).map((c) => ({ id: c.id, nombre: c.nombre })),
         pagos: pagos.data!.filter((p) => p.sucursal_id === s.id).map((p) => ({

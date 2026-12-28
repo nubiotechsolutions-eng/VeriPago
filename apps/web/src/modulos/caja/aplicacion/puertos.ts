@@ -1,5 +1,5 @@
 import type { DatosCaja } from "../dominio/caja";
-import type { DatosComprobante } from "../dominio/comprobante";
+import type { DatosFoto } from "../dominio/comprobante";
 import type { Validacion } from "../dominio/validacion";
 
 export type ResultadoVinculacion = "vinculada" | "codigo_invalido" | { bloqueadoMinutos: number };
@@ -19,5 +19,5 @@ export interface FuenteCaja {
 /** Lee la foto en el propio equipo: la imagen no se envía ni se guarda. */
 export interface LectorFoto {
   preparar(): void;
-  leer(archivo: Blob): Promise<DatosComprobante>;
+  leer(archivo: Blob): Promise<DatosFoto>;
 }

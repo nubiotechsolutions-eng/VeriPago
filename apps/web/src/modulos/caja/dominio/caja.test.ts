@@ -4,7 +4,7 @@ import { estadoConexion, type DatosCaja } from "./caja";
 const ahora = "2026-12-26T17:00:00Z";
 const hace = (segundos: number) => new Date(Date.parse(ahora) - segundos * 1000).toISOString();
 const datos = (lector: DatosCaja["lector"]): DatosCaja => ({
-  ahora, sucursalId: "s", negocio: "N", sucursal: "S", lector, pagos: [],
+  ahora, sucursalId: "s", negocio: "N", sucursal: "S", nombreYape: null, lector, pagos: [],
 });
 const senal = (segundos: number | null) =>
   datos({ ultimaSenalEn: segundos === null ? null : hace(segundos) });

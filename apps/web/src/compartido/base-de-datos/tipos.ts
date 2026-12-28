@@ -199,14 +199,14 @@ isOneToOne: false
                   ]
                 },"sucursales": {
                   Row: {
-                    "activa": boolean,"creado_en": string,"direccion": string | null,"id": string,"negocio_id": string,"nombre": string
+                    "activa": boolean,"creado_en": string,"direccion": string | null,"id": string,"negocio_id": string,"nombre": string,"nombre_yape": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "activa"?: boolean,"creado_en"?: string,"direccion"?: string | null,"id"?: string,"negocio_id": string,"nombre": string
+                    "activa"?: boolean,"creado_en"?: string,"direccion"?: string | null,"id"?: string,"negocio_id": string,"nombre": string,"nombre_yape"?: string | null
                   }
                   Update: {
-                    "activa"?: boolean,"creado_en"?: string,"direccion"?: string | null,"id"?: string,"negocio_id"?: string,"nombre"?: string
+                    "activa"?: boolean,"creado_en"?: string,"direccion"?: string | null,"id"?: string,"negocio_id"?: string,"nombre"?: string,"nombre_yape"?: string | null
                   }
                   Relationships: [
                     {
@@ -338,6 +338,9 @@ isOneToOne: false
                            },
 "confirmar_pago":
 { Args: { "p_actor": string,"p_id": string }; Returns: boolean
+                           },
+"guardar_nombre_yape":
+{ Args: { "p_actor": string,"p_nombre": string,"p_sucursal_id": string }; Returns: undefined
                            },
 "consumir_solicitud":
 { Args: { "p_clave": string,"p_limite": number,"p_ventana_segundos": number }; Returns: boolean

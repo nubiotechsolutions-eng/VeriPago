@@ -8,15 +8,17 @@ import { Icono, type NombreIcono } from "../../../compartido/ui/iconos";
 import { TARJETA } from "../../../compartido/ui/tarjeta";
 import type { FuenteCaja, LectorFoto } from "../aplicacion/puertos";
 import { leerMonto } from "../dominio/comprobante";
+import { esOtroReceptor } from "../dominio/receptor";
 import type { Validacion } from "../dominio/validacion";
 import { useValidacion, type EstadoValidacion } from "./usar-validacion";
 
 const SECUNDARIO = "rounded-lg border-2 border-marca px-4 py-3 font-semibold text-marca hover:bg-marca-suave";
 const enSoles = (centimos: number) => (centimos / 100).toFixed(2);
 
-export function Validar({ fuente, lector, alConfirmar }: { fuente: FuenteCaja; lector: LectorFoto; alConfirmar: () => void }) {
+export function Validar({ fuente, lector, nombreYape, alConfirmar }: { fuente: FuenteCaja; lector: LectorFoto; nombreYape: string | null; alConfirmar: () => void }) {
   const [monto, setMonto] = useState("");
   const [codigo, setCodigo] = useState("");
+  const [receptor, setReceptor] = useState<string | null>(null);
   const [leyendo, setLeyendo] = useState(false);
   const [aviso, setAviso] = useState("");
   const lectura = useRef(0);
@@ -35,6 +37,7 @@ export function Validar({ fuente, lector, alConfirmar }: { fuente: FuenteCaja; l
     const mia = ++lectura.current;
     setMonto("");
     setCodigo("");
+    setReceptor(null);
     setAviso("");
     setLeyendo(true);
     try {
@@ -44,6 +47,7 @@ export function Validar({ fuente, lector, alConfirmar }: { fuente: FuenteCaja; l
       const c = leido.codigo ?? "";
       setMonto(m);
       setCodigo(c);
+      setReceptor(leido.receptor);
       if (m && c) enviar(m, c);
       else setAviso(m ? "No se leyó el código. Escríbelo." : c ? "No se leyó el monto. Escríbelo." : "No se pudo leer la foto. Tómala más cerca y derecha, o escribe los datos.");
     } catch {
@@ -56,9 +60,10 @@ export function Validar({ fuente, lector, alConfirmar }: { fuente: FuenteCaja; l
     limpiar();
     setMonto("");
     setCodigo("");
+    setReceptor(null);
   };
 
-  if (estado) return <Resultado estado={estado} repetir={() => void repetir(estado.pago)} corregir={limpiar} otro={otro} />;
+  if (estado) return <Resultado estado={estado} otroReceptor={esOtroReceptor(receptor, nombreYape) ? { leido: receptor!, esperado: nombreYape! } : null} repetir={() => void repetir(estado.pago)} corregir={limpiar} otro={otro} />;
   return (
     <section aria-label="Validar un pago" className={`${TARJETA} mt-4 max-w-xl p-5`}>
       <h2 className="text-xl font-bold text-tinta">Validar un pago</h2>
@@ -118,7 +123,9 @@ const BIEN = "border-exito-vivo bg-exito-suave text-exito";
 const DUDA = "border-amber-600 bg-amber-50 text-amber-900";
 const MAL = "border-red-300 bg-red-100 text-red-900";
 
-function mensaje(r: Validacion | "sin_conexion" | null, buscando: boolean): Mensaje {
+type OtroReceptor = { leido: string; esperado: string } | null;
+
+function mensaje(r: Validacion | "sin_conexion" | null, buscando: boolean, otro: OtroReceptor): Mensaje {
   if (r === null) return { tono: DUDA, icono: "espera", titulo: "Buscando el pago…", texto: "Espera un momento." };
   if (r === "sin_conexion") return { tono: DUDA, icono: "espera", titulo: "Sin conexión", texto: "No se pudo consultar. Revisa el internet o verifica con el administrador." };
   switch (r.estado) {
@@ -128,14 +135,16 @@ function mensaje(r: Validacion | "sin_conexion" | null, buscando: boolean): Mens
     case "bloqueado": return { tono: MAL, icono: "candado", titulo: "Demasiados intentos", texto: `Vuelve a probar en ${r.minutos} min o verifica con el administrador.` };
     case "sin_senal": return { tono: DUDA, icono: "espera", titulo: "No se puede verificar", texto: "El celular del dueño está sin señal. Consulta con el administrador." };
     case "ilegible": return { tono: DUDA, icono: "espera", titulo: "Llegó un aviso que no se pudo leer", texto: "Puede ser este pago. Verifica con el administrador." };
-    case "no_llega": return buscando
+    case "no_llega":
+      if (otro) return { tono: MAL, icono: "candado", titulo: "Parece que fue a otra persona", texto: `La foto dice ${otro.leido} y debería decir ${otro.esperado}. Revísalo con el cliente. No entregues el producto aún.` };
+      return buscando
       ? { tono: DUDA, icono: "espera", titulo: "Todavía no llega", texto: "Seguimos buscando. No entregues el producto aún." }
       : { tono: MAL, icono: "candado", titulo: "El pago no ha llegado", texto: "Revisa que el monto y el código estén bien. Si lo están, no entregues el producto." };
   }
 }
 
-function Resultado({ estado: { pago, buscando, resultado }, repetir, corregir, otro }: { estado: EstadoValidacion; repetir: () => void; corregir: () => void; otro: () => void }) {
-  const m = mensaje(resultado, buscando);
+function Resultado({ estado: { pago, buscando, resultado }, otroReceptor, repetir, corregir, otro }: { estado: EstadoValidacion; otroReceptor: OtroReceptor; repetir: () => void; corregir: () => void; otro: () => void }) {
+  const m = mensaje(resultado, buscando, otroReceptor);
   const cerrado = resultado !== null && resultado !== "sin_conexion" && (resultado.estado === "confirmado" || resultado.estado === "usado");
   return (
     <section aria-label="Resultado" className={`mt-4 max-w-xl rounded-xl border-2 p-5 text-center ${m.tono}`}>

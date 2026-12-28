@@ -5,6 +5,8 @@ export type SucursalPanel = {
   id: string;
   negocioId: string;
   nombre: string;
+  /** A nombre de quién llegan sus Yapes. */
+  nombreYape: string | null;
   lector: { id: string; ultimaSenalEn: string | null } | null;
   /** Ya vinculados; el identificador es el de su caja. */
   cajas: VendedorPanel[];

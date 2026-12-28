@@ -1,6 +1,6 @@
 import { notFound } from "next/navigation";
 import { abrirPanel } from "@/composicion/negocios";
-import { revocarLector, verConexion, vincularLector } from "@/composicion/panel";
+import { guardarNombreYape, revocarLector, verConexion, vincularLector } from "@/composicion/panel";
 import { NOMBRE_PRODUCTO } from "@/compartido/config/producto";
 import { DetalleSucursal } from "@/modulos/negocios";
 import { MarcoPanel } from "../../marco-panel";
@@ -14,7 +14,7 @@ export default async function PaginaSucursal({ params }: { params: Promise<{ id:
   if (!negocio || !sucursal) notFound();
   return (
     <MarcoPanel actual="/panel/sucursales" acceso={acceso}>
-      <DetalleSucursal negocio={negocio.nombre} sucursal={sucursal} ahora={ahora} acciones={{ vincularLector, verConexion, revocarLector }} />
+      <DetalleSucursal negocio={negocio.nombre} sucursal={sucursal} ahora={ahora} acciones={{ guardarNombreYape, vincularLector, verConexion, revocarLector }} />
     </MarcoPanel>
   );
 }

@@ -62,7 +62,7 @@ export function Caja({ fuente, lector, cierre }: { fuente: FuenteCaja; lector: L
       {caja.datos && cierre?.({ activo: enCierre, pendientes: 0, alIr: () => setEnCierre(true) })}
       {caja.datos && (
         <div hidden={enCierre}>
-          <Validar fuente={fuente} lector={lector} alConfirmar={caja.actualizarYa} />
+          <Validar fuente={fuente} lector={lector} nombreYape={caja.datos.nombreYape} alConfirmar={caja.actualizarYa} />
           <div className="mt-6">
             <TablaPagos
               titulo="Pagos que confirmaste hoy" vacio="Todavía no confirmaste pagos hoy."

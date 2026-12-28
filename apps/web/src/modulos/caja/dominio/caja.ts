@@ -14,6 +14,8 @@ export type DatosCaja = {
   sucursalId: string;
   negocio: string;
   sucursal: string;
+  /** Para avisar si la foto muestra a otra persona. Nulo: no se compara. */
+  nombreYape: string | null;
   lector: { ultimaSenalEn: string | null } | null;
   /** Solo los que confirmó esta caja. */
   pagos: PagoCaja[];

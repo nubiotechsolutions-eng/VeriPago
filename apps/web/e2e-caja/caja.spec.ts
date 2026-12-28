@@ -79,11 +79,11 @@ async function validar(caja: Page, monto: string, codigo: string) {
 }
 
 /** Imagen ficticia de un pago, como la mostraría el celular del cliente. */
-async function captura(page: Page, monto: string, codigo: string) {
+async function captura(page: Page, monto: string, codigo: string, receptor = "Persona Eje*") {
   const hoja = await page.context().newPage();
   await hoja.setViewportSize({ width: 400, height: 700 });
   await hoja.setContent(`<body style="margin:0;background:#6b1c7c;font:16px Arial"><div style="background:#fff;margin:60px 24px;padding:24px;border-radius:14px">
-    <h1 style="font-size:24px">Pago enviado</h1><p style="font-size:44px;font-weight:700;margin:12px 0">S/ ${monto}</p><p>27 dic. 2026 | 06:15 p. m.</p>
+    <h1 style="font-size:24px">¡Yapeaste!</h1><p style="font-size:44px;font-weight:700;margin:12px 0">S/ ${monto}</p><p style="font-size:20px">${receptor}</p><p>27 dic. 2026 | 06:15 p. m.</p>
     <p style="display:flex;align-items:center;font-size:12px;color:#666"><b>CÓDIGO DE SEGURIDAD</b><b style="margin:0 auto 0 10px;width:20px;line-height:20px;border-radius:10px;background:#0bc4b8;color:#fff;text-align:center">i</b>${[...codigo].map((n) => `<b style="margin-left:5px;width:28px;line-height:28px;border-radius:3px;background:#eceaf2;color:#222;font-size:18px;text-align:center">${n}</b>`).join("")}</p><p>Nro. de operación 01234567</p></div>`);
   const imagen = await hoja.screenshot({ scale: "device" });
   await hoja.close();
@@ -99,6 +99,13 @@ test("del ingreso del dueño al pago validado, con corte de internet y revocaci�
   caja1.on("pageerror", (x) => errores.push(x.message));
   caja1.on("console", (m) => /Content Security Policy/.test(m.text()) && errores.push(m.text()));
   const caja2 = await vincular(page, browser, "Luis");
+  // El nombre con el que el cliente ve al dueño.
+  await expect(() => page.goto("/panel/sucursales")).toPass({ timeout: 30_000 });
+  await page.getByRole("link", { name: /^Ver / }).first().click();
+  await page.getByLabel("Nombre que ve el cliente al pagar").fill("Persona Eje*");
+  await page.getByRole("button", { name: "Guardar nombre" }).click();
+  await expect(page.getByText("Guardado.")).toBeVisible();
+  await caja1.reload();
   // En iPhone, Vendedores puede estar recargándose y cortar la visita: se repite.
   await expect(() => page.goto("/panel")).toPass({ timeout: 30_000 });
   await expect(caja1.getByText("Todavía no confirmaste pagos hoy.")).toBeVisible();
@@ -130,6 +137,11 @@ test("del ingreso del dueño al pago validado, con corte de internet y revocaci�
   await caja1.getByRole("button", { name: "Validar otro pago" }).click();
   await caja1.getByLabel("Elegir una captura").setInputFiles(await captura(page, "48.00", "264"));
   await expect(resultado(caja1)).toContainText("Pago confirmado", { timeout: 60_000 });
+
+  // Si no llega y la foto muestra otro nombre, lo avisa.
+  await caja1.getByRole("button", { name: "Validar otro pago" }).click();
+  await caja1.getByLabel("Elegir una captura").setInputFiles(await captura(page, "48.00", "265", "Carlos Rui*"));
+  await expect(resultado(caja1)).toContainText("Parece que fue a otra persona", { timeout: 60_000 });
 
   // Sin internet no afirma nada.
   await caja1.context().setOffline(true);

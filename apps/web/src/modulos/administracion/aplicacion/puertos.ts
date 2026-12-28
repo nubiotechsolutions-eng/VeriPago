@@ -43,6 +43,8 @@ export interface RepositorioAdministracion {
   anularCodigo(actorId: string, id: string): Promise<void>;
   cambiarCodigo(actorId: string, datos: { cajaId: string; id: string; hash: string }): Promise<void>;
   /** Falso si alguien ya lo había atendido. */
+  /** Vacío lo quita. */
+  guardarNombreYape(actorId: string, datos: { sucursalId: string; nombre: string }): Promise<void>;
   confirmarPago(actorId: string, id: string): Promise<boolean>;
   cerrarTurnoSinConteo(actorId: string, datos: { id: string; motivo: string }): Promise<void>;
   desactivarNegocio(actorId: string, datos: { negocioId: string; motivo: string }): Promise<void>;

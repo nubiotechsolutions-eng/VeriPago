@@ -5,6 +5,7 @@ import { Confirmar } from "../../../compartido/ui/confirmar";
 import { TARJETA, TONO } from "../../../compartido/ui/tarjeta";
 import type { NegocioPanel, SucursalPanel } from "../dominio/panel";
 import { IrALocal } from "./selector-local";
+import { NombreYape, type GuardarNombreYape } from "./nombre-yape";
 import { NuevaSucursal, type CrearSucursal } from "./nueva-sucursal";
 import { VincularLector, type VincularLectorAccion } from "./vincular-lector";
 
@@ -47,6 +48,7 @@ export function Sucursales({ negocios, ahora, crear }: { negocios: NegocioPanel[
 }
 
 export type AccionesSucursal = {
+  guardarNombreYape: GuardarNombreYape;
   vincularLector: VincularLectorAccion;
   verConexion: VincularLectorAccion;
   revocarLector: (id: string) => Promise<{ error: string } | null>;
@@ -66,6 +68,10 @@ export function DetalleSucursal({ negocio, sucursal: s, ahora, acciones }: { neg
         {s.lector && (
           <Confirmar texto="Quitar celular" pregunta="Dejarán de llegar avisos a esta sucursal." accion={acciones.revocarLector.bind(null, s.lector.id)} />
         )}
+      </section>
+      <section className={`${TARJETA} mt-4 p-4 lg:p-5`}>
+        <h2 className="text-lg font-bold text-tinta">Nombre en Yape</h2>
+        <NombreYape sucursalId={s.id} actual={s.nombreYape} guardar={acciones.guardarNombreYape} />
       </section>
     </>
   );
