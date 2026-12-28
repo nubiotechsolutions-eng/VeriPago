@@ -146,7 +146,7 @@ test("del ingreso del dueño al pago validado, con corte de internet y revocaci�
   await caja1.getByRole("button", { name: "Validar otro pago" }).click();
   await caja1.getByLabel("Elegir una captura").setInputFiles(await captura(page, "48.00", "264"));
   await expect(resultado(caja1)).toContainText("Pago confirmado", { timeout: 60_000 });
-  expect(await caja1.evaluate(() => (window as unknown as { dicho: string[] }).dicho.filter((x) => x.trim()))).toEqual(["Pago confirmado. 48 soles"]);
+  expect(await caja1.evaluate(() => (window as unknown as { dicho: string[] }).dicho.filter((x) => x.trim()))).toEqual(["Pago recibido", "Pago confirmado. 48 soles"]);
 
   // Si no llega y la foto muestra otro nombre, lo avisa.
   await caja1.getByRole("button", { name: "Validar otro pago" }).click();
@@ -273,4 +273,38 @@ test("con dos locales, el dueño ve uno a la vez y se recuerda el elegido", asyn
   // La lista dice de qué sucursal es cada pago.
   await page.goto("/panel/pagos");
   await expect(page.getByRole("listitem").filter({ hasText: "777" })).toContainText("Sucursal: S");
+});
+
+test("cada quien activa sus notificaciones y al salir deja de recibirlas", async ({ page, browser }, info) => {
+  test.skip(info.project.name === "iphone", "En iPhone solo existen con la app instalada");
+  // El navegador de pruebas no se conecta con Google: se simula solo el permiso y la suscripción.
+  const simular = (pagina: Page, id: string) => pagina.addInitScript((destino) => {
+    let permiso = "default";
+    Object.defineProperty(Notification, "permission", { get: () => permiso });
+    Notification.requestPermission = async () => (permiso = "granted") as NotificationPermission;
+    PushManager.prototype.getSubscription = async () => null;
+    PushManager.prototype.subscribe = async () => ({
+      toJSON: () => ({ endpoint: destino, keys: { p256dh: "B".repeat(87), auth: "a".repeat(22) } }),
+    }) as unknown as PushSubscription;
+  }, `https://fcm.googleapis.com/fcm/send/prueba-${id}`);
+  const reciben = () => sql(`select es_vendedor from public.destinatarios_push('${e.dispositivo}') order by 1`);
+
+  await simular(page, `panel-${e.negocio}`);
+  await ingresar(page);
+  const avisos = page.getByRole("region", { name: "Notificaciones" });
+  await avisos.getByRole("button", { name: "Activar notificaciones" }).click();
+  await expect(avisos).toHaveCount(0);
+  expect(reciben()).toEqual(["f"]);
+
+  const caja = await vincular(page, browser, "Ana");
+  await simular(caja, `caja-${e.negocio}`);
+  await caja.reload();
+  await caja.getByRole("button", { name: "Activar notificaciones" }).click();
+  await expect(caja.getByRole("region", { name: "Notificaciones" })).toHaveCount(0);
+  expect(reciben()).toEqual(["f", "t"]);
+
+  await page.goto("/panel");
+  await page.getByRole("button", { name: "Salir" }).click();
+  await expect(page).toHaveURL(/\/ingresar$/);
+  expect(reciben()).toEqual(["t"]);
 });

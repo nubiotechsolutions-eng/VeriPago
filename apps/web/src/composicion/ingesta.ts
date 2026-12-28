@@ -7,12 +7,21 @@ import { crearAvisosSupabase } from "../modulos/pagos/infraestructura/avisos-sup
 import { crearRutaVinculacion } from "../modulos/terminales";
 import { crearVincularCaja } from "../modulos/terminales/aplicacion/vincular-caja";
 import { crearSesionesSupabase, crearVinculacionSupabase } from "../modulos/terminales/infraestructura/terminales-supabase";
+import { avisarPago } from "./avisos-push";
 import { bloqueos } from "./limites";
 import { clienteServidor, crearClientePublico } from "./servidor";
 
 const dispositivos = crearDispositivosSupabase(clienteServidor);
 const controlar = crearControlarAcceso(dispositivos, dispositivos);
-const registrar = crearRegistrarAviso([interpreteYape], crearAvisosSupabase(clienteServidor));
+const avisos = crearAvisosSupabase(clienteServidor);
+const registrar = crearRegistrarAviso([interpreteYape], {
+  ...avisos,
+  async guardarPago(evento, pago) {
+    const resultado = await avisos.guardarPago(evento, pago);
+    if (resultado === "guardado") avisarPago(evento.dispositivoId, pago);
+    return resultado;
+  },
+});
 
 export const recibirAviso = crearRutaAvisos(controlar, registrar);
 export const recibirMacrodroid = crearRutaMacrodroid(controlar, registrar);

@@ -28,9 +28,15 @@ export function anunciarConfirmado(montoCentimos: number) {
     tono.start();
     tono.stop(audio.currentTime + 0.2);
   }
-  if ("speechSynthesis" in window) {
-    const voz = new SpeechSynthesisUtterance(textoVoz(montoCentimos));
-    voz.lang = "es-PE";
-    speechSynthesis.speak(voz);
-  }
+  decir(textoVoz(montoCentimos));
+}
+
+/** Sin monto: el vendedor todavía no sabe cuál es. */
+export const anunciarRecibido = () => decir("Pago recibido");
+
+function decir(texto: string) {
+  if (!("speechSynthesis" in window)) return;
+  const voz = new SpeechSynthesisUtterance(texto);
+  voz.lang = "es-PE";
+  speechSynthesis.speak(voz);
 }

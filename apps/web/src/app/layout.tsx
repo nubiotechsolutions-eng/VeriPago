@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 import { Work_Sans } from "next/font/google";
 import { cookies } from "next/headers";
 import { COOKIE_TEMA, NOMBRE_PRODUCTO } from "@/compartido/config/producto";
+import { AvisoVersion } from "@/compartido/ui/aviso-version";
 import "./globals.css";
 
 // Se descarga al compilar y se sirve desde la propia web.
@@ -21,7 +22,7 @@ export default async function Layout({ children }: { children: ReactNode }) {
   const tema = (await cookies()).get(COOKIE_TEMA)?.value === "oscuro" ? "oscuro" : undefined;
   return (
     <html lang="es-PE" className={fuente.variable} data-tema={tema}>
-      <body className="bg-fondo font-sans text-slate-800 antialiased">{children}</body>
+      <body className="bg-fondo font-sans text-slate-800 antialiased">{children}<AvisoVersion /></body>
     </html>
   );
 }

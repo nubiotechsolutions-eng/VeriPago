@@ -16,6 +16,8 @@ const encabezados = [
 
 const config: NextConfig = {
   poweredByHeader: false,
+  // Queda escrita al compilar: así la app abierta sabe si se publicó otra.
+  env: { VERSION_WEB: process.env.VERCEL_GIT_COMMIT_SHA ?? "local" },
   headers: async () => [
     { source: "/:path*", headers: encabezados },
     // Cambian poco: se guardan un día en el equipo en vez de pedirlas en cada visita.

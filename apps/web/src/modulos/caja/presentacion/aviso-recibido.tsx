@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { Icono } from "../../../compartido/ui/iconos";
+import { activarSonido, anunciarRecibido } from "./sonido";
 import { llegoPago, type DatosCaja } from "../dominio/caja";
 
 const DURACION = 10_000;
@@ -12,8 +13,14 @@ export function AvisoRecibido({ datos }: { datos: DatosCaja }) {
     setAnteriores(datos);
     if (llegoPago(anteriores, datos)) setAviso(datos.ultimoPagoEn);
   }
+  // El primer toque en cualquier parte permite la voz.
+  useEffect(() => {
+    document.addEventListener("click", activarSonido);
+    return () => document.removeEventListener("click", activarSonido);
+  }, []);
   useEffect(() => {
     if (!aviso) return;
+    anunciarRecibido();
     const reloj = setTimeout(() => setAviso(null), DURACION);
     return () => clearTimeout(reloj);
   }, [aviso]);

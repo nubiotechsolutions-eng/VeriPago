@@ -17,7 +17,7 @@ import { Vincular } from "./vincular";
 export type Cierre = (p: { activo: boolean; pendientes: number; alIr: () => void }) => ReactNode;
 
 /** El vendedor no ve los pagos del local: pregunta por uno y solo guarda a la vista los que confirmó. */
-export function Caja({ fuente, lector, cierre }: { fuente: FuenteCaja; lector: LectorFoto; cierre?: Cierre }) {
+export function Caja({ fuente, lector, avisos, cierre }: { fuente: FuenteCaja; lector: LectorFoto; avisos?: ReactNode; cierre?: Cierre }) {
   const [enCierre, setEnCierre] = useState(false);
   const caja = useCaja(fuente);
   usePantallaEncendida(caja.fase === "activa");
@@ -61,6 +61,7 @@ export function Caja({ fuente, lector, cierre }: { fuente: FuenteCaja; lector: L
       <h1 className="text-2xl font-bold text-tinta">{caja.datos?.negocio ?? "Vendedor"}</h1>
       {caja.datos && <p className="text-slate-600">{enCierre ? "Cierre de caja" : "Validar pago"} · {caja.datos.sucursal}</p>}
 
+      {caja.datos && avisos && <div className="mt-4">{avisos}</div>}
       {caja.datos && cierre?.({ activo: enCierre, pendientes: 0, alIr: () => setEnCierre(true) })}
       {caja.datos && (
         <div hidden={enCierre}>

@@ -165,6 +165,18 @@ isOneToOne: false
                   Relationships: [
                     
                   ]
+                },"suscripciones_push": {
+                  Row: {
+                    "clave": string,"creado_en": string,"destino": string,"id": string,"secreto": string,"sesion_id": string,"usuario_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "clave": string,"creado_en"?: string,"destino": string,"id"?: string,"secreto": string,"sesion_id": string,"usuario_id": string
+                  }
+                  Update: {
+                    "clave"?: string,"creado_en"?: string,"destino"?: string,"id"?: string,"secreto"?: string,"sesion_id"?: string,"usuario_id"?: string
+                  }
+                  Relationships: []
                 },"pagos": {
                   Row: {
                     "atendido_en": string | null,"atendido_por": string | null,"atendido_por_dueno": boolean,"codigo": string | null,"dispositivo_id": string,"estado": string,"evento_id": string,"foto_en": string | null,"id": string,"monto_centimos": number,"negocio_id": string,"notificado_en": string | null,"origen": string,"pagador": string,"recibido_en": string,"sucursal_id": string,"turno_id": string | null,"validacion_id": string | null
@@ -338,6 +350,12 @@ isOneToOne: false
                            },
 "confirmar_pago":
 { Args: { "p_actor": string,"p_id": string }; Returns: boolean
+                           },
+"guardar_suscripcion":
+{ Args: { "p_clave": string,"p_destino": string,"p_secreto": string }; Returns: undefined
+                           },
+"destinatarios_push":
+{ Args: { "p_dispositivo_id": string }; Returns: { "clave": string,"destino": string,"es_vendedor": boolean,"id": string,"secreto": string,"sucursal": string | null }[]
                            },
 "guardar_nombre_yape":
 { Args: { "p_actor": string,"p_nombre": string,"p_sucursal_id": string }; Returns: undefined

@@ -44,3 +44,30 @@ test("una dirección que no existe muestra la página 404 propia", async ({ page
   await page.getByRole("link", { name: "Ir al ingreso" }).click();
   await expect(page.getByLabel("Correo")).toBeVisible();
 });
+
+test("si se publica otra versión, ofrece actualizar sin interrumpir", async ({ page }) => {
+  await page.clock.install();
+  await page.goto("/ingresar");
+  await page.clock.fastForward("31:00");
+  await expect(page.getByText("Hay una versión nueva")).toHaveCount(0);
+
+  await page.route("**/api/v1/version", (r) => r.fulfill({ json: { version: "otra" } }));
+  await page.clock.fastForward("31:00");
+  await expect(page.getByText("Hay una versión nueva")).toBeVisible();
+  await page.getByRole("button", { name: "Después" }).click();
+  await expect(page.getByText("Hay una versión nueva")).toHaveCount(0);
+  await page.clock.fastForward("31:00");
+  const recarga = page.waitForEvent("load");
+  await page.getByRole("button", { name: "Actualizar" }).click();
+  await recarga;
+});
+
+test("el administrador y el vendedor instalan cada uno su app", async ({ page }) => {
+  for (const [ruta, inicio] of [["/ingresar", "/panel"], ["/caja", "/caja"]] as const) {
+    await page.goto(ruta);
+    const enlaces = page.locator('link[rel="manifest"]');
+    await expect(enlaces).toHaveCount(1);
+    const manifiesto = await page.request.get((await enlaces.getAttribute("href"))!);
+    expect(await manifiesto.json()).toMatchObject({ start_url: inicio, id: inicio });
+  }
+});

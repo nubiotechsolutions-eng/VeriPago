@@ -8,6 +8,7 @@ import { crearCajaSupabase } from "../modulos/caja/infraestructura/caja-supabase
 import { lectorFoto } from "../modulos/caja/infraestructura/lector-foto";
 import { TurnoCaja } from "../modulos/turnos";
 import { crearTurnoSupabase } from "../modulos/turnos/infraestructura/turno-supabase";
+import { Avisos } from "./avisos-navegador";
 
 let cliente: SupabaseClient<Database> | undefined;
 
@@ -21,4 +22,4 @@ const obtener = () =>
 const fuente = crearCajaSupabase(obtener);
 const turno = crearTurnoSupabase(obtener);
 
-export const CajaConectada = () => <Caja fuente={fuente} lector={lectorFoto} {...(CON_TURNOS && { cierre: (p) => <TurnoCaja fuente={turno} {...p} /> })} />;
+export const CajaConectada = ({ clavePush }: { clavePush: string }) => <Caja fuente={fuente} lector={lectorFoto} avisos={<Avisos alcance="/caja" clave={clavePush} obtener={obtener} />} {...(CON_TURNOS && { cierre: (p) => <TurnoCaja fuente={turno} {...p} /> })} />;

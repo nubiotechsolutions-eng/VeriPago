@@ -1,4 +1,6 @@
 import { cookies } from "next/headers";
+import { AvisosPanel } from "@/composicion/avisos-navegador";
+import { clavePublicaPush } from "@/composicion/avisos-push";
 import { abrirPanel } from "@/composicion/negocios";
 import { EstadoEnVivo } from "@/composicion/pagos-en-vivo";
 import { confirmarPago } from "@/composicion/panel";
@@ -12,6 +14,7 @@ export default async function PaginaPanel() {
   const { negocios, acceso, ahora } = await abrirPanel();
   return (
     <MarcoPanel actual="/panel" acceso={acceso}>
+      <AvisosPanel clave={clavePublicaPush} />
       <EstadoEnVivo />
       <Panel negocios={negocios} local={(await cookies()).get(COOKIE_LOCAL)?.value} ahora={ahora} confirmar={confirmarPago} />
     </MarcoPanel>
