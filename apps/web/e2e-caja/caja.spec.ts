@@ -82,7 +82,7 @@ async function validar(caja: Page, monto: string, codigo: string) {
 async function captura(page: Page, monto: string, codigo: string, receptor = "Persona Eje*") {
   const hoja = await page.context().newPage();
   await hoja.setViewportSize({ width: 400, height: 700 });
-  await hoja.setContent(`<body style="margin:0;background:#6b1c7c;font:16px Arial"><div style="background:#fff;margin:60px 24px;padding:24px;border-radius:14px">
+  await hoja.setContent(`<meta name="viewport" content="width=device-width"><body style="margin:0;background:#6b1c7c;font:16px Arial"><div style="background:#fff;margin:60px 24px;padding:24px;border-radius:14px">
     <h1 style="font-size:24px">¡Yapeaste!</h1><p style="font-size:44px;font-weight:700;margin:12px 0">S/ ${monto}</p><p style="font-size:20px">${receptor}</p><p>27 dic. 2026 | 06:15 p. m.</p>
     <p style="display:flex;align-items:center;font-size:12px;color:#666"><b>CÓDIGO DE SEGURIDAD</b><b style="margin:0 auto 0 10px;width:20px;line-height:20px;border-radius:10px;background:#0bc4b8;color:#fff;text-align:center">i</b>${[...codigo].map((n) => `<b style="margin-left:5px;width:28px;line-height:28px;border-radius:3px;background:#eceaf2;color:#222;font-size:18px;text-align:center">${n}</b>`).join("")}</p><p>Nro. de operación 01234567</p></div>`);
   const imagen = await hoja.screenshot({ scale: "device" });
