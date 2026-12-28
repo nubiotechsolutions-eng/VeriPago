@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { FuenteCaja, PagoBuscado } from "../aplicacion/puertos";
+import { anunciarConfirmado } from "./sonido";
 import { puedeCambiar, type Validacion } from "../dominio/validacion";
 
 const CADA = 2_500;
@@ -29,7 +30,10 @@ export function useValidacion(fuente: FuenteCaja, alConfirmar: () => void) {
       const seguir = (resultado === "sin_conexion" || puedeCambiar(resultado)) && Date.now() < fin;
       setEstado({ pago, buscando: seguir, resultado });
       if (!seguir) {
-        if (resultado !== "sin_conexion" && resultado.estado === "confirmado") alConfirmar();
+        if (resultado !== "sin_conexion" && resultado.estado === "confirmado") {
+          anunciarConfirmado(resultado.montoCentimos);
+          alConfirmar();
+        }
         return;
       }
       await new Promise((listo) => setTimeout(listo, CADA));

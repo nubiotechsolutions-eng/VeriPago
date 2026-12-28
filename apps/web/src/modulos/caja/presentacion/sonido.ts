@@ -1,0 +1,36 @@
+import { textoVoz } from "../dominio/voz";
+
+// Tono y voz son independientes: si el navegador no tiene uno, usa el otro.
+let audio: AudioContext | null = null;
+let vozLista = false;
+
+/** El navegador solo permite sonido tras un toque: se llama en cada toque de la pantalla de validar. */
+export function activarSonido() {
+  if ("AudioContext" in window) {
+    audio ??= new AudioContext();
+    void audio.resume();
+  }
+  if (!vozLista && "speechSynthesis" in window) {
+    vozLista = true;
+    speechSynthesis.speak(new SpeechSynthesisUtterance(" "));
+  }
+}
+
+export function anunciarConfirmado(montoCentimos: number) {
+  if (audio) {
+    // iPhone lo suspende al bloquear la pantalla o abrir la cámara.
+    void audio.resume();
+    const tono = audio.createOscillator();
+    const volumen = audio.createGain();
+    tono.frequency.value = 880;
+    volumen.gain.value = 0.25;
+    tono.connect(volumen).connect(audio.destination);
+    tono.start();
+    tono.stop(audio.currentTime + 0.2);
+  }
+  if ("speechSynthesis" in window) {
+    const voz = new SpeechSynthesisUtterance(textoVoz(montoCentimos));
+    voz.lang = "es-PE";
+    speechSynthesis.speak(voz);
+  }
+}

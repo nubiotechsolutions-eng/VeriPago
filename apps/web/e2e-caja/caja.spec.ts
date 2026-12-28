@@ -132,11 +132,17 @@ test("del ingreso del dueÃ±o al pago validado, con corte de internet y revocaciÃ
   const ganadora = gano1 ? "Ana" : "Luis";
   await expect(resultado(gano1 ? caja2 : caja1)).toContainText(ganadora);
 
-  // Con foto.
+  // Con foto, y se oye al confirmar.
+  await caja1.evaluate(() => {
+    const dicho: string[] = [];
+    Object.assign(window, { dicho, SpeechSynthesisUtterance: class { constructor(public text: string) {} } });
+    Object.defineProperty(window, "speechSynthesis", { configurable: true, value: { speak: (v: { text: string }) => dicho.push(v.text) } });
+  });
   await yape(page, "264", "48");
   await caja1.getByRole("button", { name: "Validar otro pago" }).click();
   await caja1.getByLabel("Elegir una captura").setInputFiles(await captura(page, "48.00", "264"));
   await expect(resultado(caja1)).toContainText("Pago confirmado", { timeout: 60_000 });
+  expect(await caja1.evaluate(() => (window as unknown as { dicho: string[] }).dicho.filter((x) => x.trim()))).toEqual(["Pago confirmado. 48 soles"]);
 
   // Si no llega y la foto muestra otro nombre, lo avisa.
   await caja1.getByRole("button", { name: "Validar otro pago" }).click();

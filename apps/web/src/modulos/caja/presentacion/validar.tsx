@@ -10,6 +10,7 @@ import type { FuenteCaja, LectorFoto } from "../aplicacion/puertos";
 import { leerMonto } from "../dominio/comprobante";
 import { esOtroReceptor } from "../dominio/receptor";
 import type { Validacion } from "../dominio/validacion";
+import { activarSonido } from "./sonido";
 import { useValidacion, type EstadoValidacion } from "./usar-validacion";
 
 const SECUNDARIO = "rounded-lg border-2 border-marca px-4 py-3 font-semibold text-marca hover:bg-marca-suave";
@@ -65,7 +66,7 @@ export function Validar({ fuente, lector, nombreYape, alConfirmar }: { fuente: F
 
   if (estado) return <Resultado estado={estado} otroReceptor={esOtroReceptor(receptor, nombreYape) ? { leido: receptor!, esperado: nombreYape! } : null} repetir={() => void repetir(estado.pago)} corregir={limpiar} otro={otro} />;
   return (
-    <section aria-label="Validar un pago" className={`${TARJETA} mt-4 max-w-xl p-5`}>
+    <section aria-label="Validar un pago" onPointerDown={activarSonido} onKeyDown={activarSonido} className={`${TARJETA} mt-4 max-w-xl p-5`}>
       <h2 className="text-xl font-bold text-tinta">Validar un pago</h2>
       <p className="text-slate-600">Toma una foto a la pantalla del Yape de tu cliente, de cerca y derecha.</p>
       {leyendo ? (
