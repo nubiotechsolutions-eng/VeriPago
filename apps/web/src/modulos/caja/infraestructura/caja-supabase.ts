@@ -10,6 +10,7 @@ const esquemaDatos = z.object({
   sucursalId: z.string(),
   negocio: z.string(),
   sucursal: z.string(),
+  ultimoPagoEn: fecha.nullish().transform((v) => v ?? null),
   nombreYape: z.string().nullish().transform((v) => v ?? null),
   lector: z.object({ ultimaSenalEn: fecha.nullable() }).nullable(),
   pagos: z.array(

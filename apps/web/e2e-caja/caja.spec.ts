@@ -122,6 +122,10 @@ test("del ingreso del dueño al pago validado, con corte de internet y revocaci�
   await validar(caja1, "31.50", "555");
   await expect(resultado(caja1)).toContainText("Todavía no llega");
   await yape(page, "555", "31.50");
+  // El otro vendedor sabe que llegó un pago, pero no cuál ni puede confirmarlo desde ahí.
+  const recibido = caja2.getByRole("region", { name: "Pago recibido" });
+  await expect(recibido).toContainText("Pago recibido", { timeout: 15_000 });
+  await expect(recibido).not.toContainText(/31|555|Persona|Confirmar/);
   await expect(resultado(caja1)).toContainText("Pago confirmado", { timeout: 15_000 });
 
   // Dos vendedores con la misma captura: solo uno la usa.

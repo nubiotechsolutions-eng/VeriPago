@@ -25,6 +25,17 @@ select pg_temp.n('0a'), pg_temp.n('a1'), pg_temp.n('d1'), gen_random_uuid(), 'ya
 from (values (2500, '007', interval '1 minute'), (2500, '111', '1 minute'), (150, '222', '1 minute'), (150, '222', '2 minutes'),
   (900, '333', '3 hours'), (900, '444', '25 hours'), (700, '555', '1 minute')) v(m, c, h);
 
+-- Sabe que llegó algo, y nada más.
+select pg_temp.como('a3');
+set local role authenticated;
+select is((public.leer_caja() ->> 'ultimoPagoEn')::timestamptz, now() - interval '1 minute', 'el vendedor recibe la hora del último pago');
+select is(public.leer_caja() -> 'pagos', '[]'::jsonb, 'sin ningún dato del pago');
+select pg_temp.como('b3');
+select is(public.leer_caja() ->> 'ultimoPagoEn', null, 'los de otro negocio no cuentan');
+select pg_temp.como('a5');
+select is(public.ultimo_pago_terminal(), null, 'un vendedor quitado no se entera');
+reset role;
+
 create function pg_temp.validar(p_quien text, p_monto bigint, p_codigo text, p_intento uuid default gen_random_uuid()) returns text language plpgsql as $$
 declare v jsonb;
 begin

@@ -8,6 +8,7 @@ import { TablaPagos } from "../../../compartido/ui/tabla-pagos";
 import { TONO } from "../../../compartido/ui/tarjeta";
 import type { FuenteCaja, LectorFoto } from "../aplicacion/puertos";
 import { estadoConexion } from "../dominio/caja";
+import { AvisoRecibido } from "./aviso-recibido";
 import { useCaja, usePantallaEncendida } from "./usar-caja";
 import { Validar } from "./validar";
 import { Vincular } from "./vincular";
@@ -56,6 +57,7 @@ export function Caja({ fuente, lector, cierre }: { fuente: FuenteCaja; lector: L
         </>
       }
     >
+      {caja.datos && <AvisoRecibido datos={caja.datos} />}
       <h1 className="text-2xl font-bold text-tinta">{caja.datos?.negocio ?? "Vendedor"}</h1>
       {caja.datos && <p className="text-slate-600">{enCierre ? "Cierre de caja" : "Validar pago"} · {caja.datos.sucursal}</p>}
 
