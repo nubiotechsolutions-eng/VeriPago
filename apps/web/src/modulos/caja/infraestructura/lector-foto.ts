@@ -1,14 +1,17 @@
 import type { Worker } from "tesseract.js";
 import type { LectorFoto } from "../aplicacion/puertos";
-import { leerCodigoSuelto, leerComprobante, leerMonto, type DatosComprobante } from "../dominio/comprobante";
+import { buscarSeguridad, leerCodigo, leerCodigoSuelto, leerMonto, leerMontoComprobante, type DatosComprobante, type Palabra } from "../dominio/comprobante";
+import { separarTrazos, trazosDelCodigo, trazosDelMonto, type Trazo } from "../dominio/trazos";
 
 const CARPETA = "/lector/7";
 const LADO_MAXIMO = 1800;
-/** Una foto tomada de costado no siempre se endereza sola. */
-const GIROS = [0, 6, -6];
 const ESPERA = 45_000;
+/** Pasado este tiempo no se prueba otra vista: se entrega lo que ya se leyó. */
+const BASTA = 12_000;
 const TEXTO_DISPERSO = "11";
 const UNA_LINEA = "7";
+/** Cada cifra se lee a dos tamaños: si no coinciden, no se usa. */
+const ALTURAS = [120, 84];
 
 type Zona = { x: number; y: number; ancho: number; alto: number };
 
@@ -37,11 +40,17 @@ function lienzo(ancho: number, alto: number) {
   return { tela, dibujo };
 }
 
-/** Gris y con luz pareja: compara cada punto con la luz de su alrededor. */
-function normalizar(foto: ImageBitmap): HTMLCanvasElement {
+function escalar(foto: ImageBitmap): HTMLCanvasElement {
   const escala = Math.min(1, LADO_MAXIMO / Math.max(foto.width, foto.height));
   const { tela, dibujo } = lienzo(foto.width * escala, foto.height * escala);
   dibujo.drawImage(foto, 0, 0, tela.width, tela.height);
+  return tela;
+}
+
+/** Gris y con luz pareja: compara cada punto con la luz de su alrededor. */
+function normalizar(foto: HTMLCanvasElement): HTMLCanvasElement {
+  const { tela, dibujo } = lienzo(foto.width, foto.height);
+  dibujo.drawImage(foto, 0, 0);
   const mini = lienzo(tela.width / 40, tela.height / 40);
   mini.dibujo.drawImage(tela, 0, 0, mini.tela.width, mini.tela.height);
   const fondo = lienzo(tela.width, tela.height);
@@ -57,7 +66,6 @@ function normalizar(foto: ImageBitmap): HTMLCanvasElement {
 }
 
 function girar(origen: HTMLCanvasElement, grados: number) {
-  if (grados === 0) return origen;
   const { tela, dibujo } = lienzo(origen.width, origen.height);
   dibujo.translate(tela.width / 2, tela.height / 2);
   dibujo.rotate((grados * Math.PI) / 180);
@@ -67,34 +75,68 @@ function girar(origen: HTMLCanvasElement, grados: number) {
 
 const sinTildes = (texto: string) => texto.normalize("NFD").replace(/\p{M}/gu, "");
 
-async function leerVista(trabajador: Worker, vista: HTMLCanvasElement): Promise<DatosComprobante> {
+type Lectura = { texto: DatosComprobante; cerca: DatosComprobante[] };
+
+async function leerVista(trabajador: Worker, vista: HTMLCanvasElement): Promise<Lectura> {
   await trabajador.setParameters({ tessedit_pageseg_mode: TEXTO_DISPERSO as never, tessedit_char_whitelist: "" });
   const { data } = await trabajador.recognize(vista, { rotateAuto: true }, { text: true, blocks: true, imageGrey: true });
-  const leido = leerComprobante(data.text);
-  if ((leido.codigo && leido.montoCentimos) || !data.imageGrey) return leido;
+  const palabras: Palabra[] = (data.blocks ?? []).flatMap((b) =>
+    b.paragraphs.flatMap((x) => x.lines.flatMap((l) => l.words.map((w) => ({ texto: sinTildes(w.text), ...w.bbox })))),
+  );
+  const texto = { montoCentimos: leerMontoComprobante(data.text), codigo: leerCodigo(palabras) };
+  if (!data.imageGrey) return { texto, cerca: [] };
 
-  // Segunda lectura, de cerca: a la derecha de "seguridad" y de "S/".
-  const palabras = (data.blocks ?? []).flatMap((b) => b.paragraphs.flatMap((x) => x.lines.flatMap((l) => l.words)));
   const recta = new Image();
   recta.src = data.imageGrey;
   await recta.decode();
-  const deCerca = async (ancla: RegExp, letras: string) => {
-    const palabra = palabras.find((w) => ancla.test(sinTildes(w.text)));
-    if (!palabra) return "";
-    const alto = palabra.bbox.y1 - palabra.bbox.y0;
-    const zona: Zona = { x: palabra.bbox.x1 + alto * 0.3, y: (palabra.bbox.y0 + palabra.bbox.y1) / 2 - alto * 1.4, ancho: alto * 22, alto: alto * 2.8 };
-    zona.ancho = Math.min(zona.ancho, recta.width - zona.x);
-    if (zona.ancho < alto) return "";
-    const escala = 110 / zona.alto;
-    const { tela, dibujo } = lienzo(zona.ancho * escala + 40, 150);
-    dibujo.drawImage(recta, zona.x, zona.y, zona.ancho, zona.alto, 20, 20, zona.ancho * escala, 110);
+  // De cerca: solo las cifras, sin "S/", sin el ícono y sin los cuadros, que confunden al lector.
+  const deCerca = async (zona: Zona, elegir: (trazos: Trazo[], ancho: number) => Trazo[], letras: string, altura: number) => {
+    const escala = altura / zona.alto;
+    const { tela, dibujo } = lienzo(Math.min(zona.ancho, recta.width - zona.x) * escala, altura);
+    dibujo.drawImage(recta, -zona.x * escala, -zona.y * escala, recta.width * escala, recta.height * escala);
+    const p = dibujo.getImageData(0, 0, tela.width, tela.height).data;
+    const cifras = elegir(separarTrazos(Uint8Array.from({ length: p.length / 4 }, (_, i) => p[i * 4]!), tela.width), tela.width);
+    if (cifras.length === 0) return "";
+    const separacion = 8;
+    const limpia = lienzo(cifras.reduce((s, t) => s + t.x1 - t.x0 + 1 + separacion, 60), altura + 60);
+    let x = 30;
+    for (const t of cifras) {
+      const [ancho, alto] = [t.x1 - t.x0 + 5, t.y1 - t.y0 + 5];
+      limpia.dibujo.drawImage(tela, t.x0 - 2, t.y0 - 2, ancho, alto, x, t.y0 + 28, ancho, alto);
+      x += ancho - 4 + separacion;
+    }
     await trabajador.setParameters({ tessedit_pageseg_mode: UNA_LINEA as never, tessedit_char_whitelist: letras });
-    return (await trabajador.recognize(tela)).data.text.trim();
+    return (await trabajador.recognize(limpia.tela)).data.text.trim();
   };
-  return {
-    codigo: leido.codigo ?? leerCodigoSuelto(await deCerca(/segurid/i, "0123456789 ")),
-    montoCentimos: leido.montoCentimos ?? leerMonto(await deCerca(/^s\/\.?$/i, "0123456789.,")),
-  };
+
+  const seguridad = buscarSeguridad(palabras);
+  const signo = palabras.find((p) => /^s[/il|1]/i.test(p.texto) && p.y1 - p.y0 > (seguridad ? (seguridad.y1 - seguridad.y0) * 1.8 : 0));
+  const cerca: DatosComprobante[] = [];
+  for (const altura of ALTURAS) {
+    const leido: DatosComprobante = { montoCentimos: null, codigo: null };
+    if (seguridad) {
+      const alto = seguridad.y1 - seguridad.y0;
+      const zona = { x: seguridad.x1 + alto * 4.5, y: (seguridad.y0 + seguridad.y1) / 2 - alto * 1.4, ancho: alto * 26, alto: alto * 2.8 };
+      leido.codigo = leerCodigoSuelto(await deCerca(zona, trazosDelCodigo, "0123456789", altura));
+    }
+    if (signo) {
+      const alto = signo.y1 - signo.y0;
+      const zona = { x: Math.max(0, signo.x0 - alto * 0.1), y: signo.y0 - alto * 0.3, ancho: alto * 9, alto: alto * 1.8 };
+      leido.montoCentimos = leerMonto(await deCerca(zona, trazosDelMonto, "0123456789.,", altura));
+    }
+    cerca.push(leido);
+  }
+  return { texto, cerca };
+}
+
+/** Se acepta un dato con dos lecturas iguales, y al menos una de cerca. */
+function acordar<C extends keyof DatosComprobante>(lecturas: Lectura[], campo: C): DatosComprobante[C] | null {
+  const cerca = lecturas.flatMap((l) => l.cerca.map((c) => c[campo])).filter((v) => v !== null);
+  const votos = [...cerca, ...lecturas.map((l) => l.texto[campo])];
+  const cuantos = (v: DatosComprobante[C]) => votos.filter((x) => x === v).length;
+  const [mejor, segundo] = [...new Set(cerca)].sort((a, b) => cuantos(b) - cuantos(a));
+  if (mejor === undefined || cuantos(mejor) < 2) return null;
+  return segundo !== undefined && cuantos(segundo) === cuantos(mejor) ? null : mejor;
 }
 
 export const lectorFoto: LectorFoto = {
@@ -107,14 +149,18 @@ export const lectorFoto: LectorFoto = {
     });
     const trabajo = async () => {
       const [trabajador, foto] = await Promise.all([preparar(), createImageBitmap(archivo)]);
-      const base = normalizar(foto);
+      const cruda = escalar(foto);
       foto.close();
+      const pareja = normalizar(cruda);
       const total: DatosComprobante = { montoCentimos: null, codigo: null };
-      for (const grados of GIROS) {
-        const parcial = await leerVista(trabajador, girar(base, grados));
-        total.codigo ??= parcial.codigo;
-        total.montoCentimos ??= parcial.montoCentimos;
-        if (total.codigo && total.montoCentimos) break;
+      const lecturas: Lectura[] = [];
+      const inicio = Date.now();
+      // Una foto tomada de costado no siempre se endereza sola: se prueba también girada.
+      for (const vista of [() => cruda, () => pareja, () => girar(pareja, 6), () => girar(pareja, -6)]) {
+        lecturas.push(await leerVista(trabajador, vista()));
+        total.codigo = acordar(lecturas, "codigo");
+        total.montoCentimos = acordar(lecturas, "montoCentimos");
+        if ((total.codigo && total.montoCentimos) || Date.now() - inicio > BASTA) break;
       }
       return total;
     };

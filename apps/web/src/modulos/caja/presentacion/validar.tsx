@@ -123,7 +123,7 @@ function mensaje(r: Validacion | "sin_conexion" | null, buscando: boolean): Mens
   if (r === "sin_conexion") return { tono: DUDA, icono: "espera", titulo: "Sin conexión", texto: "No se pudo consultar. Revisa el internet o verifica con el administrador." };
   switch (r.estado) {
     case "confirmado": return { tono: BIEN, icono: "listo", titulo: "Pago confirmado", texto: `Llegó a las ${mostrarHora(r.recibidoEn)}, de ${r.pagador}` };
-    case "usado": return { tono: MAL, icono: "candado", titulo: "Este pago ya se usó", texto: `No lo aceptes para otra venta. Lo confirmó ${r.atendidoPor} a las ${mostrarHora(r.atendidoEn)}` };
+    case "usado": return { tono: MAL, icono: "candado", titulo: "Este pago ya se usó", texto: `No lo aceptes para otra venta. Ya lo confirmó ${r.atendidoPor === "Administrador" ? "el administrador, desde su panel," : r.atendidoPor} a las ${mostrarHora(r.atendidoEn)}` };
     case "antiguo": return { tono: DUDA, icono: "espera", titulo: "Es un pago de hace varias horas", texto: `Llegó a las ${mostrarHora(r.recibidoEn)} y nadie lo confirmó. Verifica con el administrador.` };
     case "bloqueado": return { tono: MAL, icono: "candado", titulo: "Demasiados intentos", texto: `Vuelve a probar en ${r.minutos} min o verifica con el administrador.` };
     case "sin_senal": return { tono: DUDA, icono: "espera", titulo: "No se puede verificar", texto: "El celular del dueño está sin señal. Consulta con el administrador." };
