@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
+import { MenuCuenta } from "../compartido/ui/menu-cuenta";
 import { olvidarRetenidos } from "../compartido/ui/retenido";
 import { CambiarClave, FormularioIngreso, type ResultadoIngreso } from "../modulos/acceso";
 import { crearClienteNavegador } from "./cliente-navegador";
@@ -50,19 +51,26 @@ export function CambiarClaveConectado({ correo }: { correo: string }) {
   );
 }
 
-export function BotonSalir() {
+function useSalir() {
   const router = useRouter();
-  const [ocupado, setOcupado] = useState(false);
+  const [saliendo, setSaliendo] = useState(false);
+  const salir = async () => {
+    setSaliendo(true);
+    olvidarRetenidos();
+    await crearClienteNavegador().auth.signOut({ scope: "local" });
+    router.replace("/ingresar");
+    router.refresh();
+  };
+  return { salir: () => void salir(), saliendo };
+}
+
+export const CuentaConectada = ({ correo }: { correo: string }) => <MenuCuenta correo={correo} {...useSalir()} />;
+
+export function BotonSalir() {
+  const { salir, saliendo } = useSalir();
   return (
     <button
-      type="button" disabled={ocupado} className="rounded-lg border border-slate-400 bg-superficie px-3 py-2 font-semibold text-tinta hover:bg-slate-50 disabled:opacity-60"
-      onClick={async () => {
-        setOcupado(true);
-        olvidarRetenidos();
-        await crearClienteNavegador().auth.signOut({ scope: "local" });
-        router.replace("/ingresar");
-        router.refresh();
-      }}
+      type="button" disabled={saliendo} onClick={salir} className="rounded-lg border border-slate-400 bg-superficie px-3 py-2 font-semibold text-tinta hover:bg-slate-50 disabled:opacity-60"
     >
       Salir
     </button>

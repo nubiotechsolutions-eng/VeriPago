@@ -223,7 +223,8 @@ test("del ingreso del dueño al pago validado, con corte de internet y revocaci�
   await caja2.reload();
   await expect(caja2.getByRole("heading", { name: "Ingreso del vendedor" })).toBeVisible();
 
-  await page.getByRole("button", { name: "Salir" }).click();
+  await page.getByRole("button", { name: "Mi cuenta" }).click();
+  await page.getByRole("button", { name: "Cerrar sesión" }).click();
   await expect(page).toHaveURL(/\/ingresar$/);
   await page.goto("/panel");
   await expect(page).toHaveURL(/\/ingresar$/);
@@ -304,7 +305,8 @@ test("cada quien activa sus notificaciones y al salir deja de recibirlas", async
   expect(reciben()).toEqual(["f", "t"]);
 
   await page.goto("/panel");
-  await page.getByRole("button", { name: "Salir" }).click();
+  await page.getByRole("button", { name: "Mi cuenta" }).click();
+  await page.getByRole("button", { name: "Cerrar sesión" }).click();
   await expect(page).toHaveURL(/\/ingresar$/);
   expect(reciben()).toEqual(["t"]);
 });
