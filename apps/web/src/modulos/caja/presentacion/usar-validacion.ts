@@ -9,7 +9,7 @@ const ESPERA = 45_000;
 
 export type EstadoValidacion = { pago: PagoBuscado; buscando: boolean; resultado: Validacion | "sin_conexion" | null };
 
-export function useValidacion(fuente: FuenteCaja, alConfirmar: () => void) {
+export function useValidacion(fuente: FuenteCaja, alConfirmar: (intento: string) => void) {
   const [estado, setEstado] = useState<EstadoValidacion | null>(null);
   const turno = useRef(0);
   const intento = useRef("");
@@ -32,7 +32,7 @@ export function useValidacion(fuente: FuenteCaja, alConfirmar: () => void) {
       if (!seguir) {
         if (resultado !== "sin_conexion" && resultado.estado === "confirmado") {
           anunciarConfirmado(resultado.montoCentimos);
-          alConfirmar();
+          alConfirmar(intento.current);
         }
         return;
       }

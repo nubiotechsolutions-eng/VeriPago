@@ -9,7 +9,7 @@ const esquema = z.object({
   porDia: z.array(z.object({ dia: z.string(), cantidad: z.int(), totalCentimos: z.int() })),
   pagos: z.array(z.object({
     id: z.string(), sucursal: z.string(), pagador: z.string(), montoCentimos: z.int(), codigo: z.string().nullable(),
-    recibidoEn: z.string(), atendido: z.boolean(), atendidoPor: z.string().nullable(),
+    recibidoEn: z.string(), atendido: z.boolean(), atendidoPor: z.string().nullable(), conFoto: z.boolean().default(false),
   })),
 });
 

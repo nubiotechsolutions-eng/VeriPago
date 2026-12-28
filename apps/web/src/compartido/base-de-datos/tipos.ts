@@ -167,14 +167,14 @@ isOneToOne: false
                   ]
                 },"pagos": {
                   Row: {
-                    "atendido_en": string | null,"atendido_por": string | null,"atendido_por_dueno": boolean,"codigo": string | null,"dispositivo_id": string,"estado": string,"evento_id": string,"id": string,"monto_centimos": number,"negocio_id": string,"notificado_en": string | null,"origen": string,"pagador": string,"recibido_en": string,"sucursal_id": string,"turno_id": string | null
+                    "atendido_en": string | null,"atendido_por": string | null,"atendido_por_dueno": boolean,"codigo": string | null,"dispositivo_id": string,"estado": string,"evento_id": string,"foto_en": string | null,"id": string,"monto_centimos": number,"negocio_id": string,"notificado_en": string | null,"origen": string,"pagador": string,"recibido_en": string,"sucursal_id": string,"turno_id": string | null,"validacion_id": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "atendido_en"?: string | null,"atendido_por"?: string | null,"atendido_por_dueno"?: boolean,"codigo"?: string | null,"dispositivo_id": string,"estado"?: string,"evento_id": string,"id"?: string,"monto_centimos": number,"negocio_id": string,"notificado_en"?: string | null,"origen": string,"pagador": string,"recibido_en"?: string,"sucursal_id": string,"turno_id"?: string | null
+                    "atendido_en"?: string | null,"atendido_por"?: string | null,"atendido_por_dueno"?: boolean,"codigo"?: string | null,"dispositivo_id": string,"estado"?: string,"evento_id": string,"foto_en"?: string | null,"id"?: string,"monto_centimos": number,"negocio_id": string,"notificado_en"?: string | null,"origen": string,"pagador": string,"recibido_en"?: string,"sucursal_id": string,"turno_id"?: string | null,"validacion_id"?: string | null
                   }
                   Update: {
-                    "atendido_en"?: string | null,"atendido_por"?: string | null,"atendido_por_dueno"?: boolean,"codigo"?: string | null,"dispositivo_id"?: string,"estado"?: string,"evento_id"?: string,"id"?: string,"monto_centimos"?: number,"negocio_id"?: string,"notificado_en"?: string | null,"origen"?: string,"pagador"?: string,"recibido_en"?: string,"sucursal_id"?: string,"turno_id"?: string | null
+                    "atendido_en"?: string | null,"atendido_por"?: string | null,"atendido_por_dueno"?: boolean,"codigo"?: string | null,"dispositivo_id"?: string,"estado"?: string,"evento_id"?: string,"foto_en"?: string | null,"id"?: string,"monto_centimos"?: number,"negocio_id"?: string,"notificado_en"?: string | null,"origen"?: string,"pagador"?: string,"recibido_en"?: string,"sucursal_id"?: string,"turno_id"?: string | null,"validacion_id"?: string | null
                   }
                   Relationships: [
                     {

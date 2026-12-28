@@ -11,6 +11,8 @@ const LADO_BUSQUEDA = 480;
 const LADO_RECORTE = 3200;
 const ANCHO_TARJETA = 900;
 const MARGEN = 40;
+/** Para guardar: se lee bien y pesa alrededor de 200 KB. */
+const LADO_GUARDADO = 1400;
 const ESPERA = 45_000;
 /** Pasado este tiempo no se prueba otra vista: se entrega lo que ya se leyó. */
 const BASTA = 12_000;
@@ -170,6 +172,13 @@ function acordar<C extends keyof DatosComprobante>(lecturas: Lectura[], campo: C
 
 export const lectorFoto: LectorFoto = {
   preparar: () => void preparar().catch(soltar),
+
+  async achicar(archivo) {
+    const foto = await createImageBitmap(archivo);
+    const tela = escalar(foto, LADO_GUARDADO);
+    foto.close();
+    return new Promise((listo, fallar) => tela.toBlob((b) => (b ? listo(b) : fallar(new Error("No se pudo preparar la foto"))), "image/jpeg", 0.75));
+  },
 
   async leer(archivo) {
     let reloj: ReturnType<typeof setTimeout> | undefined;

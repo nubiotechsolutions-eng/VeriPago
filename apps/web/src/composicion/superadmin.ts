@@ -9,6 +9,7 @@ import { crearGenerarCodigoCaja } from "../modulos/terminales/aplicacion/vincula
 import { crearVinculacionSupabase } from "../modulos/terminales/infraestructura/terminales-supabase";
 import { conexion, mostrarCodigoVendedor } from "./accesos";
 import { accionProtegida, administracion, cuentas } from "./administracion";
+import { fotos } from "./fotos";
 import { clienteServidor, entorno } from "./servidor";
 
 const esquemaAlta = z.object({
@@ -54,7 +55,12 @@ export async function reactivarNegocio(negocioId: string, motivo: string) {
 export async function eliminarNegocio(negocioId: string, nombre: string, motivo: string) {
   const datos = esquemaBaja.extend({ nombre: z.string().trim().min(1).max(120) }).safeParse({ negocioId, nombre, motivo });
   if (!datos.success) return { error: "Escribe el motivo y el nombre del negocio." };
-  return accionProtegida(async (actor) => ({ cuentas: await administracion.eliminarNegocio(actor, datos.data) }));
+  return accionProtegida(async (actor) => {
+    const eliminadas = await administracion.eliminarNegocio(actor, datos.data);
+    // La base ya comprobó el permiso. El negocio ya no existe: si esto falla, se anota y no se repite el borrado.
+    await fotos.borrarDeNegocio(datos.data.negocioId).catch((e: unknown) => console.error("Falla al borrar fotos:", datos.data.negocioId, e instanceof Error ? e.message : ""));
+    return { cuentas: eliminadas };
+  });
 }
 
 async function leerAccesos(actor: string, negocioId: string): Promise<AccesosSucursal[]> {

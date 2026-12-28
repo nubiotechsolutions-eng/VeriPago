@@ -6,6 +6,7 @@ import { mostrarDia, mostrarHora } from "../fechas/fechas";
 import { Icono } from "./iconos";
 import { BotonConfirmar, type ConfirmarPago } from "./confirmar-pago";
 import { TARJETA } from "./tarjeta";
+import { VerFoto } from "./ver-foto";
 
 export type FilaPago = {
   id: string;
@@ -18,6 +19,8 @@ export type FilaPago = {
   destacado?: boolean;
   retraso?: boolean;
   sucursal?: string;
+  /** Solo para el administrador. */
+  conFoto?: boolean;
 };
 
 const ATENDIDOS_A_LA_VISTA = 5;
@@ -79,6 +82,7 @@ function Fila({ fila: f, accion, conFecha }: { fila: FilaPago; accion: ((fila: F
       <span className="order-5 min-w-0 break-words md:order-none">
         {f.pagador}
         {f.retraso && <span className="block text-sm font-semibold text-amber-900">Llegó con retraso</span>}
+        {f.conFoto && <VerFoto pagoId={f.id} pagador={f.pagador} />}
       </span>
       {f.sucursal !== undefined && <span className="order-7 col-span-2 min-w-0 break-words text-slate-600 md:order-none md:col-span-1"><span className="md:sr-only">Sucursal: </span>{f.sucursal}</span>}
       <span className="order-4 text-right text-slate-600 md:order-none md:text-left">{conFecha && <span className="block">{mostrarDia(f.recibidoEn)}</span>}{mostrarHora(f.recibidoEn)}</span>

@@ -21,7 +21,7 @@ export async function leerPanel(cliente: Cliente, usuarioId: string): Promise<Ne
     cliente.from("dispositivos").select("id, sucursal_id, ultima_senal_en").in("negocio_id", ids).is("revocado_en", null),
     // Incluye las quitadas: sus nombres siguen en los pagos que atendieron.
     cliente.from("terminales").select("id, sucursal_id, nombre, revocado_en").in("negocio_id", ids).order("nombre"),
-    cliente.from("pagos").select("id, sucursal_id, pagador, monto_centimos, codigo, recibido_en, estado, atendido_por").in("negocio_id", ids)
+    cliente.from("pagos").select("id, sucursal_id, pagador, monto_centimos, codigo, recibido_en, estado, atendido_por, foto_en").in("negocio_id", ids)
       .gte("recibido_en", inicioDeHoy(new Date()).toISOString()).order("recibido_en", { ascending: false }).limit(1000),
   ]);
   for (const { error } of [negocios, sucursales, lectores, cajas, pagos]) {
@@ -41,7 +41,7 @@ export async function leerPanel(cliente: Cliente, usuarioId: string): Promise<Ne
         cajas: cajas.data!.filter((c) => c.sucursal_id === s.id && c.revocado_en === null).map((c) => ({ id: c.id, nombre: c.nombre })),
         pagos: pagos.data!.filter((p) => p.sucursal_id === s.id).map((p) => ({
           id: p.id, pagador: p.pagador, montoCentimos: p.monto_centimos, codigo: p.codigo,
-          recibidoEn: p.recibido_en, atendido: p.estado === "atendido",
+          recibidoEn: p.recibido_en, atendido: p.estado === "atendido", conFoto: p.foto_en !== null,
           // Atendido sin caja: lo confirmó el administrador.
           atendidoPor: cajas.data!.find((c) => c.id === p.atendido_por)?.nombre ?? (p.estado === "atendido" ? "Administrador" : null),
         })),
@@ -99,13 +99,13 @@ export async function leerCaja(cliente: Cliente, sucursales: { id: string; nombr
   const sucursal = sucursales.find((s) => s.id === caja.data?.sucursal_id);
   if (!caja.data || !sucursal) return null;
   const { nombre } = caja.data;
-  const pagos = await cliente.from("pagos").select("id, pagador, monto_centimos, codigo, recibido_en").eq("atendido_por", id)
+  const pagos = await cliente.from("pagos").select("id, pagador, monto_centimos, codigo, recibido_en, foto_en").eq("atendido_por", id)
     .gte("recibido_en", inicioDeHoy(new Date()).toISOString()).order("recibido_en", { ascending: false }).limit(1000);
   if (pagos.error) throw new Error(`No se pudo leer la caja (${pagos.error.code})`);
   return {
     id, nombre, sucursal: sucursal.nombre, sucursalId: sucursal.id,
     pagos: pagos.data.map((p) => ({
-      id: p.id, pagador: p.pagador, montoCentimos: p.monto_centimos, codigo: p.codigo, recibidoEn: p.recibido_en, atendido: true, atendidoPor: nombre,
+      id: p.id, pagador: p.pagador, montoCentimos: p.monto_centimos, codigo: p.codigo, recibidoEn: p.recibido_en, atendido: true, atendidoPor: nombre, conFoto: p.foto_en !== null,
     })),
   };
 }

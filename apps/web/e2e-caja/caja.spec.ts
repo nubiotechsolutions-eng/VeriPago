@@ -165,6 +165,20 @@ test("del ingreso del dueño al pago validado, con corte de internet y revocaci�
   await expect(dato(page, "Avisos de pago")).toContainText("1 sin atender");
   await expect(atendido(page).filter({ hasText: "007" })).toContainText(ganadora);
 
+  // La foto que confirmó un pago queda para el administrador; la que no confirmó nada, no.
+  const verFoto = page.getByRole("button", { name: /^Ver foto del pago/ });
+  await expect(verFoto).toHaveCount(1);
+  await verFoto.click();
+  const foto = page.getByRole("img", { name: "Foto que tomó el vendedor" });
+  await expect.poll(() => foto.evaluate((x: HTMLImageElement) => x.naturalWidth)).toBeGreaterThan(300);
+  const descarga = (await page.getByRole("link", { name: "Descargar", exact: true }).getAttribute("href"))!;
+  const bajada = await page.request.get(descarga);
+  expect(bajada.headers()["content-disposition"]).toContain("attachment");
+  expect(bajada.headers()["content-type"]).toBe("image/jpeg");
+  expect((await caja1.request.get(descarga)).status()).toBe(401);
+  expect((await caja1.request.post(`/api/v1/foto?intento=${randomUUID()}`, { data: "x" })).status()).toBe(401);
+  await page.keyboard.press("Escape");
+
   // En otra sección, el pago se avisa por encima de todo durante unos 7 segundos.
   const aviso = page.getByRole("region", { name: "Pagos nuevos" });
   await page.getByRole("link", { name: "Sucursales", exact: true }).filter({ visible: true }).click();

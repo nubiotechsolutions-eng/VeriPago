@@ -3,7 +3,7 @@ import { leerRango, type Rango } from "../../../compartido/fechas/rango";
 
 export type PagoHistorial = {
   id: string; sucursal: string; pagador: string; montoCentimos: number; codigo: string | null;
-  recibidoEn: string; atendido: boolean; atendidoPor: string | null;
+  recibidoEn: string; atendido: boolean; atendidoPor: string | null; conFoto?: boolean;
 };
 export type Historial = {
   cantidad: number; totalCentimos: number; sinAtender: number;

@@ -57,6 +57,18 @@ export function crearCajaSupabase(obtener: () => SupabaseClient<Database>): Fuen
       return esquemaValidacion.parse(data);
     },
 
+    async guardarFoto(intento, foto) {
+      const { data } = await obtener().auth.getSession();
+      if (!data.session) return;
+      const respuesta = await fetch(`/api/v1/foto?intento=${intento}`, {
+        method: "POST",
+        headers: { Authorization: `Bearer ${data.session.access_token}`, "Content-Type": "image/jpeg" },
+        body: foto,
+        signal: AbortSignal.timeout(30_000),
+      });
+      if (respuesta.status >= 500 || respuesta.status === 429) throw new Error("No se pudo guardar la foto");
+    },
+
     escuchar(sucursalId, alNovedad, alCambiar) {
       const cliente = obtener();
       const canal = cliente

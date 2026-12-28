@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState, type ReactNode } from "react";
+import { useCallback, useRef, useState, type ReactNode } from "react";
 import { formatearSoles } from "../../../compartido/dinero/dinero";
 import { mostrarHora } from "../../../compartido/fechas/fechas";
 import { BOTON, Campo } from "../../../compartido/ui/campo";
@@ -23,7 +23,14 @@ export function Validar({ fuente, lector, nombreYape, alConfirmar }: { fuente: F
   const [leyendo, setLeyendo] = useState(false);
   const [aviso, setAviso] = useState("");
   const lectura = useRef(0);
-  const { estado, validar, repetir, limpiar } = useValidacion(fuente, alConfirmar);
+  const foto = useRef<Blob | null>(null);
+  const guardar = useCallback((intento: string) => {
+    alConfirmar();
+    const confirmada = foto.current;
+    foto.current = null;
+    if (confirmada) void guardarFoto(fuente, lector, intento, confirmada);
+  }, [fuente, lector, alConfirmar]);
+  const { estado, validar, repetir, limpiar } = useValidacion(fuente, guardar);
 
   const enviar = (m: string, c: string) => {
     const montoCentimos = leerMonto(m.trim());
@@ -33,8 +40,9 @@ export function Validar({ fuente, lector, nombreYape, alConfirmar }: { fuente: F
     validar({ montoCentimos, codigo: c });
   };
 
-  const alElegir = async (foto: File | undefined) => {
-    if (!foto) return;
+  const alElegir = async (elegida: File | undefined) => {
+    if (!elegida) return;
+    foto.current = elegida;
     const mia = ++lectura.current;
     setMonto("");
     setCodigo("");
@@ -42,7 +50,7 @@ export function Validar({ fuente, lector, nombreYape, alConfirmar }: { fuente: F
     setAviso("");
     setLeyendo(true);
     try {
-      const leido = await lector.leer(foto);
+      const leido = await lector.leer(elegida);
       if (lectura.current !== mia) return;
       const m = leido.montoCentimos === null ? "" : enSoles(leido.montoCentimos);
       const c = leido.codigo ?? "";
@@ -59,6 +67,7 @@ export function Validar({ fuente, lector, nombreYape, alConfirmar }: { fuente: F
 
   const otro = () => {
     limpiar();
+    foto.current = null;
     setMonto("");
     setCodigo("");
     setReceptor(null);
@@ -98,9 +107,25 @@ export function Validar({ fuente, lector, nombreYape, alConfirmar }: { fuente: F
         <p role="alert" className="min-h-6 pt-2 font-semibold text-red-800">{aviso}</p>
         <button className={`${BOTON} mt-1 w-full text-lg`}>Validar pago</button>
       </form>
-      <p className="mt-3 text-sm text-slate-600">La foto se lee en este equipo: no se guarda ni se envía.</p>
+      <p className="mt-3 text-sm text-slate-600">La foto se lee en este equipo. Si el pago se confirma, se guarda 90 días para el administrador.</p>
     </section>
   );
+}
+
+/** El pago ya está confirmado: si la foto no se puede guardar, no se molesta al vendedor. */
+async function guardarFoto(fuente: FuenteCaja, lector: LectorFoto, intento: string, foto: Blob) {
+  try {
+    const liviana = await lector.achicar(foto);
+    for (let i = 0; i < 3; i++) {
+      try {
+        return await fuente.guardarFoto(intento, liviana);
+      } catch {
+        await new Promise((listo) => setTimeout(listo, 3_000 * (i + 1)));
+      }
+    }
+  } catch {
+    // Imagen dañada: no hay nada que guardar.
+  }
 }
 
 function Foto({ clase, camara = false, alElegir, children }: { clase: string; camara?: boolean; alElegir: (foto: File | undefined) => void; children: ReactNode }) {
