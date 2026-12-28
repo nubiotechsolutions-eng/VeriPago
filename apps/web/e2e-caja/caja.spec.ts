@@ -129,7 +129,6 @@ test("del ingreso del due√±o al pago validado, con corte de internet y revocaci√
   await caja1.getByRole("button", { name: "Validar otro pago" }).click();
   await caja1.getByLabel("Elegir una captura").setInputFiles(await captura(page, "48.00", "264"));
   await expect(resultado(caja1)).toContainText("Pago confirmado", { timeout: 60_000 });
-  await caja1.screenshot({ path: test.info().outputPath("confirmado.png"), fullPage: true });
 
   // Sin internet no afirma nada.
   await caja1.context().setOffline(true);
@@ -151,7 +150,8 @@ test("del ingreso del due√±o al pago validado, con corte de internet y revocaci√
   const aviso = page.getByRole("region", { name: "Pagos nuevos" });
   await page.getByRole("link", { name: "Sucursales", exact: true }).filter({ visible: true }).click();
   await expect(page).toHaveURL(/\/panel\/sucursales$/);
-  await expect(aviso.getByText("Nuevo Yape")).toHaveCount(0, { timeout: 9_000 });
+  // Hay m√°s de tres: los que no caben esperan su turno.
+  await expect(aviso.getByText("Nuevo Yape")).toHaveCount(0, { timeout: 20_000 });
   await yape(page, "444", "12");
   await expect(aviso).toContainText("S/ 12.00", { timeout: 5_000 });
   await page.waitForTimeout(5_000);
