@@ -2,10 +2,15 @@ import type { Worker } from "tesseract.js";
 import type { LectorFoto } from "../aplicacion/puertos";
 import { buscarSeguridad, leerCodigo, leerCodigoSuelto, leerMonto, leerMontoComprobante, type DatosComprobante, type DatosFoto, type Palabra } from "../dominio/comprobante";
 import { leerReceptor } from "../dominio/receptor";
+import { altoDerecho, buscarTarjeta, enderezar } from "../dominio/tarjeta";
 import { separarTrazos, trazosDelCodigo, trazosDelMonto, type Trazo } from "../dominio/trazos";
 
 const CARPETA = "/lector/7";
 const LADO_MAXIMO = 1800;
+const LADO_BUSQUEDA = 480;
+const LADO_RECORTE = 3200;
+const ANCHO_TARJETA = 900;
+const MARGEN = 40;
 const ESPERA = 45_000;
 /** Pasado este tiempo no se prueba otra vista: se entrega lo que ya se leyó. */
 const BASTA = 12_000;
@@ -41,10 +46,28 @@ function lienzo(ancho: number, alto: number) {
   return { tela, dibujo };
 }
 
-function escalar(foto: ImageBitmap): HTMLCanvasElement {
-  const escala = Math.min(1, LADO_MAXIMO / Math.max(foto.width, foto.height));
+function escalar(foto: ImageBitmap, lado: number): HTMLCanvasElement {
+  const escala = Math.min(1, lado / Math.max(foto.width, foto.height));
   const { tela, dibujo } = lienzo(foto.width * escala, foto.height * escala);
   dibujo.drawImage(foto, 0, 0, tela.width, tela.height);
+  return tela;
+}
+
+/** Solo la tarjeta de Yape, derecha y grande: en una foto ocupa apenas una parte. */
+function recortarTarjeta(foto: ImageBitmap): HTMLCanvasElement | null {
+  const chica = escalar(foto, LADO_BUSQUEDA);
+  const datos = (t: HTMLCanvasElement) => t.getContext("2d")!.getImageData(0, 0, t.width, t.height).data;
+  const halladas = buscarTarjeta(datos(chica), chica.width, chica.height);
+  if (!halladas) return null;
+  // Se achica antes de enderezar para que las rayas de la pantalla se promedien.
+  const anchoTarjeta = Math.hypot(halladas[1].x - halladas[0].x, halladas[1].y - halladas[0].y) / chica.width;
+  const lado = (ANCHO_TARJETA * 1.3 / anchoTarjeta) * (Math.max(foto.width, foto.height) / foto.width);
+  const grande = escalar(foto, Math.min(LADO_RECORTE, lado));
+  const escala = grande.width / chica.width;
+  const esquinas = halladas.map((p) => ({ x: p.x * escala, y: p.y * escala })) as typeof halladas;
+  const alto = altoDerecho(esquinas, ANCHO_TARJETA);
+  const { tela, dibujo } = lienzo(ANCHO_TARJETA + MARGEN * 2, alto + MARGEN * 2);
+  dibujo.putImageData(new ImageData(enderezar(datos(grande), grande.width, grande.height, esquinas, ANCHO_TARJETA, alto), ANCHO_TARJETA, alto), MARGEN, MARGEN);
   return tela;
 }
 
@@ -155,14 +178,17 @@ export const lectorFoto: LectorFoto = {
     });
     const trabajo = async () => {
       const [trabajador, foto] = await Promise.all([preparar(), createImageBitmap(archivo)]);
-      const cruda = escalar(foto);
+      const tarjeta = recortarTarjeta(foto);
+      const cruda = escalar(foto, LADO_MAXIMO);
       foto.close();
-      const pareja = normalizar(cruda);
       const total: DatosFoto = { montoCentimos: null, codigo: null, receptor: null };
       const lecturas: Lectura[] = [];
       const inicio = Date.now();
-      // Una foto tomada de costado no siempre se endereza sola: se prueba también girada.
-      for (const vista of [() => cruda, () => pareja, () => girar(pareja, 6), () => girar(pareja, -6)]) {
+      // Primero la tarjeta sola. Si no se encontró, la foto entera, que de costado no siempre se endereza sola.
+      const vistas = tarjeta
+        ? [() => normalizar(tarjeta), () => tarjeta, () => cruda, () => normalizar(cruda)]
+        : [() => cruda, () => normalizar(cruda), () => girar(normalizar(cruda), 6), () => girar(normalizar(cruda), -6)];
+      for (const vista of vistas) {
         lecturas.push(await leerVista(trabajador, vista()));
         total.receptor ??= lecturas.at(-1)!.receptor;
         total.codigo = acordar(lecturas, "codigo");
