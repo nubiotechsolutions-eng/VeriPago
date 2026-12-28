@@ -1,4 +1,4 @@
-export type EstadoAvisos = "activo" | "por_activar" | "bloqueado" | "falta_instalar" | "no_disponible";
+export type EstadoAvisos = "activo" | "por_activar" | "bloqueado" | "no_disponible";
 
 /** Las notificaciones de este celular o computadora. */
 export type EquipoAvisos = {

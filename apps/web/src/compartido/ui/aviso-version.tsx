@@ -2,6 +2,8 @@
 
 import { useEffect, useRef, useState } from "react";
 import { BOTON } from "./campo";
+// Va en todas las páginas: así no se pierde la oferta de instalar que Chrome hace al cargar.
+import "./instalacion";
 
 const CADA = 30 * 60_000;
 const PAUSA = 60_000;

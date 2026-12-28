@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { devices, expect, test, type BrowserContextOptions } from "@playwright/test";
 import { NOMBRE_PRODUCTO } from "../src/compartido/config/producto";
 
 test("la dirección principal abre el ingreso, y las pestañas cambian solo el formulario", async ({ page }) => {
@@ -70,4 +70,39 @@ test("el administrador y el vendedor instalan cada uno su app", async ({ page })
     const manifiesto = await page.request.get((await enlaces.getAttribute("href"))!);
     expect(await manifiesto.json()).toMatchObject({ start_url: inicio, id: inicio });
   }
+});
+
+test("ofrece descargar la app solo a quien no la tiene", async ({ page, browser, baseURL }) => {
+  const boton = page.getByRole("button", { name: "Descargar app" });
+  const ofrecer = () => page.evaluate(() => window.dispatchEvent(Object.assign(new Event("beforeinstallprompt"), {
+    prompt: async () => Object.assign(window, { pedida: true }), userChoice: Promise.resolve({ outcome: "accepted" }),
+  })));
+  await page.goto("/ingresar", { waitUntil: "networkidle" });
+  await ofrecer();
+  // Sigue disponible al cambiar de pestaña sin recargar.
+  await page.getByRole("link", { name: "Vendedor" }).click();
+  await expect(page.getByLabel("Código")).toBeVisible();
+  await boton.click();
+  expect(await page.evaluate(() => "pedida" in window)).toBe(true);
+  await expect(boton).toHaveCount(0);
+
+  // El iPhone no la instala con un botón: se explican los pasos, hasta que diga que ya la tiene.
+  const contexto = await browser.newContext({ ...devices["iPhone 15"], defaultBrowserType: undefined, baseURL } as BrowserContextOptions);
+  const iphone = await contexto.newPage();
+  await iphone.goto("/ingresar");
+  const enIphone = iphone.getByRole("button", { name: "Descargar app" });
+  await enIphone.click();
+  await expect(iphone.getByRole("dialog")).toContainText("Agregar a inicio");
+  await iphone.screenshot({ path: test.info().outputPath("iphone.png") });
+  await iphone.getByRole("button", { name: "Ya la tengo" }).click();
+  await expect(enIphone).toHaveCount(0);
+  await iphone.reload({ waitUntil: "networkidle" });
+  await expect(enIphone).toHaveCount(0);
+
+  // Abierta desde su ícono, tampoco.
+  await iphone.evaluate(() => localStorage.clear());
+  await iphone.addInitScript(() => Object.defineProperty(navigator, "standalone", { value: true }));
+  await iphone.reload({ waitUntil: "networkidle" });
+  await expect(enIphone).toHaveCount(0);
+  await contexto.close();
 });

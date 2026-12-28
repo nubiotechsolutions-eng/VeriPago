@@ -24,8 +24,8 @@ function alActivar({ active, waiting, installing }: ServiceWorkerRegistration): 
 export function crearEquipoNavegador(alcance: "/caja" | "/panel", clavePublica: string, guardar: (s: Suscripcion) => Promise<void>): EquipoAvisos {
   const estado = (): EstadoAvisos => {
     if ("Notification" in window && "PushManager" in window && "serviceWorker" in navigator) return PERMISO[Notification.permission];
-    // En iPhone solo existen con la app agregada a la pantalla de inicio.
-    return /iPhone|iPad/.test(navigator.userAgent) ? "falta_instalar" : "no_disponible";
+    // En iPhone solo existen con la app instalada: lo explica el botón "Descargar app".
+    return "no_disponible";
   };
   return {
     estado,

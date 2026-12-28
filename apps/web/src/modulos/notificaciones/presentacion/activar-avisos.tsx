@@ -5,7 +5,6 @@ import type { EquipoAvisos, EstadoAvisos } from "../aplicacion/puertos";
 const AYUDA: Partial<Record<EstadoAvisos, string>> = {
   por_activar: "Recibe una notificación cuando llegue un Yape, aunque la app esté cerrada.",
   bloqueado: "Las notificaciones están bloqueadas. Permítelas en los ajustes de este equipo para enterarte cuando llegue un Yape.",
-  falta_instalar: "Para recibir notificaciones en tu iPhone: toca Compartir, luego Agregar a inicio, y abre la app desde ese ícono.",
 };
 
 /** No ocupa lugar cuando ya están activas o el equipo no las admite. */

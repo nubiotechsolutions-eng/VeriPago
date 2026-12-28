@@ -2,6 +2,7 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { NOMBRE_PRODUCTO } from "../config/producto";
 import { BotonTema } from "./boton-tema";
+import { DescargarApp } from "./descargar-app";
 import { Icono } from "./iconos";
 import { LogoAbierto, Ondas } from "./marca";
 
@@ -51,6 +52,7 @@ export function Portada({ actual, titulo, texto, children }: { actual: "/ingresa
           <h1 className="mt-6 text-center text-2xl font-bold text-tinta">{titulo}</h1>
           <p className="mt-1 text-center text-slate-600">{texto}</p>
           {children}
+          <DescargarApp className="mt-6 w-full" />
         </div>
       </main>
     </div>
