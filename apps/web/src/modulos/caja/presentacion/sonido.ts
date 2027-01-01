@@ -32,9 +32,9 @@ export function anunciarConfirmado(montoCentimos: number) {
   decir(textoVoz(montoCentimos));
 }
 
-/** Sin monto: el vendedor todavía no sabe cuál es. En la app de Android ya lo dice la notificación. */
+/** Solo en la app de Android, donde lo dice la notificación. Si no tiene permiso para notificar, lo dice la página. En la web no se oye. */
 export function anunciarRecibido() {
-  if (!(enAppAndroid() && "Notification" in window && Notification.permission === "granted")) decir("Pago recibido");
+  if (enAppAndroid() && !("Notification" in window && Notification.permission === "granted")) decir("Pago recibido");
 }
 
 function decir(texto: string) {

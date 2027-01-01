@@ -115,17 +115,18 @@ test("del ingreso del dueño al pago validado, con corte de internet y revocaci�
   // El vendedor no ve lo que llega: pregunta por un pago.
   await yape(page, "007");
   await validar(caja1, "25", "008");
-  await expect(resultado(caja1)).toContainText("Todavía no llega");
+  await expect(resultado(caja1)).toContainText("Este pago no existe");
   await expect(caja1.getByText("Persona Eje*")).toHaveCount(0);
 
-  // El que llega mientras espera se confirma solo.
+  // Si no está, se dice de una vez; si llega después, se busca otra vez.
   await validar(caja1, "31.50", "555");
-  await expect(resultado(caja1)).toContainText("Todavía no llega");
+  await expect(resultado(caja1)).toContainText("Este pago no existe");
   await yape(page, "555", "31.50");
   // El otro vendedor sabe que llegó un pago, pero no cuál ni puede confirmarlo desde ahí.
   const recibido = caja2.getByRole("region", { name: "Pago recibido" });
   await expect(recibido).toContainText("Pago recibido", { timeout: 15_000 });
   await expect(recibido).not.toContainText(/31|555|Persona|Confirmar/);
+  await caja1.getByRole("button", { name: "Buscar otra vez" }).click();
   await expect(resultado(caja1)).toContainText("Pago confirmado", { timeout: 15_000 });
 
   // Dos vendedores con la misma captura: solo uno la usa.
@@ -146,7 +147,7 @@ test("del ingreso del dueño al pago validado, con corte de internet y revocaci�
   await caja1.getByRole("button", { name: "Validar otro pago" }).click();
   await caja1.getByLabel("Elegir una captura").setInputFiles(await captura(page, "48.00", "264"));
   await expect(resultado(caja1)).toContainText("Pago confirmado", { timeout: 60_000 });
-  expect(await caja1.evaluate(() => (window as unknown as { dicho: string[] }).dicho.filter((x) => x.trim()))).toEqual(["Pago recibido", "Pago confirmado. 48 soles"]);
+  expect(await caja1.evaluate(() => (window as unknown as { dicho: string[] }).dicho.filter((x) => x.trim()))).toEqual(["Pago confirmado. 48 soles"]);
 
   // Si no llega y la foto muestra otro nombre, lo avisa.
   await caja1.getByRole("button", { name: "Validar otro pago" }).click();
@@ -159,7 +160,12 @@ test("del ingreso del dueño al pago validado, con corte de internet y revocaci�
   await validar(caja1, "20", "111");
   await expect(resultado(caja1)).toContainText("Sin conexión");
   await caja1.context().setOffline(false);
-  await expect(resultado(caja1)).toContainText("Todavía no llega", { timeout: 20_000 });
+  // Si volvió el internet durante los reintentos, responde solo; si no, con el botón.
+  await expect(async () => {
+    const otraVez = caja1.getByRole("button", { name: "Buscar otra vez" });
+    if (!(await resultado(caja1).innerText()).includes("no existe") && (await otraVez.isVisible())) await otraVez.click();
+    await expect(resultado(caja1)).toContainText("Este pago no existe", { timeout: 2_000 });
+  }).toPass({ timeout: 20_000 });
 
   // El panel del dueño recibe el pago en vivo, sin recargar: consultar por su cuenta tardaría 30 segundos.
   await expect(page.getByRole("status").filter({ hasText: "Pagos en vivo" })).toBeVisible();

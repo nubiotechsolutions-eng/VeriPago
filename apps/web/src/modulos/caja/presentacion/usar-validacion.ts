@@ -1,11 +1,11 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { FuenteCaja, PagoBuscado } from "../aplicacion/puertos";
 import { anunciarConfirmado } from "./sonido";
-import { puedeCambiar, type Validacion } from "../dominio/validacion";
+import type { Validacion } from "../dominio/validacion";
 
-const CADA = 2_500;
-/** El aviso de Yape puede tardar: se espera antes de decir que no llegó. */
-const ESPERA = 45_000;
+/** Solo se reintenta si falló el internet. El Yape llega antes que la foto: si no está, se dice de una vez. */
+const CADA = 1_500;
+const ESPERA = 6_000;
 
 export type EstadoValidacion = { pago: PagoBuscado; buscando: boolean; resultado: Validacion | "sin_conexion" | null };
 
@@ -27,7 +27,7 @@ export function useValidacion(fuente: FuenteCaja, alConfirmar: (intento: string)
         resultado = "sin_conexion";
       }
       if (!vigente()) return;
-      const seguir = (resultado === "sin_conexion" || puedeCambiar(resultado)) && Date.now() < fin;
+      const seguir = resultado === "sin_conexion" && Date.now() < fin;
       setEstado({ pago, buscando: seguir, resultado });
       if (!seguir) {
         if (resultado !== "sin_conexion" && resultado.estado === "confirmado") {

@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useRef, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { formatearSoles } from "../../../compartido/dinero/dinero";
 import { mostrarHora } from "../../../compartido/fechas/fechas";
 import { BOTON, Campo } from "../../../compartido/ui/campo";
@@ -23,6 +23,8 @@ export function Validar({ fuente, lector, nombreYape, alConfirmar }: { fuente: F
   const [leyendo, setLeyendo] = useState(false);
   const [aviso, setAviso] = useState("");
   const lectura = useRef(0);
+  // Se descarga al abrir la pantalla: así ya está listo cuando se toma la foto.
+  useEffect(() => lector.preparar(), [lector]);
   const foto = useRef<Blob | null>(null);
   const guardar = useCallback((intento: string) => {
     alConfirmar();
@@ -81,11 +83,11 @@ export function Validar({ fuente, lector, nombreYape, alConfirmar }: { fuente: F
       {leyendo ? (
         <div role="status" className="mt-4 rounded-xl bg-marca-suave p-6 text-center">
           <p className="text-lg font-semibold text-marca">Leyendo la foto…</p>
-          <p className="text-slate-700">La primera vez puede tardar un poco más.</p>
+          <p className="text-slate-700">Son unos segundos.</p>
           <button type="button" onClick={() => { lectura.current++; setLeyendo(false); }} className="mt-2 p-2 font-semibold text-marca underline">Mejor escribo los datos</button>
         </div>
       ) : (
-        <div className="mt-4 grid gap-3 sm:grid-cols-2" onPointerDown={() => lector.preparar()}>
+        <div className="mt-4 grid gap-3 sm:grid-cols-2">
           <Foto clase={`${BOTON} text-lg`} camara alElegir={alElegir}>Tomar foto</Foto>
           <Foto clase={SECUNDARIO} alElegir={alElegir}>Elegir una captura</Foto>
         </div>
@@ -151,7 +153,7 @@ const MAL = "border-red-300 bg-red-100 text-red-900";
 
 type OtroReceptor = { leido: string; esperado: string } | null;
 
-function mensaje(r: Validacion | "sin_conexion" | null, buscando: boolean, otro: OtroReceptor): Mensaje {
+function mensaje(r: Validacion | "sin_conexion" | null, otro: OtroReceptor): Mensaje {
   if (r === null) return { tono: DUDA, icono: "espera", titulo: "Buscando el pago…", texto: "Espera un momento." };
   if (r === "sin_conexion") return { tono: DUDA, icono: "espera", titulo: "Sin conexión", texto: "No se pudo consultar. Revisa el internet o verifica con el administrador." };
   switch (r.estado) {
@@ -163,14 +165,12 @@ function mensaje(r: Validacion | "sin_conexion" | null, buscando: boolean, otro:
     case "ilegible": return { tono: DUDA, icono: "espera", titulo: "Llegó un aviso que no se pudo leer", texto: "Puede ser este pago. Verifica con el administrador." };
     case "no_llega":
       if (otro) return { tono: MAL, icono: "candado", titulo: "Parece que fue a otra persona", texto: `La foto dice ${otro.leido} y debería decir ${otro.esperado}. Revísalo con el cliente. No entregues el producto aún.` };
-      return buscando
-      ? { tono: DUDA, icono: "espera", titulo: "Todavía no llega", texto: "Seguimos buscando. No entregues el producto aún." }
-      : { tono: MAL, icono: "candado", titulo: "El pago no ha llegado", texto: "Revisa que el monto y el código estén bien. Si lo están, no entregues el producto." };
+      return { tono: MAL, icono: "candado", titulo: "Este pago no existe", texto: "No hay ningún Yape con ese monto y ese código. Revisa los datos. Si están bien, no entregues el producto." };
   }
 }
 
 function Resultado({ estado: { pago, buscando, resultado }, otroReceptor, repetir, corregir, otro }: { estado: EstadoValidacion; otroReceptor: OtroReceptor; repetir: () => void; corregir: () => void; otro: () => void }) {
-  const m = mensaje(resultado, buscando, otroReceptor);
+  const m = mensaje(resultado, otroReceptor);
   const cerrado = resultado !== null && resultado !== "sin_conexion" && (resultado.estado === "confirmado" || resultado.estado === "usado");
   return (
     <section aria-label="Resultado" className={`mt-4 max-w-xl rounded-xl border-2 p-5 text-center ${m.tono}`}>

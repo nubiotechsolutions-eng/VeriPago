@@ -13,9 +13,12 @@ const ANCHO_TARJETA = 900;
 const MARGEN = 40;
 /** Para guardar: se lee bien y pesa alrededor de 200 KB. */
 const LADO_GUARDADO = 1400;
-const ESPERA = 45_000;
-/** Pasado este tiempo no se prueba otra vista: se entrega lo que ya se leyó. */
-const BASTA = 12_000;
+/** El cliente está esperando: pasado este tiempo se entrega lo que ya se leyó y el resto se escribe. */
+const ESPERA = 9_000;
+/** Pasado este tiempo no se empieza otra vista. */
+const BASTA = 5_000;
+/** El monto, el nombre y el código están arriba; los datos de la operación, abajo, solo demoran. */
+const PARTE_UTIL = 0.72;
 const TEXTO_DISPERSO = "11";
 const UNA_LINEA = "7";
 /** Cada cifra se lee a dos tamaños: si no coinciden, no se usa. */
@@ -70,6 +73,12 @@ function recortarTarjeta(foto: ImageBitmap): HTMLCanvasElement | null {
   const alto = altoDerecho(esquinas, ANCHO_TARJETA);
   const { tela, dibujo } = lienzo(ANCHO_TARJETA + MARGEN * 2, alto + MARGEN * 2);
   dibujo.putImageData(new ImageData(enderezar(datos(grande), grande.width, grande.height, esquinas, ANCHO_TARJETA, alto), ANCHO_TARJETA, alto), MARGEN, MARGEN);
+  return tela;
+}
+
+function parteDeArriba(tarjeta: HTMLCanvasElement): HTMLCanvasElement {
+  const { tela, dibujo } = lienzo(tarjeta.width, tarjeta.height * PARTE_UTIL);
+  dibujo.drawImage(tarjeta, 0, 0);
   return tela;
 }
 
@@ -137,18 +146,21 @@ async function leerVista(trabajador: Worker, vista: HTMLCanvasElement): Promise<
   };
 
   const seguridad = buscarSeguridad(palabras);
-  const signo = palabras.find((p) => /^s[/il|1]/i.test(p.texto) && p.y1 - p.y0 > (seguridad ? (seguridad.y1 - seguridad.y0) * 1.8 : 0));
+  // El ícono pegado a "SEGURIDAD" agranda su recuadro: el ancho de la palabra dice el alto real de la letra.
+  const letra = seguridad ? Math.min(seguridad.y1 - seguridad.y0, (seguridad.x1 - seguridad.x0) / 6) : 0;
+  const signo = palabras.find((p) => /^s[/il|1]/i.test(p.texto) && p.y1 - p.y0 > letra * 1.3);
   const cerca: DatosComprobante[] = [];
   for (const altura of ALTURAS) {
     const leido: DatosComprobante = { montoCentimos: null, codigo: null };
     if (seguridad) {
-      const alto = seguridad.y1 - seguridad.y0;
+      const alto = letra;
       const zona = { x: seguridad.x1 + alto * 4.5, y: (seguridad.y0 + seguridad.y1) / 2 - alto * 1.4, ancho: alto * 26, alto: alto * 2.8 };
       leido.codigo = leerCodigoSuelto(await deCerca(zona, trazosDelCodigo, "0123456789", altura));
     }
     if (signo) {
       const alto = signo.y1 - signo.y0;
-      const zona = { x: Math.max(0, signo.x0 - alto * 0.1), y: signo.y0 - alto * 0.3, ancho: alto * 9, alto: alto * 1.8 };
+      // Las cifras pueden ser más altas que el "S/": si tocan el borde, se descartan.
+      const zona = { x: Math.max(0, signo.x0 - alto * 0.1), y: signo.y0 - alto * 0.7, ancho: alto * 11, alto: alto * 2.2 };
       leido.montoCentimos = leerMonto(await deCerca(zona, trazosDelMonto, "0123456789.,", altura));
     }
     cerca.push(leido);
@@ -181,21 +193,28 @@ export const lectorFoto: LectorFoto = {
   },
 
   async leer(archivo) {
+    const inicio = Date.now();
+    const total: DatosFoto = { montoCentimos: null, codigo: null, receptor: null };
+    let ocupado = false;
     let reloj: ReturnType<typeof setTimeout> | undefined;
-    const limite = new Promise<never>((_, fallar) => {
-      reloj = setTimeout(() => fallar(new Error("La lectura tardó demasiado")), ESPERA);
+    const limite = new Promise<DatosFoto>((listo) => {
+      reloj = setTimeout(() => {
+        // Si sigue ocupado con esta foto, la próxima usa uno nuevo. Si aún se descarga, se lo deja terminar.
+        if (ocupado) soltar();
+        listo({ ...total });
+      }, ESPERA);
     });
     const trabajo = async () => {
       const [trabajador, foto] = await Promise.all([preparar(), createImageBitmap(archivo)]);
+      if (Date.now() - inicio >= ESPERA) return total;
+      ocupado = true;
       const tarjeta = recortarTarjeta(foto);
       const cruda = escalar(foto, LADO_MAXIMO);
       foto.close();
-      const total: DatosFoto = { montoCentimos: null, codigo: null, receptor: null };
       const lecturas: Lectura[] = [];
-      const inicio = Date.now();
       // Primero la tarjeta sola. Si no se encontró, la foto entera, que de costado no siempre se endereza sola.
       const vistas = tarjeta
-        ? [() => normalizar(tarjeta), () => tarjeta, () => cruda, () => normalizar(cruda)]
+        ? [() => normalizar(parteDeArriba(tarjeta)), () => parteDeArriba(tarjeta), () => normalizar(tarjeta), () => cruda]
         : [() => cruda, () => normalizar(cruda), () => girar(normalizar(cruda), 6), () => girar(normalizar(cruda), -6)];
       for (const vista of vistas) {
         lecturas.push(await leerVista(trabajador, vista()));
