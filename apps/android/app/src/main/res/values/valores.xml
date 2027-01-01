@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app">VeriPago</string>
+    <string name="lector">VeriPago: lector de Yapes</string>
+    <style name="Tema" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:colorAccent">#1A55D6</item>
+        <item name="android:windowBackground">#FFF6F9FF</item>
+        <item name="android:windowLightStatusBar">true</item>
+    </style>
+</resources>

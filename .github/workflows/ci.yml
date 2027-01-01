@@ -61,3 +61,19 @@ jobs:
       - run: pnpm test:integracion
       - run: pnpm --filter web exec playwright install --with-deps webkit
       - run: pnpm test:caja
+
+  android:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 21
+          cache: gradle
+      # Sin la firma: comprueba que compila, no entrega un archivo.
+      - run: ./gradlew --console=plain testDebugUnitTest assembleDebug lintDebug
+        working-directory: apps/android
