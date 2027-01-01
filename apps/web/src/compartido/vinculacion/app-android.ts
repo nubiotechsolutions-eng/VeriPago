@@ -20,3 +20,7 @@ export const faltaLaApp = (hash: string) => hash.endsWith(FALTA);
  */
 export const abrirEnApp = (urlApp: string, credencial: string) =>
   `intent://vincular?c=${credencial}#Intent;scheme=veripago;package=${PAQUETE_ANDROID};S.browser_fallback_url=${encodeURIComponent(enlaceLector(urlApp, credencial) + FALTA)};end`;
+
+/** La pantalla del lector en la app. Solo la ofrece el panel del administrador. */
+export const abrirLector = (urlApp: string) =>
+  `intent://lector#Intent;scheme=veripago;package=${PAQUETE_ANDROID};S.browser_fallback_url=${encodeURIComponent(`${new URL(urlApp).origin}/panel/sucursales`)};end`;

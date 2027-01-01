@@ -17,7 +17,7 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 
-/** Dice si el lector funciona y, si no, qué falta. */
+/** Dice si el lector funciona y, si no, qué falta. Se abre desde el panel del administrador, encima de él. */
 class Pantalla : PantallaBase() {
     private val reloj = Handler(Looper.getMainLooper())
     private val repintar = object : Runnable {
@@ -76,6 +76,7 @@ class Pantalla : PantallaBase() {
                 texto(a.texto.ifEmpty { "(sin texto)" }, 15f, TINTA, en = it)
             }
         }
+        boton("Volver al panel", true) { finish() }
         boton("Cambiar la credencial", false) { escribiendo = true; lista.removeAllViews(); texto("VeriPago", 26f, TINTA, true); vincular(false) }
     }
 

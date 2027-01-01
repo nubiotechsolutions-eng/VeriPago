@@ -1,6 +1,7 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { CuentaConectada } from "@/composicion/acceso-navegador";
+import { RecordarPanel } from "@/composicion/opcion-lector";
 import { clavePublicaPush } from "@/composicion/avisos-push";
 import { CON_TURNOS } from "@/compartido/config/producto";
 import { Marco, type Seccion } from "@/compartido/ui/marco";
@@ -31,6 +32,7 @@ export function MarcoPanel({ actual, acceso, children }: { actual: string; acces
         </>
       }
     >
+      <RecordarPanel />
       {desactivados.length > 0 && (
         <div role="alert" className="mb-4 rounded-xl border-2 border-red-800 bg-red-50 p-4">
           <p className="text-lg font-bold text-red-900">{desactivados.join(", ")}: acceso desactivado</p>

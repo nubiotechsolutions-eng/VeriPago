@@ -1,9 +1,10 @@
 "use client";
 
-import { useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { DescargarApp } from "../../../compartido/ui/descargar-app";
 import { Entrada } from "../../../compartido/ui/entrada";
 import { Icono } from "../../../compartido/ui/iconos";
+import { recordarSeccion } from "../../../compartido/ui/seccion-inicial";
 import { Marco, type Seccion } from "../../../compartido/ui/marco";
 import { TablaPagos } from "../../../compartido/ui/tabla-pagos";
 import { TONO } from "../../../compartido/ui/tarjeta";
@@ -22,6 +23,9 @@ export function Caja({ fuente, lector, avisos, cierre }: { fuente: FuenteCaja; l
   const [enCierre, setEnCierre] = useState(false);
   const caja = useCaja(fuente);
   usePantallaEncendida(caja.fase === "activa");
+  useEffect(() => {
+    if (caja.fase === "activa") recordarSeccion("caja");
+  }, [caja.fase]);
 
   if (caja.fase === "sin_vincular") return <Vincular fuente={fuente} alVincular={caja.reiniciar} />;
 

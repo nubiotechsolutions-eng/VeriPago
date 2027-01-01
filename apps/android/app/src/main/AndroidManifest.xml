@@ -32,12 +32,14 @@
                 <data android:host="veripago-amber.vercel.app" />
             </intent-filter>
         </activity>
-        <activity android:name=".Pantalla" android:exported="true" android:launchMode="singleTask" android:taskAffinity="">
+        <activity android:name=".Pantalla" android:exported="true" android:launchMode="singleTop">
             <intent-filter>
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />
                 <category android:name="android.intent.category.BROWSABLE" />
-                <data android:scheme="veripago" android:host="vincular" />
+                <data android:scheme="veripago" />
+                <data android:host="vincular" />
+                <data android:host="lector" />
             </intent-filter>
         </activity>
         <activity android:name="com.google.androidbrowserhelper.trusted.NotificationPermissionRequestActivity" />

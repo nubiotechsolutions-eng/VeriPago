@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { expect, it } from "vitest";
-import { abrirEnApp, enlaceLector, faltaLaApp, leerCredencial, PAQUETE_ANDROID } from "./app-android";
+import { abrirEnApp, abrirLector, enlaceLector, faltaLaApp, leerCredencial, PAQUETE_ANDROID } from "./app-android";
 
 const credencial = "aB3_-".repeat(8) + "xyz";
 
@@ -26,6 +26,10 @@ it("si falta la app vuelve a esta página, no a Play Store, y conserva la creden
   expect(leerCredencial(url.hash)).toBe(credencial);
   expect(faltaLaApp(url.hash)).toBe(true);
   expect(faltaLaApp(`#c=${credencial}`)).toBe(false);
+});
+
+it("el lector se abre en nuestra app; sin ella, vuelve al panel", () => {
+  expect(abrirLector("https://ejemplo.pe/panel")).toContain(`;package=${PAQUETE_ANDROID};S.browser_fallback_url=${encodeURIComponent("https://ejemplo.pe/panel/sucursales")};`);
 });
 
 it("la versión que anuncia la web es la que se compila", () => {

@@ -106,3 +106,11 @@ test("ofrece descargar la app solo a quien no la tiene", async ({ page, browser,
   await expect(enIphone).toHaveCount(0);
   await contexto.close();
 });
+
+test("la app de Android abre en el ingreso o donde se trabajó la última vez", async ({ page }) => {
+  await page.goto("/abrir");
+  await expect(page).toHaveURL(/\/ingresar$/);
+  await page.evaluate(() => localStorage.setItem("veripago-seccion", "caja"));
+  await page.goto("/abrir");
+  await expect(page).toHaveURL(/\/caja$/);
+});

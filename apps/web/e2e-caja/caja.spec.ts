@@ -31,7 +31,8 @@ async function ingresar(page: Page) {
 }
 
 async function vincular(panel: Page, browser: Browser, nombre: string) {
-  await panel.goto("/panel/vendedores");
+  // En iPhone, una recarga en curso puede cortar la visita: se repite.
+  await expect(() => panel.goto("/panel/vendedores")).toPass({ timeout: 30_000 });
   await panel.getByRole("button", { name: "Agregar vendedor" }).click();
   await panel.getByLabel("Nombre del vendedor").fill(nombre);
   await panel.getByRole("button", { name: "Crear código" }).click();

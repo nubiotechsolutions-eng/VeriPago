@@ -39,15 +39,28 @@ object Actualizacion {
         if (estado is Estado.Nada || estado is Estado.Disponible || estado is Estado.Fallo) {
             runCatching { leer() }.getOrNull()?.let {
                 ultima = it
+                datos(c).edit().putInt("codigo", it.codigo).putString("nombre", it.nombre).apply()
                 estado = if (it.codigo > BuildConfig.VERSION_CODE) Estado.Disponible(it) else Estado.Nada
             }
         }
         alTerminar()
     }
 
+    private fun datos(c: Context) = c.getSharedPreferences("actualizacion", Context.MODE_PRIVATE)
+
+    /** Lo que encontró la última búsqueda. Verdadero si hay una versión más nueva que esta. */
+    fun recordar(c: Context): Boolean {
+        if (estado is Estado.Descargando || estado is Estado.Instalando) return true
+        val nueva = Nueva(datos(c).getInt("codigo", 0), datos(c).getString("nombre", null) ?: return false)
+        if (nueva.codigo <= BuildConfig.VERSION_CODE) return false
+        ultima = nueva
+        estado = Estado.Disponible(nueva)
+        return true
+    }
+
     /** Una vez al día, para el celular lector: casi nunca se abre. */
     fun avisarSiHay(c: Context) {
-        val datos = c.getSharedPreferences("actualizacion", Context.MODE_PRIVATE)
+        val datos = datos(c)
         if (System.currentTimeMillis() - datos.getLong("revisado", 0) < CADA_MS) return
         datos.edit().putLong("revisado", System.currentTimeMillis()).apply()
         buscar(c) {

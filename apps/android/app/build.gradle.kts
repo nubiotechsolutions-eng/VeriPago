@@ -18,8 +18,8 @@ android {
         minSdk = 29
         targetSdk = 37
         // "codigo" permite simular una versión posterior al probar la actualización.
-        versionCode = (findProperty("codigo") as String?)?.toInt() ?: 3
-        versionName = "0.3.0"
+        versionCode = (findProperty("codigo") as String?)?.toInt() ?: 4
+        versionName = "0.4.0"
         buildConfigField("String", "SERVIDOR", "\"https://veripago-amber.vercel.app\"")
         buildConfigField("String", "WEB", "\"https://veripago-amber.vercel.app\"")
         buildConfigField("String", "PAQUETE_PRUEBA", "\"\"")
