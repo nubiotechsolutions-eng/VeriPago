@@ -1,6 +1,7 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { CuentaConectada } from "@/composicion/acceso-navegador";
+import { clavePublicaPush } from "@/composicion/avisos-push";
 import { CON_TURNOS } from "@/compartido/config/producto";
 import { Marco, type Seccion } from "@/compartido/ui/marco";
 
@@ -26,7 +27,7 @@ export function MarcoPanel({ actual, acceso, children }: { actual: string; acces
         <>
           <span className="hidden min-w-0 truncate text-slate-600 lg:mr-auto lg:block">{correo}</span>
           {superadmin && <Link href="/superadmin" className="p-2 font-semibold text-marca hover:underline">Superadmin</Link>}
-          <CuentaConectada correo={correo} />
+          <CuentaConectada correo={correo} clavePush={clavePublicaPush} />
         </>
       }
     >

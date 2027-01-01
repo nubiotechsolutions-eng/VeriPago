@@ -304,9 +304,14 @@ test("cada quien activa sus notificaciones y al salir deja de recibirlas", async
   await expect(caja.getByRole("region", { name: "Notificaciones" })).toHaveCount(0);
   expect(reciben()).toEqual(["f", "t"]);
 
-  await page.goto("/panel");
+  // También desde el círculo, en cualquier sección. Recargar reinicia el permiso simulado.
+  await page.goto("/panel/pagos");
   await page.getByRole("button", { name: "Mi cuenta" }).click();
-  await page.getByRole("button", { name: "Cerrar sesión" }).click();
+  const menu = page.getByRole("group", { name: "Opciones de la cuenta" });
+  await menu.getByRole("button", { name: "Activar notificaciones" }).click();
+  await expect(menu.getByText("Notificaciones activadas")).toBeVisible();
+  await expect(menu.getByRole("button", { name: "Activar notificaciones" })).toHaveCount(0);
+  await menu.getByRole("button", { name: "Cerrar sesión" }).click();
   await expect(page).toHaveURL(/\/ingresar$/);
   expect(reciben()).toEqual(["t"]);
 });

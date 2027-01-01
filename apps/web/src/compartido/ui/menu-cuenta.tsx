@@ -1,13 +1,12 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useDescargarApp } from "./descargar-app";
 import { Icono } from "./iconos";
-
-const OPCION = "flex w-full items-center gap-3 px-4 py-3 text-left font-semibold text-tinta hover:bg-slate-100 disabled:opacity-60";
+import { OPCION } from "./opcion-menu";
 
 /** El círculo de la barra: al tocarlo muestra las opciones de la cuenta. */
-export function MenuCuenta({ correo, salir, saliendo }: { correo: string; salir: () => void; saliendo: boolean }) {
+export function MenuCuenta({ correo, opciones, salir, saliendo }: { correo: string; opciones?: ReactNode; salir: () => void; saliendo: boolean }) {
   const [abierto, setAbierto] = useState(false);
   const menu = useRef<HTMLDivElement>(null);
   const boton = useRef<HTMLButtonElement>(null);
@@ -38,11 +37,12 @@ export function MenuCuenta({ correo, salir, saliendo }: { correo: string; salir:
         {correo ? correo[0] : <Icono nombre="persona" />}
       </button>
       {abierto && (
-        <div className="absolute right-0 top-12 z-30 w-64 overflow-hidden rounded-xl border border-borde bg-superficie shadow-xl">
+        <div role="group" aria-label="Opciones de la cuenta" className="absolute right-0 top-12 z-30 w-64 overflow-hidden rounded-xl border border-borde bg-superficie shadow-xl">
           {correo && <p className="truncate border-b border-borde px-4 py-3 text-sm text-slate-600">{correo}</p>}
           {descargar && (
             <button type="button" onClick={() => { setAbierto(false); descargar(); }} className={OPCION}><Icono nombre="descargar" />Descargar app</button>
           )}
+          {opciones}
           <button type="button" onClick={salir} disabled={saliendo} className={OPCION}><Icono nombre="salir" />{saliendo ? "Cerrando…" : "Cerrar sesión"}</button>
         </div>
       )}

@@ -11,6 +11,7 @@ const TRAZOS = {
   buscar: "M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14M16 16l5 5",
   salir: "M14 4H5v16h9M10 12h11M17 8l4 4-4 4",
   descargar: "M12 3v12M7 10l5 5 5-5M4 20h16",
+  campana: "M6 17V11a6 6 0 0 1 12 0v6l2 2H4zM10 21.5h4",
   listo: "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18M8 12l3 3 5-6",
   espera: "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18M12 7v5l3 2",
   persona: "M12 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8M4 21a8 8 0 0 1 16 0",
