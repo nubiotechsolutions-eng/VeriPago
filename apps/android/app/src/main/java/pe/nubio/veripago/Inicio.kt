@@ -12,13 +12,19 @@ import com.google.androidbrowserhelper.trusted.TwaLauncher
 /** Una sola app: el panel, la pantalla del vendedor y el lector. Las dos primeras son la web de siempre, a pantalla completa. */
 class Inicio : PantallaBase() {
     private var web: TwaLauncher? = null
-    private var pedida: String? = null
+    private var pedida: Uri? = null
 
     override fun onCreate(estado: Bundle?) {
         super.onCreate(estado)
         Voz.preparar(this)
         preparar()
+        if (estado == null) recibir(intent)
     }
+
+    override fun onNewIntent(nuevo: Intent) { super.onNewIntent(nuevo); recibir(nuevo) }
+
+    /** Un enlace de VeriPago, por ejemplo el código que el vendedor recibe por WhatsApp. */
+    private fun recibir(i: Intent) { i.data?.takeIf { "${it.scheme}://${it.authority}" == BuildConfig.WEB }?.let(::entrar) }
 
     override fun onResume() { super.onResume(); pintar() }
     override fun onDestroy() { web?.destroy(); super.onDestroy() }
@@ -27,8 +33,8 @@ class Inicio : PantallaBase() {
         lista.removeAllViews()
         texto("VeriPago", 28f, TINTA, true)
         texto("¿Cómo quieres entrar?", 17f, GRIS)
-        boton("Administrador", true) { entrar("/panel") }
-        boton("Vendedor", true) { entrar("/caja") }
+        boton("Administrador", true) { entrar(Uri.parse("${BuildConfig.WEB}/panel")) }
+        boton("Vendedor", true) { entrar(Uri.parse("${BuildConfig.WEB}/caja")) }
 
         val ajustes = Ajustes(this)
         val bien = ajustes.funciona(this)
@@ -47,7 +53,7 @@ class Inicio : PantallaBase() {
     }
 
     /** Sin este permiso no suena nada. Se pide una vez, antes de entrar. */
-    private fun entrar(ruta: String) {
+    private fun entrar(ruta: Uri) {
         if (Build.VERSION.SDK_INT >= 33 && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
             pedida = ruta
             requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), 1)
@@ -62,11 +68,11 @@ class Inicio : PantallaBase() {
         pedida = null
     }
 
-    private fun abrir(ruta: String) {
+    private fun abrir(ruta: Uri) {
         web?.destroy()
         // Chrome si está: ahí quedan la sesión y las notificaciones. Si no, el navegador que tenga.
         val conChrome = runCatching { packageManager.getApplicationInfo(CHROME, 0).enabled }.getOrDefault(false)
-        web = (if (conChrome) TwaLauncher(this, CHROME) else TwaLauncher(this)).apply { launch(Uri.parse("${BuildConfig.WEB}$ruta")) }
+        web = (if (conChrome) TwaLauncher(this, CHROME) else TwaLauncher(this)).apply { launch(ruta) }
     }
 
     private companion object { const val CHROME = "com.android.chrome" }

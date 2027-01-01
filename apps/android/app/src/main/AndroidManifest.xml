@@ -21,6 +21,14 @@
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
+            <!-- Necesario para la voz: Chrome solo entrega las notificaciones a la app que abre estos enlaces. -->
+            <intent-filter android:autoVerify="true">
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="https" />
+                <data android:host="veripago-amber.vercel.app" />
+            </intent-filter>
         </activity>
         <activity android:name=".Pantalla" android:exported="true" android:launchMode="singleTask" android:taskAffinity="">
             <intent-filter>
