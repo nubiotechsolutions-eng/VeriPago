@@ -60,7 +60,7 @@ abstract class PantallaBase : Activity() {
     protected fun dp(n: Int) = (n * resources.displayMetrics.density).toInt()
 
     protected companion object {
-        val TINTA = Color.parseColor("#0F1B3D"); val GRIS = Color.parseColor("#475569"); val AZUL = Color.parseColor("#1A55D6")
+        val TINTA = Color.parseColor("#0F1B3D"); val GRIS = Color.parseColor("#475569"); val AZUL = Color.parseColor("#1A55D6"); val AZUL_SUAVE = Color.parseColor("#EAF2FE")
         val VERDE = Color.parseColor("#0B7A45"); val VERDE_SUAVE = Color.parseColor("#DCFAEA"); val BORDE = Color.parseColor("#D5DEEE")
         val ROJO = Color.parseColor("#9F1D1D"); val ROJO_SUAVE = Color.parseColor("#FDECEC")
     }

@@ -66,6 +66,7 @@ private fun BroadcastReceiver.latir(c: Context) {
     if (!Ajustes(c).vinculado) return
     Motor.programarSenal(c)
     if (!LectorYape.conectado && Permisos.lee(c)) runCatching { NotificationListenerService.requestRebind(ComponentName(c, LectorYape::class.java)) }
+    Actualizacion.avisarSiHay(c)
     val fin = goAsync()
     Motor.enHilo(c) { try { Motor.enviarPendientes(c); Motor.senal(c); Cola.de(c).limpiar() } finally { fin.finish() } }
 }

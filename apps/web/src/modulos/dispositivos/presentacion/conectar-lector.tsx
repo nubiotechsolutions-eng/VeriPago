@@ -3,7 +3,7 @@
 import { useSyncExternalStore } from "react";
 import { BOTON } from "../../../compartido/ui/campo";
 import { Entrada } from "../../../compartido/ui/entrada";
-import { abrirEnApp, DESCARGA_ANDROID, leerCredencial } from "../../../compartido/vinculacion/app-android";
+import { abrirEnApp, DESCARGA_ANDROID, faltaLaApp, leerCredencial } from "../../../compartido/vinculacion/app-android";
 
 function escuchar(alCambiar: () => void) {
   window.addEventListener("hashchange", alCambiar);
@@ -23,14 +23,19 @@ export function ConectarLector() {
   }
   return (
     <Entrada titulo="Vincular este celular" texto="Hazlo en el celular que recibe los Yapes.">
+      {hash !== null && faltaLaApp(hash) && (
+        <p role="alert" className="mt-4 rounded-lg border border-borde p-3 font-semibold">
+          Este celular no tiene la app VeriPago o tiene una versión antigua. Descárgala e instálala en el paso 1 y vuelve a tocar Vincular.
+        </p>
+      )}
       <ol className="mt-4 list-decimal space-y-4 pl-5">
         <li>
-          Si todavía no la tienes, instala la app.
+          Si todavía no la tienes, o no sabes si es la última, instala la app.
           <a href={DESCARGA_ANDROID} className="mt-1 block font-semibold text-marca underline">Descargar VeriPago para Android</a>
         </li>
         <li>
           Vuelve a esta página y toca:
-          <a href={credencial ? abrirEnApp(credencial) : undefined} className={`${BOTON} mt-2 block text-center`}>Vincular este celular</a>
+          <a href={credencial ? abrirEnApp(location.origin, credencial) : undefined} className={`${BOTON} mt-2 block text-center`}>Vincular este celular</a>
         </li>
       </ol>
     </Entrada>

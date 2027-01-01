@@ -3,6 +3,8 @@
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
+    <uses-permission android:name="android.permission.UPDATE_PACKAGES_WITHOUT_USER_ACTION" />
     <uses-permission android:name="android.permission.WAKE_LOCK" />
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
     <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />
@@ -56,6 +58,7 @@
         </service>
         <service android:name=".Reintento" android:exported="false" android:permission="android.permission.BIND_JOB_SERVICE" />
 
+        <receiver android:name=".Instalacion" android:exported="false" />
         <receiver android:name=".Reloj" android:exported="false" />
         <receiver android:name=".Arranque" android:exported="false">
             <intent-filter>

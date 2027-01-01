@@ -17,8 +17,9 @@ android {
         applicationId = "pe.nubio.veripago"
         minSdk = 29
         targetSdk = 37
-        versionCode = 2
-        versionName = "0.2.0"
+        // "codigo" permite simular una versión posterior al probar la actualización.
+        versionCode = (findProperty("codigo") as String?)?.toInt() ?: 3
+        versionName = "0.3.0"
         buildConfigField("String", "SERVIDOR", "\"https://veripago-amber.vercel.app\"")
         buildConfigField("String", "WEB", "\"https://veripago-amber.vercel.app\"")
         buildConfigField("String", "PAQUETE_PRUEBA", "\"\"")

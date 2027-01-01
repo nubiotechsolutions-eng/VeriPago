@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { expect, it } from "vitest";
-import { abrirEnApp, enlaceLector, leerCredencial, PAQUETE_ANDROID } from "./app-android";
+import { abrirEnApp, enlaceLector, faltaLaApp, leerCredencial, PAQUETE_ANDROID } from "./app-android";
 
 const credencial = "aB3_-".repeat(8) + "xyz";
 
@@ -15,6 +15,22 @@ it.each(["", "#", "#c=corta", `#c=${credencial}x`, `#c=${credencial};package=otr
 });
 
 it("solo la abre nuestra app, la misma que la web autoriza", () => {
-  expect(abrirEnApp(credencial)).toContain(`;package=${PAQUETE_ANDROID};`);
+  expect(abrirEnApp("https://ejemplo.pe", credencial)).toContain(`;package=${PAQUETE_ANDROID};`);
   expect(JSON.parse(readFileSync("public/.well-known/assetlinks.json", "utf8"))[0].target.package_name).toBe(PAQUETE_ANDROID);
+});
+
+it("si falta la app vuelve a esta página, no a Play Store, y conserva la credencial", () => {
+  const vuelta = /S\.browser_fallback_url=([^;]+);end$/.exec(abrirEnApp("https://ejemplo.pe", credencial))?.[1] ?? "";
+  const url = new URL(decodeURIComponent(vuelta));
+  expect(url.origin + url.pathname + url.search).toBe("https://ejemplo.pe/conectar");
+  expect(leerCredencial(url.hash)).toBe(credencial);
+  expect(faltaLaApp(url.hash)).toBe(true);
+  expect(faltaLaApp(`#c=${credencial}`)).toBe(false);
+});
+
+it("la versión que anuncia la web es la que se compila", () => {
+  const { codigo, nombre } = JSON.parse(readFileSync("public/veripago.json", "utf8"));
+  const gradle = readFileSync("../android/app/build.gradle.kts", "utf8");
+  expect(gradle).toContain(`?: ${codigo}\n`);
+  expect(gradle).toContain(`versionName = "${nombre}"`);
 });
