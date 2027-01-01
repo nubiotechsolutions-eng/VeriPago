@@ -44,6 +44,11 @@ class ReglasTest {
         for (p in listOf("", "Bearer", c.dropLast(1), "${c}x", "https://veripago/$c")) assertNull(p, Reglas.leerCredencial(p))
     }
 
+    @Test fun soloHablaLaDelVendedor() {
+        assertTrue(Reglas.llevaVoz("Pago recibido"))
+        for (t in listOf(null, "", "Nuevo Yape: S/ 1.00")) assertFalse(Reglas.llevaVoz(t))
+    }
+
     @Test fun queHacerConCadaRespuesta() {
         for (h in listOf(200, 202)) assertEquals(Reglas.Destino.ENTREGADO, Reglas.destino(h))
         for (h in listOf(0, 302, 404, 408, 429, 500, 503)) assertEquals("$h", Reglas.Destino.REINTENTAR, Reglas.destino(h))

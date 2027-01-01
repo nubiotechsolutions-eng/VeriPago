@@ -17,9 +17,10 @@ android {
         applicationId = "pe.nubio.veripago"
         minSdk = 29
         targetSdk = 37
-        versionCode = 1
-        versionName = "0.1.0"
+        versionCode = 2
+        versionName = "0.2.0"
         buildConfigField("String", "SERVIDOR", "\"https://veripago-amber.vercel.app\"")
+        buildConfigField("String", "WEB", "\"https://veripago-amber.vercel.app\"")
         buildConfigField("String", "PAQUETE_PRUEBA", "\"\"")
     }
     signingConfigs {
@@ -47,4 +48,7 @@ android {
     lint { warningsAsErrors = false; abortOnError = true }
 }
 
-dependencies { testImplementation("junit:junit:4.13.2") }
+dependencies {
+    implementation("com.google.androidbrowserhelper:androidbrowserhelper:2.8.0")
+    testImplementation("junit:junit:4.13.2")
+}

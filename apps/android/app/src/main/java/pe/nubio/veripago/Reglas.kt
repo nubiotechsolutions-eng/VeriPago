@@ -34,6 +34,9 @@ object Reglas {
         pegado.trim().removePrefix("Authorization:").trim().replace(Regex("^Bearer\\s+", RegexOption.IGNORE_CASE), "")
             .takeIf { CREDENCIAL.matches(it) }
 
+    /** Título que manda la web al vendedor. */
+    fun llevaVoz(titulo: String?) = titulo == "Pago recibido"
+
     enum class Destino { ENTREGADO, REINTENTAR, RECHAZADO, DESVINCULADO }
 
     fun destino(http: Int): Destino = when (http) {

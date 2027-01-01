@@ -1,12 +1,14 @@
 import QRCode from "qrcode";
+import { enlaceLector } from "../compartido/vinculacion/app-android";
 import { enlaceCaja } from "../compartido/vinculacion/codigo";
 import { recuperarCodigo } from "../modulos/terminales/aplicacion/codigo-caja";
 import { entorno } from "./servidor";
 
-/** Lo que se copia en el celular que recibe los Yapes. */
-export function conexion(credencial: string) {
+/** Lo que necesita el celular que recibe los Yapes: el QR para la app, o los datos para MacroDroid. */
+export async function conexion(credencial: string) {
   const base = new URL(entorno.NEXT_PUBLIC_APP_URL).origin;
-  return { credencial, urlAviso: `${base}/api/v1/macrodroid`, urlSenal: `${base}/api/v1/senal` };
+  const enlace = enlaceLector(base, credencial);
+  return { credencial, enlace, qr: await QRCode.toDataURL(enlace, { width: 480, margin: 2 }), urlAviso: `${base}/api/v1/macrodroid`, urlSenal: `${base}/api/v1/senal` };
 }
 
 async function mostrarAcceso(codigo: string) {

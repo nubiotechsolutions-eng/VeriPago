@@ -24,6 +24,9 @@ class Ajustes(contexto: Context) {
         get() = datos.getBoolean("revocado", false)
         set(v) = datos.edit().putBoolean("revocado", v).apply()
 
+    fun funciona(c: Context) = vinculado && !revocado && Permisos.lee(c) && Permisos.sinRestricciones(c) && conectado
+    val conectado get() = System.currentTimeMillis() - ultimaSenal < 12 * 60_000
+
     fun vincular(credencial: String) {
         val cifrador = Cipher.getInstance(FORMA).apply { init(Cipher.ENCRYPT_MODE, llave()) }
         val sellado = cifrador.iv + cifrador.doFinal(credencial.toByteArray())

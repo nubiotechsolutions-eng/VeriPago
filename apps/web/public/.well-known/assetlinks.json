@@ -1,0 +1,10 @@
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "pe.nubio.veripago",
+      "sha256_cert_fingerprints": ["69:15:99:66:01:14:86:00:98:B1:ED:74:1F:FC:DC:3A:4D:67:DD:DE:15:31:00:05:3B:D8:6E:C2:5D:E5:E7:E0"]
+    }
+  }
+]

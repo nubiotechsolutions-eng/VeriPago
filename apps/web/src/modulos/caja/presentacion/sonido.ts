@@ -1,3 +1,4 @@
+import { enAppAndroid } from "../../../compartido/ui/app-android";
 import { textoVoz } from "../dominio/voz";
 
 // Tono y voz son independientes: si el navegador no tiene uno, usa el otro.
@@ -31,8 +32,10 @@ export function anunciarConfirmado(montoCentimos: number) {
   decir(textoVoz(montoCentimos));
 }
 
-/** Sin monto: el vendedor todavía no sabe cuál es. */
-export const anunciarRecibido = () => decir("Pago recibido");
+/** Sin monto: el vendedor todavía no sabe cuál es. En la app de Android ya lo dice la notificación. */
+export function anunciarRecibido() {
+  if (!(enAppAndroid() && "Notification" in window && Notification.permission === "granted")) decir("Pago recibido");
+}
 
 function decir(texto: string) {
   if (!("speechSynthesis" in window)) return;

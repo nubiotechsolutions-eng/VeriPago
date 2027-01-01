@@ -72,7 +72,7 @@ async function leerAccesos(actor: string, negocioId: string): Promise<AccesosSuc
     const credencial = s.conCelular ? await credencialVigente(secreto, lectores, s.id) : null;
     return {
       ...s,
-      conexion: credencial ? conexion(credencial) : null,
+      conexion: credencial ? await conexion(credencial) : null,
       codigos: await Promise.all(codigos.map(async (c) => ({ ...(await mostrarCodigoVendedor(c)), vinculado: c.vinculado }))),
     };
   }));
