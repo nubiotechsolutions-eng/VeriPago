@@ -1,8 +1,11 @@
+"use client";
+
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import type { ReactNode } from "react";
+import { BOTON_CHICO } from "@/compartido/ui/botones";
 import { CuentaConectada } from "@/composicion/acceso-navegador";
 import { RecordarPanel } from "@/composicion/opcion-lector";
-import { clavePublicaPush } from "@/composicion/avisos-push";
 import { CON_TURNOS } from "@/compartido/config/producto";
 import { Marco, type Seccion } from "@/compartido/ui/marco";
 
@@ -16,10 +19,15 @@ const SECCIONES: Seccion[] = [
   { texto: "Mi plan", icono: "plan" },
 ];
 
+/** El detalle de un vendedor pertenece a Vendedores, aunque su dirección sea otra. */
+const seccionDe = (ruta: string) =>
+  ruta.startsWith("/panel/caja/") ? "/panel/vendedores" : ruta.split("/").slice(0, 3).join("/");
+
 /** `sinAcceso`: no queda ningún negocio abierto que mostrar. */
 export type Acceso = { correo: string; superadmin: boolean; desactivados: string[]; sinAcceso: boolean };
 
-export function MarcoPanel({ actual, acceso, children }: { actual: string; acceso: Acceso; children: ReactNode }) {
+export function MarcoPanel({ acceso, clavePush, children }: { acceso: Acceso; clavePush: string; children: ReactNode }) {
+  const actual = seccionDe(usePathname());
   const { correo, superadmin, desactivados, sinAcceso } = acceso;
   return (
     <Marco
@@ -27,8 +35,8 @@ export function MarcoPanel({ actual, acceso, children }: { actual: string; acces
       barra={
         <>
           <span className="hidden min-w-0 truncate text-slate-600 lg:mr-auto lg:block">{correo}</span>
-          {superadmin && <Link href="/superadmin" className="p-2 font-semibold text-marca hover:underline">Superadmin</Link>}
-          <CuentaConectada correo={correo} clavePush={clavePublicaPush} />
+          {superadmin && <Link href="/superadmin" className={BOTON_CHICO}>Superadmin</Link>}
+          <CuentaConectada correo={correo} clavePush={clavePush} />
         </>
       }
     >

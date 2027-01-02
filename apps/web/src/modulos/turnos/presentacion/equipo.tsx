@@ -1,3 +1,4 @@
+import { Encabezado } from "../../../compartido/ui/encabezado";
 import { Confirmar } from "../../../compartido/ui/confirmar";
 import { TARJETA } from "../../../compartido/ui/tarjeta";
 import type { Vendedor } from "../dominio/turno";
@@ -11,7 +12,7 @@ type Propiedades = {
 export function Equipo({ sucursales, vendedores, acciones }: Propiedades) {
   return (
     <>
-      <h1 className="text-2xl font-bold text-tinta">Equipo</h1>
+      <Encabezado titulo="Equipo" />
       <p className="text-slate-600">Cada vendedor elige su nombre al abrir turno en la caja. No necesita correo ni contraseña.</p>
       {sucursales.map((s) => {
         const propios = vendedores.filter((v) => v.sucursalId === s.id);

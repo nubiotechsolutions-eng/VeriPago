@@ -1,3 +1,4 @@
+import { BOTON_PELIGRO } from "../../../compartido/ui/botones";
 import { formatearSoles } from "../../../compartido/dinero/dinero";
 import { mostrarHora } from "../../../compartido/fechas/fechas";
 import { TONO } from "../../../compartido/ui/tarjeta";
@@ -44,7 +45,7 @@ export function ListaMovimientos({ movimientos, alAnular, ocupado }: { movimient
               {suma(m.tipo) ? "+" : "−"} {formatearSoles(m.montoCentimos)}
             </span>
             {alAnular && !m.anulado && (
-              <button type="button" disabled={ocupado} onClick={() => alAnular(m.id)} aria-label={`Anular ${TIPOS[m.tipo]} de ${formatearSoles(m.montoCentimos)}`} className="p-2 font-semibold text-red-800 underline disabled:opacity-60">
+              <button type="button" disabled={ocupado} onClick={() => alAnular(m.id)} aria-label={`Anular ${TIPOS[m.tipo]} de ${formatearSoles(m.montoCentimos)}`} className={BOTON_PELIGRO}>
                 Anular
               </button>
             )}

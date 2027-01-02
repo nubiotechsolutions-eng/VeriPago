@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState, useSyncExternalStore, type FormEvent } from "react";
+import { BOTON_GRANDE } from "../../../compartido/ui/botones";
 import { Icono } from "../../../compartido/ui/iconos";
 
 export type ResultadoIngreso = { esperaSegundos: number } | "ok" | "datos_incorrectos" | "correo_sin_confirmar" | "demasiados_intentos" | "sin_conexion";
@@ -80,7 +81,7 @@ export function FormularioIngreso({ ingresar, alEntrar }: Propiedades) {
       </details>
       <p role="alert" className="min-h-6 text-red-800">{error}</p>
       {espera > 0 && <p className="text-slate-600">Podrás intentar en {Math.floor(espera / 60)}:{String(espera % 60).padStart(2, "0")}.</p>}
-      <button disabled={ocupado || !listo} className="w-full rounded-lg bg-boton p-4 text-lg font-semibold text-white hover:bg-boton-fuerte disabled:opacity-60">
+      <button disabled={ocupado || !listo} className={BOTON_GRANDE}>
         {ocupado ? "Ingresando…" : "Ingresar a mi negocio"}
       </button>
     </form>

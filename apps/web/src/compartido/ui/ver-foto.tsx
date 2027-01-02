@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { BOTON } from "./campo";
+import { BOTON, BOTON_CHICO } from "./botones";
 import { Modal } from "./modal";
 
 export function VerFoto({ pagoId, pagador }: { pagoId: string; pagador: string }) {
@@ -10,7 +10,7 @@ export function VerFoto({ pagoId, pagador }: { pagoId: string; pagador: string }
   const ruta = `/panel/pagos/${pagoId}/foto`;
   return (
     <>
-      <button type="button" onClick={() => { setFalla(false); setAbierta(true); }} aria-label={`Ver foto del pago de ${pagador}`} className="block py-1 text-sm font-semibold text-marca underline">Ver foto</button>
+      <button type="button" onClick={() => { setFalla(false); setAbierta(true); }} aria-label={`Ver foto del pago de ${pagador}`} className={BOTON_CHICO}>Ver foto</button>
       {abierta && (
         <Modal titulo={`Foto del pago de ${pagador}`} cerrar={() => setAbierta(false)}>
           {falla ? <p role="alert" className="text-red-800">No se pudo abrir la foto. Intenta otra vez.</p> : (

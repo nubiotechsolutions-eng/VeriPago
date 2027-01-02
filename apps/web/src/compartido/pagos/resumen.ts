@@ -26,3 +26,13 @@ export function filtrarPagos<T extends { pagador: string; codigo: string | null 
   const texto = simplificar(busqueda);
   return pagos.filter((p) => simplificar(p.pagador).includes(texto) || (p.codigo ?? "").includes(texto));
 }
+
+export type FiltroEstado = "todos" | "sin_atender" | "atendidos";
+
+export const filtrarPorEstado = <T extends { atendido: boolean }>(pagos: readonly T[], estado: FiltroEstado): T[] =>
+  pagos.filter((p) => estado === "todos" || p.atendido === (estado === "atendidos"));
+
+const RECIENTE = 60_000;
+
+/** Recién llegado: se resalta hasta la siguiente actualización. */
+export const esReciente = (recibidoEn: string, ahora: string) => Date.parse(ahora) - Date.parse(recibidoEn) < RECIENTE;

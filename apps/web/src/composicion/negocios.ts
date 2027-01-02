@@ -1,3 +1,4 @@
+import { cache } from "react";
 import { notFound, redirect } from "next/navigation";
 import { z } from "zod";
 import { CON_TURNOS } from "../compartido/config/producto";
@@ -6,7 +7,7 @@ import { leerRango } from "../compartido/fechas/rango";
 import { aCsv, leerFiltros, POR_PAGINA } from "../modulos/pagos";
 import { buscarPagos, nombrarSucursales } from "../modulos/pagos/infraestructura/historial-supabase";
 import { leerCierres, leerVendedores, MAXIMO_TURNOS } from "../modulos/turnos/infraestructura/cierres-supabase";
-import { leerCaja, leerDesactivados, leerPanel, leerSucursalesPropias, leerUltimosPagos } from "../modulos/negocios/infraestructura/panel-supabase";
+import { leerCaja, leerDesactivados, leerPanel, leerPropios, leerUltimosPagos } from "../modulos/negocios/infraestructura/panel-supabase";
 import { crearVinculacionSupabase } from "../modulos/terminales/infraestructura/terminales-supabase";
 import { mostrarCodigoVendedor } from "./accesos";
 import { administracion } from "./administracion";
@@ -21,57 +22,75 @@ async function exigirSesion() {
   return { ...sesion, usuarioId: sesion.usuarioId };
 }
 
-/** Para avisar de un pago en cualquier sección del panel. Nulo si no hay una sesión lista. */
-export async function abrirAvisos() {
-  const { cliente, usuarioId, debeCambiarClave } = await leerSesion();
-  if (!usuarioId || debeCambiarClave) return null;
-  const sucursales = await leerSucursalesPropias(cliente, usuarioId);
-  return { sucursales: sucursales.map((s) => s.id), ultimos: await leerUltimosPagos(cliente, sucursales), ahora: new Date().toISOString() };
+// El marco y la página lo piden a la vez al abrir el panel: se consulta una sola vez.
+const propios = cache(leerPropios);
+
+/** Menú, cuenta y avisos de pago: lo común a todas las secciones. */
+export async function abrirMarco() {
+  const { cliente, usuarioId, correo } = await exigirSesion();
+  const [{ negocios, sucursales }, desactivados, superadmin] = await Promise.all([
+    propios(cliente, usuarioId), leerDesactivados(cliente), administracion.esSuperadmin(usuarioId),
+  ]);
+  if (superadmin && negocios === 0) redirect("/superadmin");
+  return {
+    acceso: { superadmin, correo, desactivados, sinAcceso: negocios === 0 },
+    avisos: { sucursales: sucursales.map((s) => s.id), ultimos: await leerUltimosPagos(cliente, sucursales), ahora: new Date().toISOString() },
+  };
 }
 
+const codigosDe = (sucursalIds: string[]) => crearVinculacionSupabase(clienteServidor).leerCodigos(sucursalIds);
+
+/** Los códigos solo se buscan donde no hay vendedores vinculados: Inicio pregunta si falta agregar al primero. */
 export async function abrirPanel() {
-  const { cliente, usuarioId, correo } = await exigirSesion();
-  const [leidos, desactivados, superadmin] = await Promise.all([
-    leerPanel(cliente, usuarioId),
-    leerDesactivados(cliente),
-    administracion.esSuperadmin(usuarioId),
-  ]);
+  const { cliente, usuarioId } = await exigirSesion();
+  const leidos = await leerPanel(cliente, usuarioId, { conPagos: true });
+  const codigos = await codigosDe(leidos.flatMap((n) => n.sucursales.filter((s) => s.cajas.length === 0).map((s) => s.id)));
+  const negocios = leidos.map((n) => ({
+    ...n, sucursales: n.sucursales.map((s) => ({ ...s, sinVendedores: s.cajas.length === 0 && !codigos.some((c) => c.terminalId === null && c.sucursalId === s.id) })),
+  }));
+  return { negocios, ahora: new Date().toISOString() };
+}
+
+export async function abrirSucursales() {
+  const { cliente, usuarioId } = await exigirSesion();
+  return { negocios: await leerPanel(cliente, usuarioId, { conPagos: false }), ahora: new Date().toISOString() };
+}
+
+/** La única sección que muestra los códigos, con su QR. */
+export async function abrirVendedores() {
+  const { cliente, usuarioId } = await exigirSesion();
+  const leidos = await leerPanel(cliente, usuarioId, { conPagos: false });
   // Solo de las sucursales que RLS dejó ver a esta persona.
-  const codigos = await crearVinculacionSupabase(clienteServidor).leerCodigos(leidos.flatMap((n) => n.sucursales.map((s) => s.id)));
-  const negocios = await Promise.all(leidos.map(async (n) => ({
+  const codigos = await codigosDe(leidos.flatMap((n) => n.sucursales.map((s) => s.id)));
+  return Promise.all(leidos.map(async (n) => ({
     ...n,
-    sucursales: await Promise.all(n.sucursales.map(async (s) => {
-      const [propios, porUsar] = [codigos.filter((c) => c.terminalId !== null), codigos.filter((c) => c.terminalId === null && c.sucursalId === s.id)];
-      return {
-        ...s,
-        cajas: await Promise.all(s.cajas.map(async (c) => {
-          const codigo = propios.find((x) => x.terminalId === c.id);
-          return { ...c, acceso: codigo ? (await mostrarCodigoVendedor(codigo)).acceso : null };
-        })),
-        codigos: await Promise.all(porUsar.map(mostrarCodigoVendedor)),
-      };
-    })),
+    sucursales: await Promise.all(n.sucursales.map(async (s) => ({
+      ...s,
+      cajas: await Promise.all(s.cajas.map(async (c) => {
+        const codigo = codigos.find((x) => x.terminalId === c.id);
+        return { ...c, acceso: codigo ? (await mostrarCodigoVendedor(codigo)).acceso : null };
+      })),
+      codigos: await Promise.all(codigos.filter((c) => c.terminalId === null && c.sucursalId === s.id).map(mostrarCodigoVendedor)),
+    }))),
   })));
-  if (superadmin && negocios.length === 0) redirect("/superadmin");
-  return { negocios, acceso: { superadmin, correo, desactivados, sinAcceso: negocios.length === 0 }, ahora: new Date().toISOString() };
 }
 
 async function abrirSeccion() {
-  const { cliente, usuarioId, correo } = await exigirSesion();
-  const [sucursales, desactivados, superadmin] = await Promise.all([
-    leerSucursalesPropias(cliente, usuarioId), leerDesactivados(cliente), administracion.esSuperadmin(usuarioId),
-  ]);
-  return { cliente, acceso: { superadmin, correo, desactivados, sinAcceso: sucursales.length === 0 }, sucursales, hoy: diaDeLima(new Date()) };
+  const { cliente, usuarioId } = await exigirSesion();
+  return { cliente, sucursales: (await propios(cliente, usuarioId)).sucursales, hoy: diaDeLima(new Date()) };
 }
 
 type Parametros = Record<string, unknown>;
 
 export async function abrirPagos(parametros: Parametros) {
-  const { cliente, ...datos } = await abrirSeccion();
-  const filtros = leerFiltros(parametros, datos.hoy);
-  const historial = await buscarPagos(cliente, filtros, { limite: POR_PAGINA, salto: (filtros.pagina - 1) * POR_PAGINA });
-  const pagos = await nombrarSucursales(cliente, historial.pagos, datos.sucursales);
-  return { ...datos, filtros, historial: { ...historial, pagos } };
+  const { cliente, usuarioId } = await exigirSesion();
+  const hoy = diaDeLima(new Date());
+  const filtros = leerFiltros(parametros, hoy);
+  const [{ sucursales }, historial] = await Promise.all([
+    propios(cliente, usuarioId), buscarPagos(cliente, filtros, { limite: POR_PAGINA, salto: (filtros.pagina - 1) * POR_PAGINA }),
+  ]);
+  const pagos = await nombrarSucursales(cliente, historial.pagos, sucursales);
+  return { sucursales, hoy, filtros, historial: { ...historial, pagos } };
 }
 
 /** Trae todo el rango por tramos: un reporte incompleto sería peor que ninguno. Nulo si pidió demasiados. */
@@ -98,15 +117,15 @@ export async function abrirCierres(parametros: Parametros) {
 
 /** Para una caja ajena o que ya se quitó, la página no existe. */
 export async function abrirCajaDelPanel(id: string) {
-  const { cliente, acceso, sucursales, hoy } = await abrirSeccion();
+  const { cliente, sucursales, hoy } = await abrirSeccion();
   const caja = z.uuid().safeParse(id).success ? await leerCaja(cliente, sucursales, id) : null;
   if (!caja) notFound();
-  return { acceso, caja, turnos: CON_TURNOS ? await leerCierres(cliente, { desde: sumarDias(hoy, -6), hasta: hoy }, caja.sucursalId, id) : [] };
+  return { caja, turnos: CON_TURNOS ? await leerCierres(cliente, { desde: sumarDias(hoy, -6), hasta: hoy }, caja.sucursalId, id) : [] };
 }
 
 export async function abrirEquipo() {
-  const { cliente, acceso, sucursales } = await abrirSeccion();
-  return { acceso, sucursales, vendedores: await leerVendedores(cliente, sucursales.map((s) => s.id)) };
+  const { cliente, sucursales } = await abrirSeccion();
+  return { sucursales, vendedores: await leerVendedores(cliente, sucursales.map((s) => s.id)) };
 }
 
 /** Para quien no es superadmin, la página no existe. */

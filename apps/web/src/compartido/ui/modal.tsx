@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useId, useRef, type ReactNode } from "react";
+import { BotonCerrar } from "./boton-cerrar";
 
 const ENFOCABLES = "a[href], button:not(:disabled), input:not(:disabled), select, textarea";
 
@@ -24,7 +25,7 @@ export function Modal({ titulo, cerrar, children }: { titulo: string; cerrar: ()
     <div className="fixed inset-0 z-40 flex items-end justify-center bg-black/60 sm:items-center sm:p-4" onPointerDown={(x) => x.target === x.currentTarget && cerrar()}>
       <div
         ref={caja} role="dialog" aria-modal="true" aria-labelledby={id} tabIndex={-1}
-        className="max-h-[92dvh] w-full overflow-y-auto rounded-t-2xl bg-superficie p-5 shadow-2xl outline-none sm:max-w-md sm:rounded-2xl"
+        className="max-h-[92dvh] w-full overflow-y-auto rounded-t-2xl bg-superficie p-5 shadow-2xl outline-none motion-safe:animate-aparecer sm:max-w-md sm:rounded-2xl"
         onKeyDown={(x) => {
           if (x.key === "Escape") cerrar();
           if (x.key !== "Tab") return;
@@ -37,7 +38,7 @@ export function Modal({ titulo, cerrar, children }: { titulo: string; cerrar: ()
       >
         <div className="mb-4 flex items-start justify-between gap-3">
           <h2 id={id} className="min-w-0 break-words text-xl font-bold text-tinta">{titulo}</h2>
-          <button type="button" onClick={cerrar} aria-label="Cerrar ventana" className="-mr-2 -mt-1 rounded-lg px-3 py-1 text-2xl leading-none text-slate-600 hover:bg-slate-100">×</button>
+          <BotonCerrar etiqueta="Cerrar ventana" alPulsar={cerrar} />
         </div>
         {children}
       </div>

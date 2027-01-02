@@ -3,26 +3,28 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
+import { BOTON, BOTON_NEUTRO, BOTON_SECUNDARIO } from "../../../compartido/ui/botones";
+import { Encabezado } from "../../../compartido/ui/encabezado";
+import { MensajeError } from "../../../compartido/ui/mensaje-error";
+import { useAccion } from "../../../compartido/ui/usar-accion";
 import { NOMBRE_PRODUCTO } from "../../../compartido/config/producto";
-import { BOTON } from "../../../compartido/ui/campo";
 import { Confirmar } from "../../../compartido/ui/confirmar";
 import { Copiable } from "../../../compartido/ui/copiable";
 import { SELECTOR } from "../../../compartido/ui/filtro-fechas";
 import { Modal } from "../../../compartido/ui/modal";
 import { TARJETA } from "../../../compartido/ui/tarjeta";
 import { mostrarCodigo } from "../../../compartido/vinculacion/codigo";
-import type { NegocioPanel, SucursalPanel, VendedorPanel } from "../dominio/panel";
+import type { NegocioPanel, SucursalVendedores, VendedorPanel } from "../dominio/panel";
 
 export type CrearCodigoCaja = (sucursalId: string, nombre: string) => Promise<{ error: string } | null>;
 type Accion = (id: string) => Promise<{ error: string } | null>;
 export type AccionesVendedores = { crear: CrearCodigoCaja; quitar: Accion; anular: Accion; cambiar: Accion };
-type Local = { sucursal: SucursalPanel; nombre: string };
+type Local = { sucursal: SucursalVendedores; nombre: string };
 
-const SECUNDARIO = "rounded-lg border-2 border-marca px-4 py-1.5 font-semibold text-marca hover:bg-marca-suave";
 const ETIQUETA = "rounded-full px-2.5 py-0.5 text-sm font-semibold";
 
 /** Todos a la vista, por sucursal: quien ya está vinculado y quien tiene su código por usar. */
-export function Vendedores({ negocios, acciones }: { negocios: NegocioPanel[]; acciones: AccionesVendedores }) {
+export function Vendedores({ negocios, acciones }: { negocios: NegocioPanel<SucursalVendedores>[]; acciones: AccionesVendedores }) {
   const [agregando, setAgregando] = useState(false);
   const [viendo, setViendo] = useState<{ sucursalId: string; nombre: string } | null>(null);
   const locales: Local[] = negocios.flatMap((n) => n.sucursales.map((s) => ({ sucursal: s, nombre: negocios.length > 1 ? `${n.nombre} · ${s.nombre}` : s.nombre })));
@@ -30,13 +32,12 @@ export function Vendedores({ negocios, acciones }: { negocios: NegocioPanel[]; a
   const vinculado = elegida?.cajas.find((c) => c.nombre === viendo?.nombre);
   return (
     <>
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-2xl font-bold text-tinta">Vendedores</h1>
+      <Encabezado titulo="Vendedores">
         {locales.length > 0 && <button type="button" onClick={() => setAgregando(true)} className={BOTON}>+ Agregar vendedor</button>}
-      </div>
-      {locales.length === 0 && <p className="mt-4">Primero <Link href="/panel/sucursales" className="font-semibold text-marca underline">agrega una sucursal</Link>.</p>}
+      </Encabezado>
+      {locales.length === 0 && <div className="mt-4"><p>Primero necesitas una sucursal.</p><Link href="/panel/sucursales" className={`${BOTON_SECUNDARIO} mt-3`}>Agregar una sucursal</Link></div>}
       {locales.map((l) => <Lista key={l.sucursal.id} local={l} acciones={acciones} ver={(nombre) => setViendo({ sucursalId: l.sucursal.id, nombre })} />)}
-      {locales.length > 0 && <a href="/caja" target="_blank" rel="noreferrer" className="mt-3 inline-block p-2 pl-0 font-semibold text-marca underline">Abrir la pantalla del vendedor</a>}
+      {locales.length > 0 && <a href="/caja" target="_blank" rel="noreferrer" className={`${BOTON_SECUNDARIO} mt-4`}>Abrir la pantalla del vendedor</a>}
 
       {agregando && (
         <Modal titulo="Agregar vendedor" cerrar={() => setAgregando(false)}>
@@ -71,7 +72,7 @@ function Lista({ local: { sucursal: s, nombre }, acciones, ver }: { local: Local
               <span className={`${ETIQUETA} bg-amber-100 text-amber-900`}>Falta vincular</span>
             </span>
             <span className="flex flex-wrap items-center gap-3">
-              <button type="button" aria-label={`Ver código: ${c.nombre}`} onClick={() => ver(c.nombre)} className={SECUNDARIO}>Ver código</button>
+              <button type="button" aria-label={`Ver código: ${c.nombre}`} onClick={() => ver(c.nombre)} className={BOTON_SECUNDARIO}>Ver código</button>
               <Confirmar texto="Quitar código" pregunta={`El código de ${c.nombre} dejará de servir.`} accion={acciones.anular.bind(null, c.id)} />
             </span>
           </li>
@@ -83,8 +84,8 @@ function Lista({ local: { sucursal: s, nombre }, acciones, ver }: { local: Local
               <span className={`${ETIQUETA} bg-exito-suave text-exito`}>Vinculado</span>
             </span>
             <span className="flex flex-wrap items-center gap-3">
-              <button type="button" aria-label={`Ver código: ${c.nombre}`} onClick={() => ver(c.nombre)} className={SECUNDARIO}>Ver código</button>
-              <Link href={`/panel/caja/${c.id}`} aria-label={`Ver pagos de ${c.nombre}`} className={SECUNDARIO}>Ver pagos</Link>
+              <button type="button" aria-label={`Ver código: ${c.nombre}`} onClick={() => ver(c.nombre)} className={BOTON_SECUNDARIO}>Ver código</button>
+              <Link href={`/panel/caja/${c.id}`} aria-label={`Ver pagos de ${c.nombre}`} className={BOTON_SECUNDARIO}>Ver pagos</Link>
               <Confirmar texto="Quitar vendedor" pregunta={`${c.nombre} ya no podrá validar pagos y su código dejará de servir.`} accion={acciones.quitar.bind(null, c.id)} />
             </span>
           </li>
@@ -95,21 +96,15 @@ function Lista({ local: { sucursal: s, nombre }, acciones, ver }: { local: Local
 }
 
 function Formulario({ locales, crear, alCrear }: { locales: Local[]; crear: CrearCodigoCaja; alCrear: (sucursalId: string, nombre: string) => void }) {
-  const [error, setError] = useState("");
-  const [ocupado, setOcupado] = useState(false);
+  const { ocupado, error, avisar, ejecutar } = useAccion("No se pudo crear el código. Intenta otra vez.");
   return (
-    <form onSubmit={async (x) => {
+    <form onSubmit={(x) => {
       x.preventDefault();
       const datos = new FormData(x.currentTarget);
       const nombre = String(datos.get("nombre")).trim();
       const sucursalId = String(datos.get("sucursal") ?? locales[0]!.sucursal.id);
-      if (!nombre) return setError("Escribe un nombre.");
-      setOcupado(true);
-      setError("");
-      const r = await crear(sucursalId, nombre).catch(() => ({ error: "No se pudo crear el código. Intenta otra vez." }));
-      setOcupado(false);
-      if (r) setError(r.error);
-      else alCrear(sucursalId, nombre);
+      if (!nombre) return avisar("Escribe un nombre.");
+      void ejecutar(() => crear(sucursalId, nombre), () => alCrear(sucursalId, nombre));
     }}>
       <label className="block font-semibold">
         Nombre del vendedor
@@ -124,7 +119,7 @@ function Formulario({ locales, crear, alCrear }: { locales: Local[]; crear: Crea
         </label>
       )}
       <p className="mt-2 text-slate-600">Uno por cada celular o computadora. Podrá validar pagos, sin ver los demás.</p>
-      {error && <p role="alert" className="mt-2 text-red-800">{error}</p>}
+      <MensajeError texto={error} className="mt-2" />
       <button disabled={ocupado} className={`${BOTON} mt-4 w-full`}>{ocupado ? "Creando…" : "Crear código"}</button>
     </form>
   );
@@ -158,13 +153,13 @@ function Codigo({ vendedor: c, vinculado, cambiar, cerrar }: { vendedor: Vendedo
           <p className="mt-1 text-sm text-slate-600">No vence. Si lo usa en otro celular, el anterior se desconecta.</p>
           <a href={enlaceWhatsapp(c.nombre, c.acceso)} target="_blank" rel="noreferrer" className={`${BOTON} mt-4 block`}>Enviar por WhatsApp</a>
           <div className="text-left"><Copiable etiqueta="Enlace para el vendedor" valor={c.acceso.enlace} /></div>
-          <a href={c.acceso.enlace} target="_blank" rel="noreferrer" className="mt-1 inline-block p-2 font-semibold text-marca underline">Abrirlo en este equipo</a>
+          <a href={c.acceso.enlace} target="_blank" rel="noreferrer" className={`${BOTON_SECUNDARIO} mt-3 w-full`}>Abrirlo en este equipo</a>
         </>
       ) : <p className="mt-3">Su código es de una versión anterior y no se puede mostrar. Pulsa Cambiar código y desde entonces lo verás siempre.</p>}
-      <div className="mt-2 border-t border-borde pt-2">
+      <div className="mt-3 border-t border-borde pt-3">
         <Confirmar texto="Cambiar código" pregunta={vinculado ? "El código actual dejará de servir. Su celular seguirá vinculado." : "El código actual dejará de servir."} accion={cambiar} />
       </div>
-      <button type="button" onClick={cerrar} className="p-2 font-semibold underline">Cerrar</button>
+      <button type="button" onClick={cerrar} className={`${BOTON_NEUTRO} mt-3 w-full`}>Cerrar</button>
     </div>
   );
 }

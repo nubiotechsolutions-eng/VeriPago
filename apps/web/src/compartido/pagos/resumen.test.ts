@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { filtrarPagos, totalPorHora } from "./resumen";
+import { esReciente, filtrarPagos, filtrarPorEstado, totalPorHora } from "./resumen";
 
 describe("totalPorHora", () => {
   it("agrupa en hora de Lima y rellena las horas sin pagos", () => {
@@ -22,4 +22,15 @@ describe("filtrarPagos", () => {
     expect(filtrarPagos(pagos, "007")).toEqual([pagos[0]]);
     expect(filtrarPagos(pagos, "")).toHaveLength(2);
   });
+});
+
+it("separa los pagos sin atender de los atendidos", () => {
+  const pagos = [{ id: 1, atendido: true }, { id: 2, atendido: false }];
+  const ids = (estado: Parameters<typeof filtrarPorEstado>[1]) => filtrarPorEstado(pagos, estado).map((p) => p.id);
+  expect([ids("todos"), ids("sin_atender"), ids("atendidos")]).toEqual([[1, 2], [2], [1]]);
+});
+
+it("resalta un pago solo durante su primer minuto", () => {
+  expect(esReciente("2027-01-02T10:00:00Z", "2027-01-02T10:00:59Z")).toBe(true);
+  expect(esReciente("2027-01-02T10:00:00Z", "2027-01-02T10:01:00Z")).toBe(false);
 });

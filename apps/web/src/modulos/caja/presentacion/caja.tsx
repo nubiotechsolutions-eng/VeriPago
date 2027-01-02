@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState, type ReactNode } from "react";
+import { Encabezado } from "../../../compartido/ui/encabezado";
 import { DescargarApp } from "../../../compartido/ui/descargar-app";
 import { Entrada } from "../../../compartido/ui/entrada";
 import { Icono } from "../../../compartido/ui/iconos";
@@ -63,8 +64,7 @@ export function Caja({ fuente, lector, avisos, cierre }: { fuente: FuenteCaja; l
       }
     >
       {caja.datos && <AvisoRecibido datos={caja.datos} />}
-      <h1 className="text-2xl font-bold text-tinta">{caja.datos?.negocio ?? "Vendedor"}</h1>
-      {caja.datos && <p className="text-slate-600">{enCierre ? "Cierre de caja" : "Validar pago"} · {caja.datos.sucursal}</p>}
+      <Encabezado titulo={caja.datos?.negocio ?? "Vendedor"} texto={caja.datos ? `${enCierre ? "Cierre de caja" : "Validar pago"} · ${caja.datos.sucursal}` : ""} />
 
       {caja.datos && <DescargarApp className="mt-4 w-full sm:w-auto" />}
       {caja.datos && avisos && <div className="mt-4">{avisos}</div>}

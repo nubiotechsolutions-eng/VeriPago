@@ -2,7 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useTransition } from "react";
-import { BOTON } from "../../../compartido/ui/campo";
+import { BOTON } from "../../../compartido/ui/botones";
 import { COOKIE_LOCAL } from "../dominio/panel";
 
 /** Solo recuerda qué mirar: el servidor vuelve a comprobar que sea un local propio. */
@@ -35,9 +35,9 @@ export function SelectorLocal({ locales, actual }: { locales: { id: string; text
     cambiar(() => router.refresh());
   };
   return (
-    <label className="mb-4 block font-semibold">
+    <label className="block w-full text-sm font-semibold sm:w-80">
       {cambiando ? "Cambiando…" : "Local que estás viendo"}
-      <select key={actual} defaultValue={actual} disabled={cambiando} onChange={(x) => elegir(x.target.value)} className="mt-1 block w-full max-w-xl rounded-lg border-2 border-marca bg-superficie p-3 text-base font-semibold text-tinta">
+      <select key={actual} defaultValue={actual} disabled={cambiando} onChange={(x) => elegir(x.target.value)} className="mt-1 block w-full rounded-lg border-2 border-marca bg-superficie p-2.5 text-base font-semibold text-tinta">
         {locales.map((l) => <option key={l.id} value={l.id}>{l.texto}</option>)}
       </select>
     </label>

@@ -7,7 +7,7 @@ import { Marca } from "./marca";
 /** Sin destino, la sección todavía no existe y se muestra como "Pronto". */
 export type Seccion = { texto: string; icono: NombreIcono; destino?: string; actual?: boolean; alPulsar?: () => void };
 
-/** Estructura común: menú a la izquierda en PC, solo barra superior en celular. */
+/** Estructura común: menú a la izquierda en PC, barra inferior en celular, al alcance del pulgar. */
 export function Marco({ secciones, barra, children }: { secciones: Seccion[]; barra: ReactNode; children: ReactNode }) {
   const visibles = secciones.filter((s) => s.destino ?? s.alPulsar);
   return (
@@ -27,11 +27,11 @@ export function Marco({ secciones, barra, children }: { secciones: Seccion[]; ba
           {barra}
         </header>
         {visibles.length > 1 && (
-          <nav aria-label="Secciones" className="flex overflow-x-auto border-b border-borde bg-superficie px-1 lg:hidden">
+          <nav aria-label="Secciones" className="fixed inset-x-0 bottom-0 z-20 flex border-t border-borde bg-superficie px-1 shadow-[0_-4px_16px_rgb(15_27_61/0.08)] lg:hidden">
             {visibles.map((s) => <Pestana key={s.texto} seccion={s} />)}
           </nav>
         )}
-        <main className="mx-auto max-w-6xl p-4 lg:p-7">{children}</main>
+        <main className={`mx-auto max-w-6xl p-4 lg:p-7 ${visibles.length > 1 ? "max-lg:pb-24" : ""}`}>{children}</main>
       </div>
     </div>
   );
@@ -55,7 +55,7 @@ function Enlace({ seccion: s }: { seccion: Seccion }) {
 }
 
 const Pestana = ({ seccion: s }: { seccion: Seccion }) => (
-  <Pulsable seccion={s} className={`flex min-w-fit flex-1 flex-col items-center gap-1 whitespace-nowrap border-b-4 px-1 pb-1.5 pt-2 text-[11px] font-semibold sm:text-sm ${s.actual ? "border-marca text-marca" : "border-transparent text-slate-700"}`}>
+  <Pulsable seccion={s} className={`flex min-w-fit flex-1 flex-col items-center gap-1 whitespace-nowrap border-t-4 px-1 pb-2 pt-1.5 text-[11px] font-semibold sm:text-sm ${s.actual ? "border-marca text-marca" : "border-transparent text-slate-700"}`}>
     <Icono nombre={s.icono} />{s.texto}
   </Pulsable>
 );

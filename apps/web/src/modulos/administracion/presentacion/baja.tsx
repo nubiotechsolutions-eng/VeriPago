@@ -1,7 +1,10 @@
 "use client";
 
 import { useState } from "react";
+import { BOTON, BOTON_ALERTA, BOTON_NEUTRO, BOTON_PELIGRO, BOTON_SECUNDARIO } from "../../../compartido/ui/botones";
 import { Campo } from "../../../compartido/ui/campo";
+import { MensajeError } from "../../../compartido/ui/mensaje-error";
+import { useAccion } from "../../../compartido/ui/usar-accion";
 import type { NegocioAdmin } from "../aplicacion/puertos";
 
 type Resultado = Promise<{ error: string } | null>;
@@ -31,37 +34,27 @@ export function Baja({ negocio, acciones, alEliminar }: { negocio: NegocioAdmin;
   const [paso, setPaso] = useState<Paso | null>(null);
   const [motivo, setMotivo] = useState("");
   const [nombre, setNombre] = useState("");
-  const [error, setError] = useState("");
-  const [ocupado, setOcupado] = useState(false);
+  const { ocupado, error, avisar, ejecutar } = useAccion();
 
   const abrir = (nuevo: Paso | null) => {
     setPaso(nuevo);
     setMotivo("");
     setNombre("");
-    setError("");
+    avisar("");
   };
-  const ejecutar = async (elegido: Paso) => {
-    setOcupado(true);
-    setError("");
-    try {
-      const r = elegido === "eliminar" ? await acciones.eliminar(negocio.id, nombre, motivo) : await acciones[elegido](negocio.id, motivo);
-      if (r && "error" in r) setError(r.error);
-      else {
-        abrir(null);
-        if (r) alEliminar(r.cuentas);
-      }
-    } catch {
-      setError("No se pudo completar. Intenta otra vez.");
-    }
-    setOcupado(false);
-  };
+  const enviar = (elegido: Paso) => elegido === "eliminar"
+    ? ejecutar(() => acciones.eliminar(negocio.id, nombre, motivo), (r) => {
+      abrir(null);
+      alEliminar(r.cuentas);
+    })
+    : ejecutar(() => acciones[elegido](negocio.id, motivo), () => abrir(null));
 
   const pasos: Paso[] = negocio.estado === "suspendido" ? ["reactivar", "eliminar"] : ["desactivar"];
   if (!paso) {
     return (
-      <div className="mt-2 flex flex-wrap gap-x-4 border-t border-slate-200 pt-2">
+      <div className="mt-2 flex flex-wrap gap-3 border-t border-slate-200 pt-2">
         {pasos.map((p) => (
-          <button key={p} type="button" onClick={() => abrir(p)} className={`p-2 pl-0 font-semibold underline ${p === "reactivar" ? "text-marca" : "text-red-800"}`}>
+          <button key={p} type="button" onClick={() => abrir(p)} className={p === "reactivar" ? BOTON_SECUNDARIO : BOTON_PELIGRO}>
             {TEXTO[p].boton}
           </button>
         ))}
@@ -75,7 +68,7 @@ export function Baja({ negocio, acciones, alEliminar }: { negocio: NegocioAdmin;
       className={`mt-3 space-y-3 rounded-lg p-4 ${peligro ? "bg-red-50" : "bg-marca-suave"}`}
       onSubmit={(e) => {
         e.preventDefault();
-        void ejecutar(paso);
+        void enviar(paso);
       }}
     >
       <p>{TEXTO[paso].explicacion}</p>
@@ -85,12 +78,12 @@ export function Baja({ negocio, acciones, alEliminar }: { negocio: NegocioAdmin;
       )}
       <button
         disabled={ocupado || !motivo.trim() || (paso === "eliminar" && nombre.trim() !== negocio.nombre.trim())}
-        className={`rounded-lg px-4 py-3 font-semibold text-white disabled:opacity-60 ${peligro ? "bg-alerta" : "bg-boton"}`}
+        className={peligro ? BOTON_ALERTA : BOTON}
       >
         {ocupado ? "Un momento…" : TEXTO[paso].confirmar}
       </button>
-      <button type="button" disabled={ocupado} onClick={() => abrir(null)} className="p-3 underline">Cancelar</button>
-      {error && <p role="alert" className="text-red-800">{error}</p>}
+      <button type="button" disabled={ocupado} onClick={() => abrir(null)} className={`${BOTON_NEUTRO} ml-2`}>Cancelar</button>
+      <MensajeError texto={error} />
     </form>
   );
 }

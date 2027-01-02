@@ -1,15 +1,12 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "../../../compartido/base-de-datos/tipos";
 import { inicioDeHoy } from "../../../compartido/fechas/fechas";
-import type { CajaPanel, NegocioPanel, SucursalPanel } from "../dominio/panel";
+import type { CajaPanel, NegocioPanel } from "../dominio/panel";
 
 type Cliente = SupabaseClient<Database>;
 
-/** Los códigos se agregan aparte: solo el servidor puede calcularlos. */
-type NegocioLeido = Omit<NegocioPanel, "sucursales"> & { sucursales: (Omit<SucursalPanel, "codigos" | "cajas"> & { cajas: { id: string; nombre: string }[] })[] };
-
 /** Usa la sesión de la persona: RLS decide qué negocios aparecen. */
-export async function leerPanel(cliente: Cliente, usuarioId: string): Promise<NegocioLeido[]> {
+export async function leerPanel(cliente: Cliente, usuarioId: string, { conPagos }: { conPagos: boolean }): Promise<NegocioPanel[]> {
   const propios = await cliente.from("miembros").select("negocio_id").eq("usuario_id", usuarioId).eq("rol", "dueno").eq("activo", true);
   if (propios.error) throw new Error(`No se pudo leer el panel (${propios.error.code})`);
   const ids = propios.data.map((m) => m.negocio_id);
@@ -21,7 +18,7 @@ export async function leerPanel(cliente: Cliente, usuarioId: string): Promise<Ne
     cliente.from("dispositivos").select("id, sucursal_id, ultima_senal_en").in("negocio_id", ids).is("revocado_en", null),
     // Incluye las quitadas: sus nombres siguen en los pagos que atendieron.
     cliente.from("terminales").select("id, sucursal_id, nombre, revocado_en").in("negocio_id", ids).order("nombre"),
-    cliente.from("pagos").select("id, sucursal_id, pagador, monto_centimos, codigo, recibido_en, estado, atendido_por, foto_en").in("negocio_id", ids)
+    !conPagos ? { data: [], error: null } : cliente.from("pagos").select("id, sucursal_id, pagador, monto_centimos, codigo, recibido_en, estado, atendido_por, foto_en").in("negocio_id", ids)
       .gte("recibido_en", inicioDeHoy(new Date()).toISOString()).order("recibido_en", { ascending: false }).limit(1000),
   ]);
   for (const { error } of [negocios, sucursales, lectores, cajas, pagos]) {
@@ -65,20 +62,23 @@ export async function negocioDeSucursalPropia(cliente: Cliente, usuarioId: strin
   return dueno.error || !dueno.data ? null : sucursal.data.negocio_id;
 }
 
-/** Para los filtros. Con varios negocios, el nombre incluye el del negocio. */
-export async function leerSucursalesPropias(cliente: Cliente, usuarioId: string): Promise<{ id: string; nombre: string }[]> {
+/** Cuántos negocios abiertos tiene, y sus sucursales. Con varios, el nombre incluye el del negocio. */
+export async function leerPropios(cliente: Cliente, usuarioId: string): Promise<{ negocios: number; sucursales: { id: string; nombre: string }[] }> {
   const propios = await cliente.from("miembros").select("negocio_id").eq("usuario_id", usuarioId).eq("rol", "dueno").eq("activo", true);
   if (propios.error) throw new Error(`No se pudieron leer las sucursales (${propios.error.code})`);
   const ids = propios.data.map((m) => m.negocio_id);
-  if (ids.length === 0) return [];
+  if (ids.length === 0) return { negocios: 0, sucursales: [] };
   const [negocios, sucursales] = await Promise.all([
     cliente.from("negocios").select("id, nombre").in("id", ids),
     cliente.from("sucursales").select("id, negocio_id, nombre").in("negocio_id", ids).order("nombre"),
   ]);
   for (const { error } of [negocios, sucursales]) if (error) throw new Error(`No se pudieron leer las sucursales (${error.code})`);
-  return sucursales.data!.map((s) => ({
-    id: s.id, nombre: ids.length > 1 ? `${negocios.data!.find((n) => n.id === s.negocio_id)?.nombre} · ${s.nombre}` : s.nombre,
-  }));
+  return {
+    negocios: negocios.data!.length,
+    sucursales: sucursales.data!.map((s) => ({
+      id: s.id, nombre: ids.length > 1 ? `${negocios.data!.find((n) => n.id === s.negocio_id)?.nombre} · ${s.nombre}` : s.nombre,
+    })),
+  };
 }
 
 export async function leerUltimosPagos(cliente: Cliente, sucursales: { id: string; nombre: string }[]) {

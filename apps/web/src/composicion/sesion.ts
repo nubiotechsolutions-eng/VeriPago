@@ -1,10 +1,11 @@
 import { createServerClient } from "@supabase/ssr";
 import { cookies } from "next/headers";
+import { cache } from "react";
 import type { Database } from "../compartido/base-de-datos/tipos";
 import { entorno } from "./servidor";
 
-/** Cliente con la sesión de la persona, y su id si la sesión es válida. */
-export async function leerSesion() {
+/** Cliente con la sesión de la persona, y su id si la sesión es válida. Una sola vez por visita. */
+export const leerSesion = cache(async () => {
   const guardadas = await cookies();
   const cliente = createServerClient<Database>(
     entorno.NEXT_PUBLIC_SUPABASE_URL,
@@ -31,4 +32,4 @@ export async function leerSesion() {
     correo: claims?.email ?? "",
     debeCambiarClave: claims?.app_metadata?.cambiar_clave === true,
   };
-}
+});

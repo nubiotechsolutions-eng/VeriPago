@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useSyncExternalStore } from "react";
-import { BOTON } from "./campo";
+import { BOTON, BOTON_SECUNDARIO } from "./botones";
 import { Icono } from "./iconos";
 import { escucharInstalacion, instalar, leerInstalacion, marcarInstalada } from "./instalacion";
 import { Modal } from "./modal";
@@ -19,7 +19,7 @@ export function useDescargarApp() {
         <li>Abre la app desde su ícono. Ahí podrás activar las notificaciones.</li>
       </ol>
       <button type="button" onClick={() => setPasos(false)} className={`${BOTON} mt-5 w-full`}>Entendido</button>
-      <button type="button" onClick={marcarInstalada} className="mt-2 w-full p-3 font-semibold text-marca underline">Ya la tengo</button>
+      <button type="button" onClick={marcarInstalada} className={`${BOTON_SECUNDARIO} mt-2 w-full`}>Ya la tengo</button>
     </Modal>
   );
   return { descargar, ventana };
@@ -32,9 +32,9 @@ export function DescargarApp({ className = "" }: { className?: string }) {
     <>
       <button
         type="button" onClick={descargar}
-        className={`flex items-center justify-center gap-2 rounded-lg border-2 border-marca bg-superficie px-4 py-3 font-semibold text-marca hover:bg-marca-suave ${className}`}
+        className={`${BOTON_SECUNDARIO} ${className}`}
       >
-        <Icono nombre="descargar" />Descargar app
+        <span className="flex items-center justify-center gap-2"><Icono nombre="descargar" />Descargar app</span>
       </button>
       {ventana}
     </>

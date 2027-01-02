@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { BOTON } from "./campo";
+import { BOTON, BOTON_NEUTRO } from "./botones";
 // Va en todas las páginas: así no se pierde la oferta de instalar que Chrome hace al cargar.
 import "./instalacion";
 
@@ -59,7 +59,7 @@ export function AvisoVersion() {
         <p className="text-slate-700">Actualiza para usar los últimos cambios.</p>
         <div className="mt-3 flex gap-2">
           <button type="button" onClick={() => location.reload()} className={`${BOTON} grow basis-0`}>Actualizar</button>
-          <button type="button" onClick={() => { callarHasta.current = Date.now() + CADA - PAUSA; setDisponible(false); }} className="grow basis-0 rounded-lg border border-slate-400 px-4 py-2 font-semibold text-tinta hover:bg-slate-50">Después</button>
+          <button type="button" onClick={() => { callarHasta.current = Date.now() + CADA - PAUSA; setDisponible(false); }} className={`${BOTON_NEUTRO} grow basis-0`}>Después</button>
         </div>
       </div>
     </section>

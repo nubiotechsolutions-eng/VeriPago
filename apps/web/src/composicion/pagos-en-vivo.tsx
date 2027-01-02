@@ -3,6 +3,8 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from "react";
+import { BOTON } from "../compartido/ui/botones";
+import { BotonCerrar } from "../compartido/ui/boton-cerrar";
 import { formatearSoles } from "../compartido/dinero/dinero";
 import { BotonConfirmar } from "../compartido/ui/confirmar-pago";
 import { pagosNuevos, type PagoReciente } from "../modulos/pagos/aplicacion/pagos-nuevos";
@@ -100,15 +102,15 @@ function Aviso({ pago: p, variasSucursales, cerrar }: { pago: PagoReciente; vari
   }, [p.id, cerrar, confirmando]);
 
   return (
-    <div className="pointer-events-auto rounded-xl border-2 border-exito bg-superficie p-4 shadow-xl">
+    <div className="pointer-events-auto rounded-xl border-2 border-exito bg-superficie p-4 shadow-xl motion-safe:animate-aparecer">
       <div className="flex items-start justify-between gap-2">
         <p className="font-semibold text-exito">Nuevo Yape{variasSucursales && ` · ${p.sucursal}`}</p>
-        <button type="button" onClick={() => cerrar(p.id)} aria-label="Cerrar aviso" className="-mr-2 -mt-2 rounded-lg px-3 py-1 text-2xl leading-none text-slate-600 hover:bg-slate-100">×</button>
+        <BotonCerrar etiqueta="Cerrar aviso" alPulsar={() => cerrar(p.id)} />
       </div>
       <p className="text-3xl font-bold text-tinta">{formatearSoles(p.montoCentimos)}</p>
       <p className="break-words text-slate-700">{p.pagador}{p.codigo && ` · Código ${p.codigo}`}</p>
       <div className="mt-3 flex gap-2">
-        <Link href="/panel/pagos" onClick={() => cerrar(p.id)} className="grow basis-0 rounded-lg bg-boton px-4 py-2 text-center font-semibold text-white hover:bg-boton-fuerte">Ver pagos</Link>
+        <Link href="/panel/pagos" onClick={() => cerrar(p.id)} className={`${BOTON} grow basis-0`}>Ver pagos</Link>
         <BotonConfirmar id={p.id} confirmar={confirmarPago} alEmpezar={() => setConfirmando(true)} alTerminar={() => cerrar(p.id)} className="grow basis-0" />
       </div>
     </div>
@@ -118,7 +120,7 @@ function Aviso({ pago: p, variasSucursales, cerrar }: { pago: PagoReciente; vari
 export function EstadoEnVivo() {
   const enVivo = useContext(EnVivo);
   return (
-    <p role="status" className={`mb-3 inline-flex items-center gap-2 rounded-full px-3 py-1 text-sm font-semibold ${enVivo ? "bg-exito-suave text-exito" : "bg-slate-100 text-slate-700"}`}>
+    <p role="status" className={`inline-flex items-center gap-2 rounded-full px-3 py-1 text-sm font-semibold ${enVivo ? "bg-exito-suave text-exito" : "bg-slate-100 text-slate-700"}`}>
       <span aria-hidden className={`size-2 rounded-full ${enVivo ? "bg-exito-vivo" : "bg-slate-400"}`} />
       {enVivo ? "Pagos en vivo" : "Conectando en vivo…"}
     </p>

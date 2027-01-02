@@ -4,6 +4,18 @@
 /* El modo se guarda en una cookie y el servidor lo escribe en <html>: no hay parpadeo al cargar. */
 @custom-variant oscuro (&:where([data-tema="oscuro"], [data-tema="oscuro"] *));
 
+@theme {
+  --animate-aparecer: aparecer 0.22s ease-out;
+  --animate-avanzar: avanzar 1.3s ease-in-out infinite;
+  @keyframes aparecer {
+    from { opacity: 0; transform: translateY(8px); }
+  }
+  @keyframes avanzar {
+    from { transform: translateX(-100%); }
+    to { transform: translateX(300%); }
+  }
+}
+
 @theme inline {
   --font-sans: var(--fuente-texto), system-ui, sans-serif;
 }

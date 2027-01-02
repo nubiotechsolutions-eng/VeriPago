@@ -14,5 +14,3 @@ export function Campo({ etiqueta, ayuda, ...entrada }: { etiqueta: string; ayuda
     </label>
   );
 }
-
-export const BOTON = "rounded-lg bg-boton px-4 py-3 font-semibold text-white disabled:opacity-60";

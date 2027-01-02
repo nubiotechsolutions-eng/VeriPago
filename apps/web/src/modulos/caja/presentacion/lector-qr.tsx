@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useEffectEvent, useRef, useState } from "react";
+import { BOTON_NEUTRO } from "../../../compartido/ui/botones";
 import { leerCodigo } from "../../../compartido/vinculacion/codigo";
 
 export function LectorQr({ alLeer, alCerrar }: { alLeer: (codigo: string) => void; alCerrar: () => void }) {
@@ -61,7 +62,7 @@ export function LectorQr({ alLeer, alCerrar }: { alLeer: (codigo: string) => voi
       ) : (
         <video ref={video} muted playsInline aria-label="Vista de la cámara" className="aspect-square w-full rounded-lg bg-slate-900 object-cover" />
       )}
-      <button type="button" onClick={alCerrar} className="mt-3 w-full rounded-lg border-2 border-slate-400 p-3 font-semibold">
+      <button type="button" onClick={alCerrar} className={`${BOTON_NEUTRO} mt-3 w-full`}>
         Cerrar cámara
       </button>
     </div>

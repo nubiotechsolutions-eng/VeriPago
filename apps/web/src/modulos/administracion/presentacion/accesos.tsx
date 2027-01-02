@@ -1,7 +1,10 @@
 "use client";
 
 import { useState } from "react";
-import { BOTON } from "../../../compartido/ui/campo";
+import { BOTON, BOTON_SECUNDARIO } from "../../../compartido/ui/botones";
+import { DatosConexion } from "../../../compartido/ui/datos-conexion";
+import { MensajeError } from "../../../compartido/ui/mensaje-error";
+import { useAccion } from "../../../compartido/ui/usar-accion";
 import { Copiable } from "../../../compartido/ui/copiable";
 import { mostrarCodigo } from "../../../compartido/vinculacion/codigo";
 import type { AccesosSucursal } from "../aplicacion/puertos";
@@ -13,43 +16,27 @@ export type AccionesAccesos = {
 
 export function Accesos({ negocioId, desactivado, acciones }: { negocioId: string; desactivado: boolean; acciones: AccionesAccesos }) {
   const [sucursales, setSucursales] = useState<AccesosSucursal[] | null>(null);
-  const [error, setError] = useState("");
-  const [ocupado, setOcupado] = useState(false);
+  const { ocupado, error, ejecutar } = useAccion();
 
-  const pedir = async (accion: () => ReturnType<AccionesAccesos["verAccesos"]>) => {
-    setOcupado(true);
-    setError("");
-    try {
-      const r = await accion();
-      if ("error" in r) setError(r.error);
-      else setSucursales(r.sucursales);
-    } catch {
-      setError("No se pudo completar. Intenta otra vez.");
-    }
-    setOcupado(false);
-  };
+  const pedir = (accion: () => ReturnType<AccionesAccesos["verAccesos"]>) => ejecutar(accion, (r) => setSucursales(r.sucursales));
 
   return (
     <div className="mt-2 border-t border-slate-200 pt-2">
       <button
         type="button" disabled={ocupado} aria-expanded={sucursales !== null}
         onClick={() => (sucursales ? setSucursales(null) : void pedir(() => acciones.verAccesos(negocioId)))}
-        className="p-2 pl-0 font-semibold text-marca underline disabled:opacity-60"
+        className={BOTON_SECUNDARIO}
       >
         {sucursales ? "Ocultar accesos" : "Ver accesos y códigos"}
       </button>
-      {error && <p role="alert" className="text-red-800">{error}</p>}
+      <MensajeError texto={error} />
       {sucursales?.map((s) => (
         <section key={s.id} aria-label={`Accesos de ${s.nombre}`} className="mt-2 rounded-lg bg-slate-100 p-4">
           <h3 className="text-lg font-bold">{s.nombre}</h3>
 
           <h4 className="mt-3 font-semibold">Celular que recibe los Yapes</h4>
           {s.conexion ? (
-            <>
-              <Copiable etiqueta="Dirección para los avisos (POST)" valor={s.conexion.urlAviso} />
-              <Copiable etiqueta="Dirección para la señal, cada 5 minutos (POST)" valor={s.conexion.urlSenal} />
-              <Copiable etiqueta="Encabezado Authorization" valor={`Bearer ${s.conexion.credencial}`} />
-            </>
+            <DatosConexion {...s.conexion} />
           ) : (
             <p>{s.conCelular ? "Se vinculó con un sistema anterior y su credencial no se puede mostrar. Sigue funcionando." : "Todavía no hay un celular vinculado."}</p>
           )}

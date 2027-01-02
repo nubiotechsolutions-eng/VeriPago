@@ -1,7 +1,7 @@
 "use client";
 
 import { useSyncExternalStore } from "react";
-import { BOTON } from "../../../compartido/ui/campo";
+import { BOTON, BOTON_SECUNDARIO } from "../../../compartido/ui/botones";
 import { Entrada } from "../../../compartido/ui/entrada";
 import { abrirEnApp, DESCARGA_ANDROID, faltaLaApp, leerCredencial } from "../../../compartido/vinculacion/app-android";
 
@@ -31,7 +31,7 @@ export function ConectarLector() {
       <ol className="mt-4 list-decimal space-y-4 pl-5">
         <li>
           Si todavía no la tienes, o no sabes si es la última, instala la app.
-          <a href={DESCARGA_ANDROID} className="mt-1 block font-semibold text-marca underline">Descargar VeriPago para Android</a>
+          <a href={DESCARGA_ANDROID} className={`${BOTON_SECUNDARIO} mt-2 w-full`}>Descargar VeriPago para Android</a>
         </li>
         <li>
           Vuelve a esta página y toca:

@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState, type FormEvent } from "react";
+import { BOTON_GRANDE, BOTON_SECUNDARIO } from "../../../compartido/ui/botones";
 import { leerCodigo, mostrarCodigo } from "../../../compartido/vinculacion/codigo";
 import { Portada } from "../../../compartido/ui/portada";
 import type { FuenteCaja } from "../aplicacion/puertos";
@@ -61,7 +62,7 @@ export function Vincular({ fuente, alVincular }: { fuente: FuenteCaja; alVincula
           className="mt-1 w-full rounded-lg border-2 border-slate-500 bg-superficie p-3 font-mono text-2xl uppercase tracking-wider"
         />
         <p id="error-codigo" role="alert" className="min-h-7 pt-1 text-red-800">{error}</p>
-        <button disabled={ocupado} className="mt-2 w-full rounded-lg bg-boton p-4 text-lg font-semibold text-white disabled:opacity-60">
+        <button disabled={ocupado} className={`${BOTON_GRANDE} mt-2`}>
           {ocupado ? "Entrando…" : "Entrar"}
         </button>
       </form>
@@ -75,7 +76,7 @@ export function Vincular({ fuente, alVincular }: { fuente: FuenteCaja; alVincula
           }}
         />
       ) : (
-        <button type="button" onClick={() => setCamara(true)} className="mt-3 w-full p-3 text-lg font-semibold text-marca underline">
+        <button type="button" onClick={() => setCamara(true)} className={`${BOTON_SECUNDARIO} mt-3 w-full text-lg`}>
           Escanear QR
         </button>
       )}

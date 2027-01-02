@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
+import { BOTON_NEUTRO } from "../compartido/ui/botones";
 import { MenuCuenta } from "../compartido/ui/menu-cuenta";
 import { olvidarRetenidos } from "../compartido/ui/retenido";
 import { CambiarClave, FormularioIngreso, type ResultadoIngreso } from "../modulos/acceso";
@@ -75,7 +76,7 @@ export function BotonSalir() {
   const { salir, saliendo } = useSalir();
   return (
     <button
-      type="button" disabled={saliendo} onClick={salir} className="rounded-lg border border-slate-400 bg-superficie px-3 py-2 font-semibold text-tinta hover:bg-slate-50 disabled:opacity-60"
+      type="button" disabled={saliendo} onClick={salir} className={BOTON_NEUTRO}
     >
       Salir
     </button>

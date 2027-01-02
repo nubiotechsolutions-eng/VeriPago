@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, type ReactNode } from "react";
+import { BOTON_CHICO } from "./botones";
 import { formatearSoles } from "../dinero/dinero";
 import { mostrarDia, mostrarHora } from "../fechas/fechas";
 import { Icono } from "./iconos";
@@ -28,12 +29,16 @@ const COLUMNAS = "md:grid md:grid-cols-[7.5rem_5.5rem_3.5rem_minmax(0,1fr)_5.5re
 const CON_SUCURSAL = "md:grid md:grid-cols-[7.5rem_6rem_3.5rem_minmax(0,1fr)_minmax(0,1fr)_5.5rem_7rem] md:items-center md:gap-3 md:text-[15px]";
 
 /** Tabla en PC y tarjetas en celular, con el mismo contenido. Los pagos sin atender nunca se ocultan. */
-export function TablaPagos({ titulo, filas, vacio, herramienta, accion, confirmar, completa = false }: {
+export function TablaPagos({ titulo, filas, vacio, herramienta, accion, confirmar, filtros, completa = false, conFecha = completa }: {
   titulo: string; filas: FilaPago[]; vacio: string; herramienta?: ReactNode; accion?: (fila: FilaPago) => ReactNode;
   /** Para el administrador: un botón en cada pago sin atender. */
   confirmar?: ConfirmarPago;
-  /** Historial: muestra la fecha y no resume los atendidos. */
+  /** Debajo del título, a todo el ancho. */
+  filtros?: ReactNode;
+  /** Historial: no resume los atendidos. */
   completa?: boolean;
+  /** En un solo día basta la hora. */
+  conFecha?: boolean;
 }) {
   const [todos, setTodos] = useState(false);
   const conSucursal = filas.some((f) => f.sucursal !== undefined);
@@ -45,19 +50,20 @@ export function TablaPagos({ titulo, filas, vacio, herramienta, accion, confirma
       <div className="flex flex-wrap items-center justify-between gap-3 p-4">
         <h3 className="font-bold text-tinta">{titulo}</h3>
         {herramienta}
+        {filtros && <div className="w-full">{filtros}</div>}
       </div>
       {filas.length === 0 ? <p className="border-t border-borde p-8 text-center text-slate-600">{vacio}</p> : (
         <>
           <div aria-hidden className={`hidden border-y border-borde bg-fondo px-4 py-2 font-semibold text-tinta ${conSucursal ? CON_SUCURSAL : COLUMNAS}`}>
-            <span>Estado</span><span>Monto</span><span>Código</span><span>Pagador</span>{conSucursal && <span>Sucursal</span>}<span>{completa ? "Fecha" : "Hora"}</span><span>Atendido por</span>
+            <span>Estado</span><span>Monto</span><span>Código</span><span>Pagador</span>{conSucursal && <span>Sucursal</span>}<span>{conFecha ? "Fecha" : "Hora"}</span><span>Atendido por</span>
           </div>
           <ul className="divide-y divide-borde border-t border-borde md:border-t-0">
-            {visibles.map((f) => <Fila key={f.id} fila={f} accion={accion ?? (confirmar && ((x) => <BotonConfirmar id={x.id} confirmar={confirmar} />))} conFecha={completa} />)}
+            {visibles.map((f) => <Fila key={f.id} fila={f} accion={accion ?? (confirmar && ((x) => <BotonConfirmar id={x.id} confirmar={confirmar} />))} conFecha={conFecha} />)}
           </ul>
           {(filas.length > visibles.length || todos) && (
             <p className="border-t border-borde px-4 py-3 text-sm text-slate-600">
               Mostrando {visibles.length} de {filas.length} ·{" "}
-              <button type="button" onClick={() => setTodos(!todos)} className="p-1 font-semibold text-marca hover:underline">{todos ? "Ver menos" : "Ver todos"}</button>
+              <button type="button" onClick={() => setTodos(!todos)} className={`${BOTON_CHICO} ml-1`}>{todos ? "Ver menos" : "Ver todos"}</button>
             </p>
           )}
         </>
@@ -80,9 +86,11 @@ function Fila({ fila: f, accion, conFecha }: { fila: FilaPago; accion: ((fila: F
         <span className="mr-1 text-sm font-normal text-slate-600 md:hidden">Cód.</span>{f.codigo ?? "—"}
       </span>
       <span className="order-5 min-w-0 break-words md:order-none">
-        {f.pagador}
+        <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
+          {f.pagador}
+          {f.conFoto && <VerFoto pagoId={f.id} pagador={f.pagador} />}
+        </span>
         {f.retraso && <span className="block text-sm font-semibold text-amber-900">Llegó con retraso</span>}
-        {f.conFoto && <VerFoto pagoId={f.id} pagador={f.pagador} />}
       </span>
       {f.sucursal !== undefined && <span className="order-7 col-span-2 min-w-0 break-words text-slate-600 md:order-none md:col-span-1"><span className="md:sr-only">Sucursal: </span>{f.sucursal}</span>}
       <span className="order-4 text-right text-slate-600 md:order-none md:text-left">{conFecha && <span className="block">{mostrarDia(f.recibidoEn)}</span>}{mostrarHora(f.recibidoEn)}</span>

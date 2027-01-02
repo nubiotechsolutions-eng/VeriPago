@@ -1,7 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import { BOTON, Campo } from "../../../compartido/ui/campo";
+import { BOTON } from "../../../compartido/ui/botones";
+import { Campo } from "../../../compartido/ui/campo";
 
 /** Devuelve un mensaje de error, o nulo si se cambió. */
 export function CambiarClave({ cambiar }: { cambiar: (clave: string) => Promise<string | null> }) {

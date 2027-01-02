@@ -1,6 +1,6 @@
 "use client";
 
-import { BOTON } from "@/compartido/ui/campo";
+import { BOTON } from "@/compartido/ui/botones";
 import { Entrada } from "@/compartido/ui/entrada";
 
 export default function Falla() {

@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { BotonCerrar } from "../../../compartido/ui/boton-cerrar";
 import { Icono } from "../../../compartido/ui/iconos";
 import { activarSonido, anunciarRecibido } from "./sonido";
 import { llegoPago, type DatosCaja } from "../dominio/caja";
@@ -34,7 +35,7 @@ export function AvisoRecibido({ datos }: { datos: DatosCaja }) {
             <p className="text-lg font-bold text-tinta">Pago recibido</p>
             <p className="text-slate-700">Valídalo con la foto o el código de tu cliente.</p>
           </div>
-          <button type="button" onClick={() => setAviso(null)} aria-label="Cerrar aviso" className="-mr-2 -mt-2 rounded-lg px-3 py-1 text-2xl leading-none text-slate-600 hover:bg-slate-100">×</button>
+          <BotonCerrar etiqueta="Cerrar aviso" alPulsar={() => setAviso(null)} />
         </div>
       )}
     </section>

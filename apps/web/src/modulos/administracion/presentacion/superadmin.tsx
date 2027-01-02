@@ -1,8 +1,12 @@
 "use client";
 
 import { useState } from "react";
+import { BOTON } from "../../../compartido/ui/botones";
+import { Campo } from "../../../compartido/ui/campo";
+import { Encabezado } from "../../../compartido/ui/encabezado";
+import { MensajeError } from "../../../compartido/ui/mensaje-error";
+import { useAccion } from "../../../compartido/ui/usar-accion";
 import { mostrarDia, mostrarHora } from "../../../compartido/fechas/fechas";
-import { BOTON, Campo } from "../../../compartido/ui/campo";
 import { Confirmar } from "../../../compartido/ui/confirmar";
 import { Copiable } from "../../../compartido/ui/copiable";
 import { useRetenido } from "../../../compartido/ui/retenido";
@@ -21,32 +25,22 @@ type Entrega = { correo: string; clave: string | null };
 
 export function Superadmin({ negocios, bloqueos, urlIngreso, acciones }: { negocios: NegocioAdmin[]; bloqueos: BloqueoActivo[]; urlIngreso: string; acciones: AccionesSuperadmin }) {
   const [entrega, setEntrega] = useRetenido<Entrega>("alta");
-  const [error, setError] = useState("");
   const [aviso, setAviso] = useState("");
-  const [ocupado, setOcupado] = useState(false);
+  const { ocupado, error, ejecutar } = useAccion("No se pudo crear el negocio. Intenta otra vez.");
 
-  const crear = async (formulario: HTMLFormElement) => {
+  const crear = (formulario: HTMLFormElement) => {
     const datos = new FormData(formulario);
     const v = (n: string) => String(datos.get(n) ?? "").trim();
-    setError("");
-    setOcupado(true);
-    try {
-      const r = await acciones.crear({ nombre: v("nombre"), rubro: v("rubro"), sucursal: v("sucursal"), correo: v("correo") });
-      if ("error" in r) setError(r.error);
-      else {
-        setEntrega({ correo: v("correo"), clave: r.claveTemporal });
-        // Vacío, para no crear el mismo negocio otra vez por error.
-        formulario.reset();
-      }
-    } catch {
-      setError("No se pudo crear el negocio. Intenta otra vez.");
-    }
-    setOcupado(false);
+    return ejecutar(() => acciones.crear({ nombre: v("nombre"), rubro: v("rubro"), sucursal: v("sucursal"), correo: v("correo") }), (r) => {
+      setEntrega({ correo: v("correo"), clave: r.claveTemporal });
+      // Vacío, para no crear el mismo negocio otra vez por error.
+      formulario.reset();
+    });
   };
 
   return (
     <>
-      <h1 className="text-2xl font-bold text-tinta">Negocios</h1>
+      <Encabezado titulo="Negocios" />
       <Bloqueos bloqueos={bloqueos} desbloquear={acciones.desbloquear} />
       <section className="mt-4 rounded-xl border border-borde bg-superficie p-5">
         <h2 className="text-xl font-bold">Crear negocio</h2>
@@ -63,7 +57,7 @@ export function Superadmin({ negocios, bloqueos, urlIngreso, acciones }: { negoc
           <Campo etiqueta="Correo del dueño" name="correo" type="email" required maxLength={200} autoComplete="off" />
           <button disabled={ocupado} className={`${BOTON} sm:col-span-2`}>{ocupado ? "Creando…" : "Crear negocio"}</button>
         </form>
-        {error && <p role="alert" className="mt-3 text-red-800">{error}</p>}
+        <MensajeError texto={error} className="mt-3" />
       </section>
 
       {entrega && (

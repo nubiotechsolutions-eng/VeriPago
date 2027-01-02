@@ -1,9 +1,11 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
+import { BOTON, BOTON_CHICO } from "../../../compartido/ui/botones";
+import { Campo } from "../../../compartido/ui/campo";
+import { MensajeError } from "../../../compartido/ui/mensaje-error";
 import { formatearSoles, leerSoles } from "../../../compartido/dinero/dinero";
 import { mostrarDia, mostrarHora } from "../../../compartido/fechas/fechas";
-import { BOTON, Campo } from "../../../compartido/ui/campo";
 import { Dato, TARJETA } from "../../../compartido/ui/tarjeta";
 import type { FuenteTurno } from "../aplicacion/puertos";
 import { textoDiferencia, TIPOS, type Conteo, type EstadoTurno, type TipoMovimiento, type TurnoAbierto } from "../dominio/turno";
@@ -50,7 +52,7 @@ export function TurnoCaja({ fuente, activo, pendientes, alIr }: { fuente: Fuente
     return (
       <p className="mt-4 rounded-xl bg-marca-suave p-3">
         No hay un turno abierto: los pagos que atiendas no entrarán al cierre de caja.{" "}
-        <button type="button" onClick={alIr} className="p-1 font-semibold text-marca underline">Abrir turno</button>
+        <button type="button" onClick={alIr} className={BOTON_CHICO}>Abrir turno</button>
       </p>
     );
   }
@@ -58,7 +60,7 @@ export function TurnoCaja({ fuente, activo, pendientes, alIr }: { fuente: Fuente
     <div className="mt-4 space-y-4 lg:space-y-5">
       {error && (
         <p role="alert" className="rounded-xl bg-red-100 p-3 font-semibold text-red-900">
-          {error} <button type="button" onClick={() => void leer()} className="p-1 underline">Actualizar</button>
+          {error} <button type="button" onClick={() => void leer()} className={BOTON_CHICO}>Actualizar</button>
         </p>
       )}
       {!estado ? !error && <p className="py-8 text-center text-slate-600">Cargando…</p>
@@ -93,7 +95,7 @@ function SinTurno({ estado, ocupado, abrir }: { estado: EstadoTurno; ocupado: bo
           </label>
         )}
         <Campo etiqueta="Efectivo con el que empiezas (S/)" ayuda="Cuenta el sencillo que hay en la caja. Si no hay, escribe 0." name="fondo" required {...monto} />
-        {error && <p role="alert" className="text-red-800">{error}</p>}
+        <MensajeError texto={error} />
         <button disabled={ocupado} className={`${BOTON} w-full`}>Abrir turno</button>
       </form>
       {ultimo && (
@@ -166,7 +168,7 @@ function NuevoMovimiento({ fuente, ocupado, hacer }: { fuente: FuenteTurno; ocup
       </fieldset>
       <Campo etiqueta="Monto (S/)" name="monto" required {...monto} />
       <Campo etiqueta={tipo === "venta" ? "Detalle (opcional)" : "Motivo"} name="motivo" maxLength={200} required={tipo !== "venta"} autoComplete="off" />
-      {error && <p role="alert" className="text-red-800">{error}</p>}
+      <MensajeError texto={error} />
       <button disabled={ocupado} className={`${BOTON} w-full`}>Registrar</button>
     </form>
   );
@@ -202,7 +204,7 @@ function Cerrar({ turno, pendientes, fuente, ocupado, hacer }: { turno: TurnoAbi
           <Campo etiqueta="Observación" name="observacion" maxLength={500} autoComplete="off" />
         </div>
       )}
-      {error && <p role="alert" className="text-red-800">{error}</p>}
+      <MensajeError texto={error} />
       <button disabled={ocupado} className={`${BOTON} w-full sm:w-auto`}>Cerrar turno</button>
       <p className="text-sm text-slate-600">Un turno cerrado ya no se puede cambiar.</p>
     </form>

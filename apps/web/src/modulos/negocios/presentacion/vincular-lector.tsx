@@ -1,8 +1,10 @@
 "use client";
 
 import { useState } from "react";
-import { BOTON } from "../../../compartido/ui/campo";
-import { Copiable } from "../../../compartido/ui/copiable";
+import { BOTON, BOTON_NEUTRO, BOTON_SECUNDARIO } from "../../../compartido/ui/botones";
+import { DatosConexion } from "../../../compartido/ui/datos-conexion";
+import { MensajeError } from "../../../compartido/ui/mensaje-error";
+import { useAccion } from "../../../compartido/ui/usar-accion";
 
 export type CredencialLector = { credencial: string; enlace: string; qr: string; urlAviso: string; urlSenal: string };
 export type VincularLectorAccion = (sucursalId: string) => Promise<CredencialLector | { error: string }>;
@@ -10,21 +12,9 @@ export type VincularLectorAccion = (sucursalId: string) => Promise<CredencialLec
 export function VincularLector({ sucursalId, reemplaza, vincular, ver }: { sucursalId: string; reemplaza: boolean; vincular: VincularLectorAccion; ver: VincularLectorAccion }) {
   const [abierto, setAbierto] = useState(false);
   const [datos, setDatos] = useState<CredencialLector | null>(null);
-  const [error, setError] = useState("");
-  const [ocupado, setOcupado] = useState(false);
+  const { ocupado, error, avisar, ejecutar } = useAccion();
 
-  const pedir = async (accion: VincularLectorAccion) => {
-    setOcupado(true);
-    setError("");
-    try {
-      const r = await accion(sucursalId);
-      if ("error" in r) setError(r.error);
-      else setDatos(r);
-    } catch {
-      setError("No se pudo completar. Intenta otra vez.");
-    }
-    setOcupado(false);
-  };
+  const pedir = (accion: VincularLectorAccion) => ejecutar(() => accion(sucursalId), setDatos);
 
   if (datos) {
     return (
@@ -38,30 +28,27 @@ export function VincularLector({ sucursalId, reemplaza, vincular, ver }: { sucur
         <details className="mt-3">
           <summary className="cursor-pointer p-2 pl-0 font-semibold">Datos para MacroDroid</summary>
           <p>La misma credencial sirve para los avisos y la señal, y no vence ni cambia.</p>
-          <Copiable etiqueta="Dirección para los avisos (POST)" valor={datos.urlAviso} />
-          <Copiable etiqueta="Dirección para la señal, cada 5 minutos (POST)" valor={datos.urlSenal} />
-          <Copiable etiqueta="Encabezado Authorization" valor={`Bearer ${datos.credencial}`} />
+          <DatosConexion {...datos} />
         </details>
         <button type="button" onClick={() => { setDatos(null); setAbierto(false); }} className={`${BOTON} mt-4`}>Cerrar</button>
       </div>
     );
   }
   if (!abierto) {
-    const enlace = "block p-2 pl-0 font-semibold text-marca underline disabled:opacity-60";
     return (
-      <>
-        {reemplaza && <button type="button" disabled={ocupado} onClick={() => void pedir(ver)} className={enlace}>Ver datos de conexión</button>}
-        <button type="button" onClick={() => { setError(""); setAbierto(true); }} className={enlace}>{reemplaza ? "Cambiar celular" : "Vincular celular"}</button>
-        {error && <p role="alert" className="text-red-800">{error}</p>}
-      </>
+      <div className="my-3 flex flex-wrap gap-3">
+        {reemplaza && <button type="button" disabled={ocupado} onClick={() => void pedir(ver)} className={BOTON_SECUNDARIO}>Ver datos de conexión</button>}
+        <button type="button" onClick={() => { avisar(""); setAbierto(true); }} className={BOTON_SECUNDARIO}>{reemplaza ? "Cambiar celular" : "Vincular celular"}</button>
+        <MensajeError texto={error} className="w-full" />
+      </div>
     );
   }
   return (
     <div className="mt-2 rounded-lg bg-slate-100 p-4">
       <p>{reemplaza ? "Se creará una credencial nueva: el celular actual dejará de enviar avisos hasta que lo vincules otra vez." : "Se creará el acceso para el celular que recibe los Yapes de esta sucursal."}</p>
       <button type="button" disabled={ocupado} onClick={() => void pedir(vincular)} className={`${BOTON} mt-3`}>Continuar</button>
-      <button type="button" onClick={() => setAbierto(false)} className="p-3 underline">Cancelar</button>
-      {error && <p role="alert" className="mt-2 text-red-800">{error}</p>}
+      <button type="button" onClick={() => setAbierto(false)} className={`${BOTON_NEUTRO} ml-2`}>Cancelar</button>
+      <MensajeError texto={error} className="mt-2" />
     </div>
   );
 }

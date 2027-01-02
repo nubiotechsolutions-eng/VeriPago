@@ -1,3 +1,4 @@
+import { Encabezado } from "../../../compartido/ui/encabezado";
 import { formatearSoles } from "../../../compartido/dinero/dinero";
 import { mostrarDia, mostrarHora } from "../../../compartido/fechas/fechas";
 import type { Rango } from "../../../compartido/fechas/rango";
@@ -17,7 +18,7 @@ export function Cierres({ turnos, maximo, rango, hoy, sucursal, sucursales, cerr
   const total = (f: (c: (typeof cierres)[number]) => number) => cierres.reduce((s, c) => s + f(c), 0);
   return (
     <>
-      <h1 className="text-2xl font-bold text-tinta">Cierres de caja</h1>
+      <Encabezado titulo="Cierres de caja" />
       <FiltroFechas ruta="/panel/cierres" rango={rango} hoy={hoy} otros={sucursal ? { sucursal } : {}}>
         <SelectorSucursal sucursales={sucursales} valor={sucursal} />
       </FiltroFechas>

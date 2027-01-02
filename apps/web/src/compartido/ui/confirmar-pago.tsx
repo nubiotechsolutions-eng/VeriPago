@@ -1,6 +1,8 @@
 "use client";
 
-import { useState } from "react";
+import { BOTON_SECUNDARIO } from "./botones";
+import { MensajeError } from "./mensaje-error";
+import { useAccion } from "./usar-accion";
 
 export type ConfirmarPago = (id: string) => Promise<{ error: string } | null>;
 
@@ -8,25 +10,19 @@ export type ConfirmarPago = (id: string) => Promise<{ error: string } | null>;
 export function BotonConfirmar({ id, confirmar, alTerminar, alEmpezar, className = "" }: {
   id: string; confirmar: ConfirmarPago; alTerminar?: () => void; alEmpezar?: () => void; className?: string;
 }) {
-  const [ocupado, setOcupado] = useState(false);
-  const [error, setError] = useState("");
+  const { ocupado, error, ejecutar } = useAccion("No se pudo confirmar. Intenta otra vez.");
   return (
     <span className={className}>
       <button
-        type="button" disabled={ocupado} className="w-full rounded-lg border-2 border-marca px-2 py-2 font-semibold text-marca hover:bg-marca-suave disabled:opacity-60 md:py-1"
-        onClick={async () => {
+        type="button" disabled={ocupado} className={`${BOTON_SECUNDARIO} w-full max-md:min-h-11 md:px-2 md:py-1`}
+        onClick={() => {
           alEmpezar?.();
-          setOcupado(true);
-          setError("");
-          const r = await confirmar(id).catch(() => ({ error: "No se pudo confirmar. Intenta otra vez." }));
-          setOcupado(false);
-          if (r) setError(r.error);
-          else alTerminar?.();
+          void ejecutar(() => confirmar(id), alTerminar);
         }}
       >
         {ocupado ? "Confirmando…" : "Confirmar"}
       </button>
-      {error && <span role="alert" className="mt-1 block text-sm text-red-800">{error}</span>}
+      <MensajeError texto={error} className="mt-1 text-sm" />
     </span>
   );
 }

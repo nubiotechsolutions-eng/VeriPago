@@ -1,19 +1,19 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
-import { formatearSoles } from "../../../compartido/dinero/dinero";
-import { mostrarHora } from "../../../compartido/fechas/fechas";
-import { BOTON, Campo } from "../../../compartido/ui/campo";
-import { Icono, type NombreIcono } from "../../../compartido/ui/iconos";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { BOTON, BOTON_SECUNDARIO } from "../../../compartido/ui/botones";
+import { Campo } from "../../../compartido/ui/campo";
+import { Icono } from "../../../compartido/ui/iconos";
 import { TARJETA } from "../../../compartido/ui/tarjeta";
+import { guardarFoto } from "../aplicacion/guardar-foto";
 import type { FuenteCaja, LectorFoto } from "../aplicacion/puertos";
 import { leerMonto } from "../dominio/comprobante";
 import { esOtroReceptor } from "../dominio/receptor";
-import type { Validacion } from "../dominio/validacion";
+import { ElegirFoto } from "./elegir-foto";
+import { Resultado } from "./resultado";
 import { activarSonido } from "./sonido";
-import { useValidacion, type EstadoValidacion } from "./usar-validacion";
+import { useValidacion } from "./usar-validacion";
 
-const SECUNDARIO = "rounded-lg border-2 border-marca px-4 py-3 font-semibold text-marca hover:bg-marca-suave";
 const enSoles = (centimos: number) => (centimos / 100).toFixed(2);
 
 export function Validar({ fuente, lector, nombreYape, alConfirmar }: { fuente: FuenteCaja; lector: LectorFoto; nombreYape: string | null; alConfirmar: () => void }) {
@@ -67,13 +67,13 @@ export function Validar({ fuente, lector, nombreYape, alConfirmar }: { fuente: F
     if (lectura.current === mia) setLeyendo(false);
   };
 
-  const otro = () => {
+  const otro = useCallback(() => {
     limpiar();
     foto.current = null;
     setMonto("");
     setCodigo("");
     setReceptor(null);
-  };
+  }, [limpiar]);
 
   if (estado) return <Resultado estado={estado} otroReceptor={esOtroReceptor(receptor, nombreYape) ? { leido: receptor!, esperado: nombreYape! } : null} repetir={() => void repetir(estado.pago)} corregir={limpiar} otro={otro} />;
   return (
@@ -83,13 +83,14 @@ export function Validar({ fuente, lector, nombreYape, alConfirmar }: { fuente: F
       {leyendo ? (
         <div role="status" className="mt-4 rounded-xl bg-marca-suave p-6 text-center">
           <p className="text-lg font-semibold text-marca">Leyendo la foto…</p>
-          <p className="text-slate-700">Son unos segundos.</p>
-          <button type="button" onClick={() => { lectura.current++; setLeyendo(false); }} className="mt-2 p-2 font-semibold text-marca underline">Mejor escribo los datos</button>
+          <p className="text-slate-700">Busca el monto y el código, y valida solo.</p>
+          <div aria-hidden className="mx-auto mt-3 h-1.5 max-w-xs overflow-hidden rounded-full bg-borde"><div className="h-full w-1/3 rounded-full bg-boton motion-safe:animate-avanzar" /></div>
+          <button type="button" onClick={() => { lectura.current++; setLeyendo(false); }} className={`${BOTON_SECUNDARIO} mt-3`}>Mejor escribo los datos</button>
         </div>
       ) : (
         <div className="mt-4 grid gap-3 sm:grid-cols-2">
-          <Foto clase={`${BOTON} text-lg`} camara alElegir={alElegir}>Tomar foto</Foto>
-          <Foto clase={SECUNDARIO} alElegir={alElegir}>Elegir una captura</Foto>
+          <ElegirFoto clase={`${BOTON} gap-2 py-5 text-xl`} camara alElegir={alElegir}><Icono nombre="camara" className="size-7" />Tomar foto</ElegirFoto>
+          <ElegirFoto clase={`${BOTON_SECUNDARIO} py-3`} alElegir={alElegir}>Elegir una captura</ElegirFoto>
         </div>
       )}
       <form
@@ -110,82 +111,6 @@ export function Validar({ fuente, lector, nombreYape, alConfirmar }: { fuente: F
         <button className={`${BOTON} mt-1 w-full text-lg`}>Validar pago</button>
       </form>
       <p className="mt-3 text-sm text-slate-600">La foto se lee en este equipo. Si el pago se confirma, se guarda 90 días para el administrador.</p>
-    </section>
-  );
-}
-
-/** El pago ya está confirmado: si la foto no se puede guardar, no se molesta al vendedor. */
-async function guardarFoto(fuente: FuenteCaja, lector: LectorFoto, intento: string, foto: Blob) {
-  try {
-    const liviana = await lector.achicar(foto);
-    for (let i = 0; i < 3; i++) {
-      try {
-        return await fuente.guardarFoto(intento, liviana);
-      } catch {
-        await new Promise((listo) => setTimeout(listo, 3_000 * (i + 1)));
-      }
-    }
-  } catch {
-    // Imagen dañada: no hay nada que guardar.
-  }
-}
-
-function Foto({ clase, camara = false, alElegir, children }: { clase: string; camara?: boolean; alElegir: (foto: File | undefined) => void; children: ReactNode }) {
-  return (
-    <label className={`${clase} flex cursor-pointer items-center justify-center text-center focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-marca`}>
-      {children}
-      <input
-        type="file" accept="image/jpeg,image/png,image/webp" {...(camara && { capture: "environment" as const })} className="sr-only"
-        onChange={(x) => {
-          alElegir(x.target.files?.[0]);
-          // Permite elegir otra vez la misma imagen.
-          x.target.value = "";
-        }}
-      />
-    </label>
-  );
-}
-
-type Mensaje = { tono: string; icono: NombreIcono; titulo: string; texto: string };
-const BIEN = "border-exito-vivo bg-exito-suave text-exito";
-const DUDA = "border-amber-600 bg-amber-50 text-amber-900";
-const MAL = "border-red-300 bg-red-100 text-red-900";
-
-type OtroReceptor = { leido: string; esperado: string } | null;
-
-function mensaje(r: Validacion | "sin_conexion" | null, otro: OtroReceptor): Mensaje {
-  if (r === null) return { tono: DUDA, icono: "espera", titulo: "Buscando el pago…", texto: "Espera un momento." };
-  if (r === "sin_conexion") return { tono: DUDA, icono: "espera", titulo: "Sin conexión", texto: "No se pudo consultar. Revisa el internet o verifica con el administrador." };
-  switch (r.estado) {
-    case "confirmado": return { tono: BIEN, icono: "listo", titulo: "Pago confirmado", texto: `Llegó a las ${mostrarHora(r.recibidoEn)}, de ${r.pagador}` };
-    case "usado": return { tono: MAL, icono: "candado", titulo: "Este pago ya se usó", texto: `No lo aceptes para otra venta. Ya lo confirmó ${r.atendidoPor === "Administrador" ? "el administrador, desde su panel," : r.atendidoPor} a las ${mostrarHora(r.atendidoEn)}` };
-    case "antiguo": return { tono: DUDA, icono: "espera", titulo: "Es un pago de hace varias horas", texto: `Llegó a las ${mostrarHora(r.recibidoEn)} y nadie lo confirmó. Verifica con el administrador.` };
-    case "bloqueado": return { tono: MAL, icono: "candado", titulo: "Demasiados intentos", texto: `Vuelve a probar en ${r.minutos} min o verifica con el administrador.` };
-    case "sin_senal": return { tono: DUDA, icono: "espera", titulo: "No se puede verificar", texto: "El celular del dueño está sin señal. Consulta con el administrador." };
-    case "ilegible": return { tono: DUDA, icono: "espera", titulo: "Llegó un aviso que no se pudo leer", texto: "Puede ser este pago. Verifica con el administrador." };
-    case "no_llega":
-      if (otro) return { tono: MAL, icono: "candado", titulo: "Parece que fue a otra persona", texto: `La foto dice ${otro.leido} y debería decir ${otro.esperado}. Revísalo con el cliente. No entregues el producto aún.` };
-      return { tono: MAL, icono: "candado", titulo: "Este pago no existe", texto: "No hay ningún Yape con ese monto y ese código. Revisa los datos. Si están bien, no entregues el producto." };
-  }
-}
-
-function Resultado({ estado: { pago, buscando, resultado }, otroReceptor, repetir, corregir, otro }: { estado: EstadoValidacion; otroReceptor: OtroReceptor; repetir: () => void; corregir: () => void; otro: () => void }) {
-  const m = mensaje(resultado, otroReceptor);
-  const cerrado = resultado !== null && resultado !== "sin_conexion" && (resultado.estado === "confirmado" || resultado.estado === "usado");
-  return (
-    <section aria-label="Resultado" className={`mt-4 max-w-xl rounded-xl border-2 p-5 text-center ${m.tono}`}>
-      <div role="status">
-        <Icono nombre={m.icono} className={`mx-auto size-16 ${buscando ? "animate-pulse" : ""}`} />
-        <h2 className="mt-2 text-3xl font-bold">{m.titulo}</h2>
-        <p className="mt-2 text-4xl font-bold tabular-nums">{formatearSoles(pago.montoCentimos)}</p>
-        <p className="text-lg">Código {pago.codigo}</p>
-        <p className="mt-2 text-lg">{m.texto}</p>
-      </div>
-      <div className="mt-5 grid gap-3">
-        {!buscando && !cerrado && <button type="button" onClick={repetir} className={`${BOTON} text-lg`}>Buscar otra vez</button>}
-        {!cerrado && <button type="button" onClick={corregir} className={`${SECUNDARIO} bg-superficie`}>Corregir los datos</button>}
-        <button type="button" onClick={otro} className={cerrado ? `${BOTON} text-lg` : "p-2 font-semibold underline"}>Validar otro pago</button>
-      </div>
     </section>
   );
 }

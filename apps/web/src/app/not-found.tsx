@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { BOTON_GRANDE } from "@/compartido/ui/botones";
 import { NOMBRE_PRODUCTO } from "@/compartido/config/producto";
 import { Entrada } from "@/compartido/ui/entrada";
 
@@ -8,7 +9,7 @@ export default function NoEncontrada() {
   return (
     <Entrada titulo="No encontramos esta página" texto="El enlace puede estar mal escrito o la página ya no existe.">
       <p className="mt-2 text-sm text-slate-600">Error 404</p>
-      <Link href="/" className="mt-6 block rounded-lg bg-boton p-4 text-center text-lg font-semibold text-white hover:bg-boton-fuerte">Ir al ingreso</Link>
+      <Link href="/" className={`${BOTON_GRANDE} mt-6`}>Ir al ingreso</Link>
     </Entrada>
   );
 }
