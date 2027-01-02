@@ -75,7 +75,7 @@ export function Validar({ fuente, lector, nombreYape, alConfirmar }: { fuente: F
     setReceptor(null);
   }, [limpiar]);
 
-  if (estado) return <Resultado estado={estado} otroReceptor={esOtroReceptor(receptor, nombreYape) ? { leido: receptor!, esperado: nombreYape! } : null} repetir={() => void repetir(estado.pago)} corregir={limpiar} otro={otro} />;
+  if (estado) return <Resultado estado={estado} otroReceptor={esOtroReceptor(receptor, nombreYape) ? { leido: receptor!, esperado: nombreYape! } : null} repetir={() => void repetir(estado.pago)} otro={otro} />;
   return (
     <section aria-label="Validar un pago" onPointerDown={activarSonido} onKeyDown={activarSonido} className={`${TARJETA} mt-4 max-w-xl p-5`}>
       <h2 className="text-xl font-bold text-tinta">Validar un pago</h2>

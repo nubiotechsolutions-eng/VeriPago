@@ -1,9 +1,7 @@
 "use client";
 
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from "react";
-import { BOTON } from "../compartido/ui/botones";
 import { BotonCerrar } from "../compartido/ui/boton-cerrar";
 import { formatearSoles } from "../compartido/dinero/dinero";
 import { BotonConfirmar } from "../compartido/ui/confirmar-pago";
@@ -109,10 +107,7 @@ function Aviso({ pago: p, variasSucursales, cerrar }: { pago: PagoReciente; vari
       </div>
       <p className="text-3xl font-bold text-tinta">{formatearSoles(p.montoCentimos)}</p>
       <p className="break-words text-slate-700">{p.pagador}{p.codigo && ` · Código ${p.codigo}`}</p>
-      <div className="mt-3 flex gap-2">
-        <Link href="/panel/pagos" onClick={() => cerrar(p.id)} className={`${BOTON} grow basis-0`}>Ver pagos</Link>
-        <BotonConfirmar id={p.id} confirmar={confirmarPago} alEmpezar={() => setConfirmando(true)} alTerminar={() => cerrar(p.id)} className="grow basis-0" />
-      </div>
+      <BotonConfirmar id={p.id} confirmar={confirmarPago} alEmpezar={() => setConfirmando(true)} alTerminar={() => cerrar(p.id)} className="mt-3 block" />
     </div>
   );
 }

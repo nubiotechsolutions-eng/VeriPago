@@ -1,12 +1,13 @@
 import Link from "next/link";
-import { BOTON_NEUTRO, BOTON_SECUNDARIO } from "../../../compartido/ui/botones";
+import { BOTON_NEUTRO } from "../../../compartido/ui/botones";
 import { Encabezado } from "../../../compartido/ui/encabezado";
 import { mostrarHora } from "../../../compartido/fechas/fechas";
 import { estadoLector } from "../../../compartido/lector/senal";
 import { Confirmar } from "../../../compartido/ui/confirmar";
+import { FILA, TOCAR_FILA } from "../../../compartido/ui/fila";
+import { Icono } from "../../../compartido/ui/iconos";
 import { TARJETA, TONO } from "../../../compartido/ui/tarjeta";
 import type { NegocioPanel, SucursalPanel } from "../dominio/panel";
-import { IrALocal } from "./selector-local";
 import { NombreYape, type GuardarNombreYape } from "./nombre-yape";
 import { NuevaSucursal, type CrearSucursal } from "./nueva-sucursal";
 import { VincularLector, type VincularLectorAccion } from "./vincular-lector";
@@ -33,13 +34,13 @@ export function Sucursales({ negocios, ahora, crear }: { negocios: NegocioPanel[
           {n.sucursales.length === 0 && <p className="mt-2 text-slate-600">Todavía no tiene sucursales.</p>}
           <ul className="divide-y divide-borde">
             {n.sucursales.map((s) => (
-              <li key={s.id} className="flex items-center justify-between gap-3 py-3">
+              <li key={s.id} className={`${FILA} -mx-2 flex items-center justify-between gap-3 rounded-lg px-2 py-3`}>
                 <span className="min-w-0">
-                  <span className="block break-words font-semibold">{s.nombre}</span>
+                  <Link href={`/panel/sucursales/${s.id}`} aria-label={`Ver ${s.nombre} de ${n.nombre}`} className={`${TOCAR_FILA} block break-words font-semibold`}>{s.nombre}</Link>
                   <EstadoCelular sucursal={s} ahora={ahora} />
                   <span className="mt-1 block text-sm text-slate-600">{s.cajas.length === 1 ? "1 vendedor vinculado" : `${s.cajas.length} vendedores vinculados`}</span>
                 </span>
-                <Link href={`/panel/sucursales/${s.id}`} aria-label={`Ver ${s.nombre} de ${n.nombre}`} className={`${BOTON_SECUNDARIO} shrink-0`}>Ver</Link>
+                <Icono nombre="abrir" className="size-5 text-slate-600" />
               </li>
             ))}
           </ul>
@@ -61,7 +62,6 @@ export function DetalleSucursal({ negocio, sucursal: s, ahora, acciones }: { neg
     <>
       <Link href="/panel/sucursales" className={`${BOTON_NEUTRO} mb-3`}>Volver a Sucursales</Link>
       <Encabezado titulo={s.nombre} texto={negocio} />
-      <div className="mt-4 flex flex-wrap items-center gap-4"><IrALocal id={s.id} /><Link href="/panel/vendedores" className={BOTON_SECUNDARIO}>Vendedores</Link></div>
       <section className={`${TARJETA} mt-4 p-4 lg:p-5`}>
         <h2 className="text-lg font-bold text-tinta">Celular que recibe los Yapes</h2>
         <p className="mt-1"><EstadoCelular sucursal={s} ahora={ahora} />{s.lector?.ultimaSenalEn && <span className="ml-2 text-slate-600">Última señal: {mostrarHora(s.lector.ultimaSenalEn)}</span>}</p>

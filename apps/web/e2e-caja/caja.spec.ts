@@ -40,8 +40,7 @@ async function vincular(panel: Page, browser: Browser, nombre: string) {
   await expect(enlace).toBeVisible();
   // Sigue a la vista en otra visita, para dárselo al vendedor cuando haga falta.
   await panel.reload();
-  await expect(panel.getByRole("link", { name: "Abrir la pantalla del vendedor" })).toHaveAttribute("href", "/caja");
-  await panel.getByRole("button", { name: `Ver código: ${nombre}` }).click();
+  await panel.getByRole("button", { name: `Ver vendedor: ${nombre}` }).click();
   await expect(enlace).toBeVisible();
   await expect(panel.getByRole("link", { name: "Enviar por WhatsApp" })).toHaveAttribute("href", /^https:\/\/wa\.me\/\?text=.*codigo%3D/);
   expect(await panel.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBe(0);
@@ -58,10 +57,11 @@ async function vincular(panel: Page, browser: Browser, nombre: string) {
   // La ventana del dueño avisa sola que ya se vinculó.
   const ventana = panel.getByRole("dialog", { name: nombre });
   await expect(ventana.getByText("Ya está vinculado")).toBeVisible({ timeout: 20_000 });
-  await ventana.getByRole("button", { name: "Cerrar", exact: true }).click();
+  await ventana.getByRole("button", { name: "Cerrar ventana" }).click();
   await expect(ventana).toHaveCount(0);
   // Vinculado, el dueño sigue viendo el mismo código.
-  await panel.getByRole("button", { name: `Ver código: ${nombre}` }).click();
+  await panel.getByRole("button", { name: `Ver vendedor: ${nombre}` }).click();
+  await panel.getByText("Código para otro celular").click();
   await expect(enlace).toHaveAttribute("href", destino);
   await panel.keyboard.press("Escape");
   return caja;
@@ -177,12 +177,12 @@ test("del ingreso del dueño al pago validado, con corte de internet y revocaci�
   await expect(atendido(page).filter({ hasText: "007" })).toContainText(ganadora);
 
   // La foto que confirmó un pago queda para el administrador; la que no confirmó nada, no.
-  const verFoto = page.getByRole("button", { name: /^Ver foto del pago/ });
-  await expect(verFoto).toHaveCount(1);
-  await verFoto.click();
+  const conFoto = page.getByRole("listitem").filter({ hasText: "Con foto" });
+  await expect(conFoto).toHaveCount(1);
+  await conFoto.getByRole("button", { name: /^Ver pago de/ }).click();
   const foto = page.getByRole("img", { name: "Foto que tomó el vendedor" });
   await expect.poll(() => foto.evaluate((x: HTMLImageElement) => x.naturalWidth)).toBeGreaterThan(300);
-  const descarga = (await page.getByRole("link", { name: "Descargar", exact: true }).getAttribute("href"))!;
+  const descarga = (await page.getByRole("link", { name: "Descargar foto" }).getAttribute("href"))!;
   const bajada = await page.request.get(descarga);
   expect(bajada.headers()["content-disposition"]).toContain("attachment");
   expect(bajada.headers()["content-type"]).toBe("image/jpeg");
@@ -209,9 +209,15 @@ test("del ingreso del dueño al pago validado, con corte de internet y revocaci�
   await validar(caja2, "13", "777");
   await expect(resultado(caja2)).toContainText("Ya lo confirmó el administrador, desde su panel,");
   await yape(page, "666", "14");
-  await aviso.getByRole("link", { name: "Ver pagos" }).click();
-  await expect(page).toHaveURL(/\/panel\/pagos$/);
-  await expect(page.getByText("S/ 14.00").filter({ visible: true }).first()).toBeVisible();
+  await expect(aviso).toContainText("S/ 14.00", { timeout: 5_000 });
+  await page.goto("/panel/pagos");
+  await expect(aviso.getByText("Nuevo Yape")).toHaveCount(0, { timeout: 20_000 });
+  // En la lista, el pago se abre y se confirma desde dentro.
+  const pago14 = page.getByRole("listitem").filter({ hasText: "S/ 14.00" });
+  await pago14.getByRole("button", { name: /^Ver pago de/ }).click();
+  await page.getByRole("dialog").getByRole("button", { name: "Confirmar" }).click();
+  await expect(page.getByRole("dialog")).toHaveCount(0, { timeout: 15_000 });
+  await expect(pago14).toContainText("Atendido", { timeout: 15_000 });
 
   // Cada sucursal tiene su botón, y dentro está su celular.
   await page.goto("/panel/sucursales");
@@ -219,13 +225,15 @@ test("del ingreso del dueño al pago validado, con corte de internet y revocaci�
   await expect(page.getByRole("button", { name: "Cambiar celular" })).toBeVisible();
   await page.goto("/panel/vendedores");
   // El dueño mira lo que validó cada vendedor.
-  await page.getByRole("link", { name: "Ver pagos de Ana" }).click();
+  await page.getByRole("button", { name: "Ver vendedor: Ana" }).click();
+  await page.getByRole("link", { name: "Ver sus pagos" }).click();
   await expect(page.getByRole("heading", { name: "Ana", exact: true })).toBeVisible();
   await expect(dato(page, "Yapes atendidos hoy")).toContainText(gano1 ? "S/ 104.50" : "S/ 79.50");
   await page.getByRole("link", { name: "Volver a Vendedores" }).click();
   const fila = page.getByRole("listitem").filter({ hasText: "Luis" });
-  await fila.getByRole("button", { name: "Quitar vendedor" }).click();
-  await fila.getByRole("button", { name: "Sí, quitar vendedor" }).click();
+  await fila.getByRole("button", { name: "Ver vendedor: Luis" }).click();
+  await page.getByRole("button", { name: "Quitar vendedor" }).click();
+  await page.getByRole("button", { name: "Sí, quitar vendedor" }).click();
   await expect(fila).toHaveCount(0);
   await caja2.reload();
   await expect(caja2.getByRole("heading", { name: "Ingreso del vendedor" })).toBeVisible();
@@ -256,10 +264,9 @@ test("el dueño quita un código que nadie usó", async ({ page }) => {
   await page.getByLabel("Nombre del vendedor").fill("Luis");
   await page.getByRole("button", { name: "Crear código" }).click();
   await expect(page.getByRole("link", { name: "Enviar por WhatsApp" })).toBeVisible();
-  await page.keyboard.press("Escape");
   const fila = page.getByRole("listitem").filter({ hasText: "Luis" });
-  await fila.getByRole("button", { name: "Quitar código" }).click();
-  await fila.getByRole("button", { name: "Sí, quitar código" }).click();
+  await page.getByRole("button", { name: "Quitar código" }).click();
+  await page.getByRole("button", { name: "Sí, quitar código" }).click();
   await expect(fila).toHaveCount(0);
 });
 
@@ -311,12 +318,10 @@ test("cada quien activa sus notificaciones y al salir deja de recibirlas", async
   await expect(caja.getByRole("region", { name: "Notificaciones" })).toHaveCount(0);
   expect(reciben()).toEqual(["f", "t"]);
 
-  // También desde el círculo, en cualquier sección. Recargar reinicia el permiso simulado.
   await page.goto("/panel/pagos");
   await page.getByRole("button", { name: "Mi cuenta" }).click();
   const menu = page.getByRole("group", { name: "Opciones de la cuenta" });
-  await menu.getByRole("button", { name: "Activar notificaciones" }).click();
-  await expect(menu.getByText("Notificaciones activadas")).toBeVisible();
+  // Se activan en un solo lugar: el recuadro de Inicio.
   await expect(menu.getByRole("button", { name: "Activar notificaciones" })).toHaveCount(0);
   await menu.getByRole("button", { name: "Cerrar sesión" }).click();
   await expect(page).toHaveURL(/\/ingresar$/);

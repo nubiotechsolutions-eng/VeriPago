@@ -5,9 +5,10 @@ import { BOTON_CHICO } from "./botones";
 import { formatearSoles } from "../dinero/dinero";
 import { mostrarDia, mostrarHora } from "../fechas/fechas";
 import { Icono } from "./iconos";
-import { BotonConfirmar, type ConfirmarPago } from "./confirmar-pago";
+import type { ConfirmarPago } from "./confirmar-pago";
+import { DetallePago } from "./detalle-pago";
+import { FILA, TOCAR_FILA } from "./fila";
 import { TARJETA } from "./tarjeta";
-import { VerFoto } from "./ver-foto";
 
 export type FilaPago = {
   id: string;
@@ -29,9 +30,9 @@ const COLUMNAS = "md:grid md:grid-cols-[7.5rem_5.5rem_3.5rem_minmax(0,1fr)_5.5re
 const CON_SUCURSAL = "md:grid md:grid-cols-[7.5rem_6rem_3.5rem_minmax(0,1fr)_minmax(0,1fr)_5.5rem_7rem] md:items-center md:gap-3 md:text-[15px]";
 
 /** Tabla en PC y tarjetas en celular, con el mismo contenido. Los pagos sin atender nunca se ocultan. */
-export function TablaPagos({ titulo, filas, vacio, herramienta, accion, confirmar, filtros, completa = false, conFecha = completa }: {
-  titulo: string; filas: FilaPago[]; vacio: string; herramienta?: ReactNode; accion?: (fila: FilaPago) => ReactNode;
-  /** Para el administrador: un botón en cada pago sin atender. */
+export function TablaPagos({ titulo, filas, vacio, herramienta, confirmar, filtros, completa = false, conFecha = completa }: {
+  titulo: string; filas: FilaPago[]; vacio: string; herramienta?: ReactNode;
+  /** Para el administrador: al tocar un pago se abre, y ahí se confirma o se ve su foto. */
   confirmar?: ConfirmarPago;
   /** Debajo del título, a todo el ancho. */
   filtros?: ReactNode;
@@ -41,6 +42,8 @@ export function TablaPagos({ titulo, filas, vacio, herramienta, accion, confirma
   conFecha?: boolean;
 }) {
   const [todos, setTodos] = useState(false);
+  const [abierto, setAbierto] = useState<string | null>(null);
+  const elegido = filas.find((f) => f.id === abierto);
   const conSucursal = filas.some((f) => f.sucursal !== undefined);
   let atendidos = 0;
   const visibles = filas.filter((f) => completa || todos || !f.atendido || ++atendidos <= ATENDIDOS_A_LA_VISTA);
@@ -58,7 +61,7 @@ export function TablaPagos({ titulo, filas, vacio, herramienta, accion, confirma
             <span>Estado</span><span>Monto</span><span>Código</span><span>Pagador</span>{conSucursal && <span>Sucursal</span>}<span>{conFecha ? "Fecha" : "Hora"}</span><span>Atendido por</span>
           </div>
           <ul className="divide-y divide-borde border-t border-borde md:border-t-0">
-            {visibles.map((f) => <Fila key={f.id} fila={f} accion={accion ?? (confirmar && ((x) => <BotonConfirmar id={x.id} confirmar={confirmar} />))} conFecha={conFecha} />)}
+            {visibles.map((f) => <Fila key={f.id} fila={f} abrir={confirmar && (() => setAbierto(f.id))} conFecha={conFecha} />)}
           </ul>
           {(filas.length > visibles.length || todos) && (
             <p className="border-t border-borde px-4 py-3 text-sm text-slate-600">
@@ -68,14 +71,15 @@ export function TablaPagos({ titulo, filas, vacio, herramienta, accion, confirma
           )}
         </>
       )}
+      {confirmar && elegido && <DetallePago pago={elegido} confirmar={confirmar} cerrar={() => setAbierto(null)} />}
     </section>
   );
 }
 
-function Fila({ fila: f, accion, conFecha }: { fila: FilaPago; accion: ((fila: FilaPago) => ReactNode) | undefined; conFecha: boolean }) {
+function Fila({ fila: f, abrir, conFecha }: { fila: FilaPago; abrir: (() => void) | undefined; conFecha: boolean }) {
   const grande = f.atendido ? "text-xl" : "text-3xl";
   return (
-    <li className={`grid grid-cols-2 gap-x-3 gap-y-1 px-4 py-3 ${f.sucursal === undefined ? COLUMNAS : CON_SUCURSAL} ${f.destacado ? "bg-exito-suave" : ""}`}>
+    <li className={`grid grid-cols-2 gap-x-3 gap-y-1 px-4 py-3 ${f.sucursal === undefined ? COLUMNAS : CON_SUCURSAL} ${f.destacado ? "bg-exito-suave" : ""} ${abrir ? FILA : ""}`}>
       <span className="order-3 md:order-none">
         <span className={`inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-sm ${f.atendido ? "bg-exito-suave text-exito" : "bg-amber-100 text-amber-900"}`}>
           <Icono nombre={f.atendido ? "listo" : "espera"} className="size-4" />{f.atendido ? "Atendido" : "Sin atender"}
@@ -87,18 +91,17 @@ function Fila({ fila: f, accion, conFecha }: { fila: FilaPago; accion: ((fila: F
       </span>
       <span className="order-5 min-w-0 break-words md:order-none">
         <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
-          {f.pagador}
-          {f.conFoto && <VerFoto pagoId={f.id} pagador={f.pagador} />}
+          {abrir ? <button type="button" onClick={abrir} aria-label={`Ver pago de ${f.pagador}, ${formatearSoles(f.montoCentimos)}`} className={TOCAR_FILA}>{f.pagador}</button> : f.pagador}
+          {f.conFoto && <span title="Con foto"><Icono nombre="camara" className="size-4 text-slate-600" /><span className="sr-only">Con foto</span></span>}
         </span>
         {f.retraso && <span className="block text-sm font-semibold text-amber-900">Llegó con retraso</span>}
       </span>
       {f.sucursal !== undefined && <span className="order-7 col-span-2 min-w-0 break-words text-slate-600 md:order-none md:col-span-1"><span className="md:sr-only">Sucursal: </span>{f.sucursal}</span>}
       <span className="order-4 text-right text-slate-600 md:order-none md:text-left">{conFecha && <span className="block">{mostrarDia(f.recibidoEn)}</span>}{mostrarHora(f.recibidoEn)}</span>
-      {!f.atendido && accion ? <span className="order-6 col-span-2 md:order-none md:col-span-1">{accion(f)}</span> : (
-        <span className="order-6 min-w-0 break-words text-right text-slate-600 md:order-none md:text-left">
-          {f.atendidoPor ? <><span className="md:sr-only">Por </span>{f.atendidoPor}</> : <span className="hidden md:inline">—</span>}
-        </span>
-      )}
+      <span className="order-6 flex min-w-0 items-center justify-end gap-1 text-slate-600 md:order-none md:justify-between">
+        <span className="min-w-0 break-words">{f.atendidoPor ? <><span className="md:sr-only">Por </span>{f.atendidoPor}</> : <span className="hidden md:inline">—</span>}</span>
+        {abrir && <Icono nombre="abrir" className="size-4" />}
+      </span>
     </li>
   );
 }

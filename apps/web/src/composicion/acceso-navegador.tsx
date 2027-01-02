@@ -6,7 +6,6 @@ import { BOTON_NEUTRO } from "../compartido/ui/botones";
 import { MenuCuenta } from "../compartido/ui/menu-cuenta";
 import { olvidarRetenidos } from "../compartido/ui/retenido";
 import { CambiarClave, FormularioIngreso, type ResultadoIngreso } from "../modulos/acceso";
-import { OpcionAvisosPanel } from "./avisos-navegador";
 import { OpcionLector } from "./opcion-lector";
 import { crearClienteNavegador } from "./cliente-navegador";
 import { cambiarMiClave } from "./cuenta";
@@ -67,9 +66,9 @@ function useSalir() {
   return { salir: () => void salir(), saliendo };
 }
 
-/** `clavePush`: solo en el panel. El superadmin no recibe pagos. */
-export const CuentaConectada = ({ correo, clavePush }: { correo: string; clavePush?: string }) => (
-  <MenuCuenta correo={correo} opciones={clavePush && <><OpcionAvisosPanel clave={clavePush} /><OpcionLector /></>} {...useSalir()} />
+/** `conLector`: solo en el panel. El superadmin no recibe pagos. */
+export const CuentaConectada = ({ correo, conLector = false }: { correo: string; conLector?: boolean }) => (
+  <MenuCuenta correo={correo} opciones={conLector && <OpcionLector />} {...useSalir()} />
 );
 
 export function BotonSalir() {

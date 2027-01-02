@@ -11,7 +11,6 @@ function preparar(inicial: EstadoAvisos, respuesta: EstadoAvisos = "activo", reg
 test("activar avisa a quien escucha y anota el equipo", async () => {
   const { control, registrar } = preparar("por_activar");
   const oyente = vi.fn();
-  control.mirar();
   control.escuchar(oyente);
   expect(await control.activar()).toBe(true);
   expect(registrar).toHaveBeenCalledOnce();

@@ -2,7 +2,7 @@ import type { EquipoAvisos, EstadoAvisos } from "../aplicacion/puertos";
 
 export type VistaAvisos = { estado: EstadoAvisos | null; ocupado: boolean; falla: boolean };
 
-/** Lo comparten el recuadro de Inicio y el menú de la cuenta: activar en uno se ve en el otro. */
+/** Estado del recuadro que activa las notificaciones. */
 export function crearControlAvisos(equipo: EquipoAvisos) {
   let vista: VistaAvisos = { estado: null, ocupado: false, falla: false };
   const oyentes = new Set<() => void>();
@@ -16,7 +16,6 @@ export function crearControlAvisos(equipo: EquipoAvisos) {
       return () => void oyentes.delete(alCambiar);
     },
     leer: () => vista,
-    mirar: () => cambiar({ estado: equipo.estado() }),
     /** Con el permiso ya dado se anota en cada visita: la sesión o la clave pueden haber cambiado. */
     async revisar() {
       const estado = equipo.estado();

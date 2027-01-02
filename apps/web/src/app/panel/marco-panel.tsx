@@ -26,7 +26,7 @@ const seccionDe = (ruta: string) =>
 /** `sinAcceso`: no queda ningún negocio abierto que mostrar. */
 export type Acceso = { correo: string; superadmin: boolean; desactivados: string[]; sinAcceso: boolean };
 
-export function MarcoPanel({ acceso, clavePush, children }: { acceso: Acceso; clavePush: string; children: ReactNode }) {
+export function MarcoPanel({ acceso, children }: { acceso: Acceso; children: ReactNode }) {
   const actual = seccionDe(usePathname());
   const { correo, superadmin, desactivados, sinAcceso } = acceso;
   return (
@@ -36,7 +36,7 @@ export function MarcoPanel({ acceso, clavePush, children }: { acceso: Acceso; cl
         <>
           <span className="hidden min-w-0 truncate text-slate-600 lg:mr-auto lg:block">{correo}</span>
           {superadmin && <Link href="/superadmin" className={BOTON_CHICO}>Superadmin</Link>}
-          <CuentaConectada correo={correo} clavePush={clavePush} />
+          <CuentaConectada correo={correo} conLector />
         </>
       }
     >

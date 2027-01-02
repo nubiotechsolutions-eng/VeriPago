@@ -2,30 +2,12 @@
 
 import { useRouter } from "next/navigation";
 import { useTransition } from "react";
-import { BOTON } from "../../../compartido/ui/botones";
 import { COOKIE_LOCAL } from "../dominio/panel";
 
 /** Solo recuerda qué mirar: el servidor vuelve a comprobar que sea un local propio. */
 const recordar = (id: string) => {
   document.cookie = `${COOKIE_LOCAL}=${id}; path=/panel; max-age=31536000; samesite=lax`;
 };
-
-export function IrALocal({ id }: { id: string }) {
-  const router = useRouter();
-  return (
-    <button
-      type="button" className={BOTON}
-      onClick={() => {
-        recordar(id);
-        router.push("/panel");
-        // Inicio pudo quedar guardado con el local anterior.
-        router.refresh();
-      }}
-    >
-      Ver sus pagos de hoy
-    </button>
-  );
-}
 
 export function SelectorLocal({ locales, actual }: { locales: { id: string; texto: string }[]; actual: string }) {
   const router = useRouter();

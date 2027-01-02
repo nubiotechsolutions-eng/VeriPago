@@ -1,6 +1,6 @@
 "use client";
 
-import { BOTON_SECUNDARIO } from "./botones";
+import { BOTON } from "./botones";
 import { MensajeError } from "./mensaje-error";
 import { useAccion } from "./usar-accion";
 
@@ -14,7 +14,7 @@ export function BotonConfirmar({ id, confirmar, alTerminar, alEmpezar, className
   return (
     <span className={className}>
       <button
-        type="button" disabled={ocupado} className={`${BOTON_SECUNDARIO} w-full max-md:min-h-11 md:px-2 md:py-1`}
+        type="button" disabled={ocupado} className={`${BOTON} w-full`}
         onClick={() => {
           alEmpezar?.();
           void ejecutar(() => confirmar(id), alTerminar);

@@ -1,8 +1,6 @@
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { BOTON_SECUNDARIO } from "../../../compartido/ui/botones";
 import { BotonCerrar } from "../../../compartido/ui/boton-cerrar";
-import { Icono } from "../../../compartido/ui/iconos";
-import { OPCION } from "../../../compartido/ui/opcion-menu";
 import type { EstadoAvisos } from "../aplicacion/puertos";
 import type { ControlAvisos, VistaAvisos } from "./control";
 
@@ -32,24 +30,5 @@ export function ActivarAvisos({ control }: { control: ControlAvisos }) {
         <BotonCerrar etiqueta="Ocultar" alPulsar={() => setOculto(true)} />
       </div>
     </section>
-  );
-}
-
-/** En el menú de la cuenta. Desaparece cuando ya están activas, igual que "Descargar app". */
-export function OpcionAvisos({ control }: { control: ControlAvisos }) {
-  const { estado, ocupado, falla } = useVista(control);
-  const [recien, setRecien] = useState(false);
-  useEffect(() => control.mirar(), [control]);
-
-  if (recien) return <p role="status" className="flex items-center gap-3 px-4 py-3 font-semibold text-exito"><Icono nombre="listo" />Notificaciones activadas</p>;
-  if (!falla && estado === "bloqueado") return <p className="flex gap-3 px-4 py-3 text-sm text-slate-600"><Icono nombre="campana" />{AYUDA.bloqueado}</p>;
-  if (!falla && estado !== "por_activar") return null;
-  return (
-    <>
-      <button type="button" disabled={ocupado} onClick={async () => setRecien(await control.activar())} className={OPCION}>
-        <Icono nombre="campana" />{ocupado ? "Activando…" : "Activar notificaciones"}
-      </button>
-      {falla && <p role="alert" className="px-4 pb-3 text-sm text-red-800">{FALLA}</p>}
-    </>
   );
 }

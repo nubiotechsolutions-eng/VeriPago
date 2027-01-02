@@ -9,7 +9,8 @@ import { MensajeError } from "../../../compartido/ui/mensaje-error";
 import { useAccion } from "../../../compartido/ui/usar-accion";
 import { NOMBRE_PRODUCTO } from "../../../compartido/config/producto";
 import { Confirmar } from "../../../compartido/ui/confirmar";
-import { Copiable } from "../../../compartido/ui/copiable";
+import { FILA, TOCAR_FILA } from "../../../compartido/ui/fila";
+import { Icono } from "../../../compartido/ui/iconos";
 import { SELECTOR } from "../../../compartido/ui/filtro-fechas";
 import { Modal } from "../../../compartido/ui/modal";
 import { TARJETA } from "../../../compartido/ui/tarjeta";
@@ -36,8 +37,7 @@ export function Vendedores({ negocios, acciones }: { negocios: NegocioPanel<Sucu
         {locales.length > 0 && <button type="button" onClick={() => setAgregando(true)} className={BOTON}>+ Agregar vendedor</button>}
       </Encabezado>
       {locales.length === 0 && <div className="mt-4"><p>Primero necesitas una sucursal.</p><Link href="/panel/sucursales" className={`${BOTON_SECUNDARIO} mt-3`}>Agregar una sucursal</Link></div>}
-      {locales.map((l) => <Lista key={l.sucursal.id} local={l} acciones={acciones} ver={(nombre) => setViendo({ sucursalId: l.sucursal.id, nombre })} />)}
-      {locales.length > 0 && <a href="/caja" target="_blank" rel="noreferrer" className={`${BOTON_SECUNDARIO} mt-4`}>Abrir la pantalla del vendedor</a>}
+      {locales.map((l) => <Lista key={l.sucursal.id} local={l} ver={(nombre) => setViendo({ sucursalId: l.sucursal.id, nombre })} />)}
 
       {agregando && (
         <Modal titulo="Agregar vendedor" cerrar={() => setAgregando(false)}>
@@ -49,9 +49,10 @@ export function Vendedores({ negocios, acciones }: { negocios: NegocioPanel<Sucu
       )}
       {viendo && elegida && (
         <Modal titulo={viendo.nombre} cerrar={() => setViendo(null)}>
-          <Codigo
+          <Detalle
             vendedor={vinculado ?? elegida.codigos.find((c) => c.nombre === viendo.nombre)} vinculado={vinculado !== undefined} cerrar={() => setViendo(null)}
             cambiar={() => (vinculado ? acciones.cambiar(vinculado.id) : acciones.crear(viendo.sucursalId, viendo.nombre))}
+            quitar={vinculado ? acciones.quitar : acciones.anular}
           />
         </Modal>
       )}
@@ -59,39 +60,28 @@ export function Vendedores({ negocios, acciones }: { negocios: NegocioPanel<Sucu
   );
 }
 
-function Lista({ local: { sucursal: s, nombre }, acciones, ver }: { local: Local; acciones: AccionesVendedores; ver: (nombre: string) => void }) {
+function Lista({ local: { sucursal: s, nombre }, ver }: { local: Local; ver: (nombre: string) => void }) {
   return (
     <section aria-label={nombre} className={`${TARJETA} mt-4 p-4 lg:p-5`}>
       <h2 className="break-words text-lg font-bold text-tinta">{nombre}</h2>
       {s.cajas.length + s.codigos.length === 0 && <p className="mt-2 text-slate-600">Todavía no tiene vendedores. Cada uno se vincula una sola vez y valida los pagos desde su celular.</p>}
       <ul className="divide-y divide-borde">
-        {s.codigos.map((c) => (
-          <li key={c.id} className="flex flex-wrap items-center justify-between gap-2 py-3">
-            <span className="min-w-0">
-              <span className="block break-words font-semibold">{c.nombre}</span>
-              <span className={`${ETIQUETA} bg-amber-100 text-amber-900`}>Falta vincular</span>
-            </span>
-            <span className="flex flex-wrap items-center gap-3">
-              <button type="button" aria-label={`Ver código: ${c.nombre}`} onClick={() => ver(c.nombre)} className={BOTON_SECUNDARIO}>Ver código</button>
-              <Confirmar texto="Quitar código" pregunta={`El código de ${c.nombre} dejará de servir.`} accion={acciones.anular.bind(null, c.id)} />
-            </span>
-          </li>
-        ))}
-        {s.cajas.map((c) => (
-          <li key={c.id} className="flex flex-wrap items-center justify-between gap-2 py-3">
-            <span className="min-w-0">
-              <span className="block break-words font-semibold">{c.nombre}</span>
-              <span className={`${ETIQUETA} bg-exito-suave text-exito`}>Vinculado</span>
-            </span>
-            <span className="flex flex-wrap items-center gap-3">
-              <button type="button" aria-label={`Ver código: ${c.nombre}`} onClick={() => ver(c.nombre)} className={BOTON_SECUNDARIO}>Ver código</button>
-              <Link href={`/panel/caja/${c.id}`} aria-label={`Ver pagos de ${c.nombre}`} className={BOTON_SECUNDARIO}>Ver pagos</Link>
-              <Confirmar texto="Quitar vendedor" pregunta={`${c.nombre} ya no podrá validar pagos y su código dejará de servir.`} accion={acciones.quitar.bind(null, c.id)} />
-            </span>
-          </li>
-        ))}
+        {s.codigos.map((c) => <Fila key={c.id} nombre={c.nombre} vinculado={false} ver={ver} />)}
+        {s.cajas.map((c) => <Fila key={c.id} nombre={c.nombre} vinculado ver={ver} />)}
       </ul>
     </section>
+  );
+}
+
+function Fila({ nombre, vinculado, ver }: { nombre: string; vinculado: boolean; ver: (nombre: string) => void }) {
+  return (
+    <li className={`${FILA} -mx-2 flex items-center justify-between gap-3 rounded-lg px-2 py-3`}>
+      <span className="min-w-0">
+        <button type="button" aria-label={`Ver vendedor: ${nombre}`} onClick={() => ver(nombre)} className={`${TOCAR_FILA} block w-full break-words font-semibold`}>{nombre}</button>
+        <span className={`${ETIQUETA} ${vinculado ? "bg-exito-suave text-exito" : "bg-amber-100 text-amber-900"}`}>{vinculado ? "Vinculado" : "Falta vincular"}</span>
+      </span>
+      <Icono nombre="abrir" className="size-5 text-slate-600" />
+    </li>
   );
 }
 
@@ -130,7 +120,10 @@ const enlaceWhatsapp = (nombre: string, { codigo, enlace }: { codigo: string; en
 
 const REVISAR = 4_000;
 
-function Codigo({ vendedor: c, vinculado, cambiar, cerrar }: { vendedor: VendedorPanel | undefined; vinculado: boolean; cambiar: () => Promise<{ error: string } | null>; cerrar: () => void }) {
+type PropsDetalle = { vendedor: VendedorPanel | undefined; vinculado: boolean; cambiar: () => Promise<{ error: string } | null>; quitar: Accion; cerrar: () => void };
+
+/** El único lugar donde se actúa sobre un vendedor. */
+function Detalle({ vendedor: c, vinculado, cambiar, quitar, cerrar }: PropsDetalle) {
   const router = useRouter();
   // Mientras falta vincular, comprueba si el vendedor ya lo usó.
   useEffect(() => {
@@ -140,26 +133,51 @@ function Codigo({ vendedor: c, vinculado, cambiar, cerrar }: { vendedor: Vendedo
   }, [vinculado, router]);
 
   if (!c) return <p role="status">Cargando el código…</p>;
+  const codigo = <Codigo vendedor={c} vinculado={vinculado} cambiar={cambiar} />;
   return (
-    <div className="text-center">
-      <p role="status" className={vinculado ? "rounded-lg bg-exito-suave p-2 font-semibold text-exito" : "text-slate-600"}>
+    <>
+      <p role="status" className={`text-center ${vinculado ? "rounded-lg bg-exito-suave p-2 font-semibold text-exito" : "text-slate-600"}`}>
         {vinculado ? "Ya está vinculado y puede validar pagos." : "Esperando al vendedor… Que escanee el QR, o envíaselo."}
       </p>
+      {vinculado ? (
+        <>
+          <Link href={`/panel/caja/${c.id}`} className={`${BOTON} mt-4 block`}>Ver sus pagos</Link>
+          <details className="mt-4 rounded-lg border border-borde p-3">
+            <summary className="cursor-pointer font-semibold text-tinta">Código para otro celular</summary>
+            {codigo}
+          </details>
+        </>
+      ) : codigo}
+      <div className="mt-4 border-t border-borde pt-4 text-center">
+        <Confirmar
+          texto={vinculado ? "Quitar vendedor" : "Quitar código"}
+          pregunta={vinculado ? `${c.nombre} ya no podrá validar pagos y su código dejará de servir.` : `El código de ${c.nombre} dejará de servir.`}
+          accion={async () => {
+            const falla = await quitar(c.id);
+            if (!falla) cerrar();
+            return falla;
+          }}
+        />
+      </div>
+    </>
+  );
+}
+
+function Codigo({ vendedor: c, vinculado, cambiar }: { vendedor: VendedorPanel; vinculado: boolean; cambiar: PropsDetalle["cambiar"] }) {
+  return (
+    <div className="mt-2 text-center">
       {c.acceso ? (
         <>
           {/* eslint-disable-next-line @next/next/no-img-element -- imagen generada en el momento */}
           <img src={c.acceso.qr} alt="Código QR para vincular al vendedor" width={210} height={210} className="mx-auto my-2" />
           <p className="font-mono text-3xl font-bold tracking-widest text-tinta">{mostrarCodigo(c.acceso.codigo)}</p>
           <p className="mt-1 text-sm text-slate-600">No vence. Si lo usa en otro celular, el anterior se desconecta.</p>
-          <a href={enlaceWhatsapp(c.nombre, c.acceso)} target="_blank" rel="noreferrer" className={`${BOTON} mt-4 block`}>Enviar por WhatsApp</a>
-          <div className="text-left"><Copiable etiqueta="Enlace para el vendedor" valor={c.acceso.enlace} /></div>
-          <a href={c.acceso.enlace} target="_blank" rel="noreferrer" className={`${BOTON_SECUNDARIO} mt-3 w-full`}>Abrirlo en este equipo</a>
+          <a href={enlaceWhatsapp(c.nombre, c.acceso)} target="_blank" rel="noreferrer" className={`${vinculado ? BOTON_SECUNDARIO : BOTON} mt-4 w-full ${vinculado ? "" : "block"}`}>Enviar por WhatsApp</a>
+          <a href={c.acceso.enlace} target="_blank" rel="noreferrer" className={`${BOTON_NEUTRO} mt-3 w-full`}>Abrirlo en este equipo</a>
         </>
       ) : <p className="mt-3">Su código es de una versión anterior y no se puede mostrar. Pulsa Cambiar código y desde entonces lo verás siempre.</p>}
-      <div className="mt-3 border-t border-borde pt-3">
-        <Confirmar texto="Cambiar código" pregunta={vinculado ? "El código actual dejará de servir. Su celular seguirá vinculado." : "El código actual dejará de servir."} accion={cambiar} />
-      </div>
-      <button type="button" onClick={cerrar} className={`${BOTON_NEUTRO} mt-3 w-full`}>Cerrar</button>
+      {/* Sin usar, el código no vence: cambiarlo no aporta nada. */}
+      {(vinculado || !c.acceso) && <div className="mt-3"><Confirmar texto="Cambiar código" pregunta={vinculado ? "El código actual dejará de servir. Su celular seguirá vinculado." : "El código actual dejará de servir."} accion={cambiar} /></div>}
     </div>
   );
 }
